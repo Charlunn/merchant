@@ -1,0 +1,21 @@
+{
+  "list": [
+    {
+      "type": "product",
+      "id": "3",
+      "title": "商品3",
+      "price": 300,
+      "image": "",
+      "location": "广州"
+    },
+    {
+      "type": "product",
+      "id": "4",
+      "title": "商品4",
+      "price": 400,
+      "image": "",
+      "location": "深圳"
+    }
+  ],
+  "hasMore": false
+}

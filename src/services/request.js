@@ -1,0 +1,154 @@
+/**
+ * 请求封装
+ * 职责：封装 uni.request，提供统一的请求接口、错误处理、token 注入
+ * 使用者：所有 API 服务
+ */
+import { useAuthStore } from '@/store/auth'
+import { getEnvConfig } from '@/config/env'
+import { logEnvOnce } from '@/utils/logger'
+import { mockDelay } from '@/utils/mock'
+import { getMockData } from '@/mock/index'
+
+// 获取环境配置
+const envConfig = getEnvConfig()
+const BASE_URL = envConfig.baseURL || ''
+
+// 开发环境打印一次环境配置（便于确认当前使用的 baseURL）
+logEnvOnce(envConfig)
+
+/**
+ * 请求封装
+ * @param {Object} options 请求选项
+ * @returns {Promise} 请求 Promise
+ */
+export function request(options) {
+  return new Promise(async (resolve, reject) => {
+    // 如果启用 mock 模式，拦截请求并返回 mock 数据
+    if (envConfig.mock) {
+      // 从编译期静态导入的 mock 映射中获取数据
+      const mockData = getMockData(options.url)
+      
+      if (mockData) {
+        try {
+          // 模拟网络延迟
+          await mockDelay(300)
+          console.log(`[mock] 命中: ${options.url}`, mockData)
+          resolve(mockData)
+          return
+        } catch (error) {
+          console.warn(`[mock] 处理 mock 数据失败: ${options.url}`, error)
+          // mock 失败时返回空结构，不抛错影响页面
+          resolve({})
+          return
+        }
+      } else {
+        console.warn(`[mock] 未找到 ${options.url} 的 mock 映射，返回空结构`)
+        // 未命中时返回空结构，不抛错影响页面
+        resolve({})
+        return
+      }
+    }
+    
+    const authStore = useAuthStore()
+    
+    // 构建完整 URL
+    let url = options.url
+    if (url.startsWith('http')) {
+      // 完整 URL，直接使用
+      url = options.url
+    } else {
+      // 相对路径，拼接 baseURL
+      if (!BASE_URL) {
+        // mock 模式下 baseURL 为空是正常的，已在上面处理
+        if (!envConfig.mock) {
+          console.warn('[request] baseURL 未配置，可能导致请求失败。当前平台:', envConfig.platform, '环境:', envConfig.isDev ? '开发' : '生产')
+        }
+      }
+      url = BASE_URL + options.url
+    }
+    
+    // 构建请求头
+    const header = {
+      'Content-Type': 'application/json',
+      ...options.header
+    }
+    
+    // 添加 token
+    if (authStore.token) {
+      header['Authorization'] = `Bearer ${authStore.token}`
+    }
+    
+    uni.request({
+      url,
+      method: options.method || 'GET',
+      data: options.data || {},
+      header,
+      success: (res) => {
+        if (res.statusCode >= 200 && res.statusCode < 300) {
+          resolve(res.data)
+        } else if (res.statusCode === 401) {
+          // token 过期，清除登录状态
+          authStore.logout()
+          uni.showToast({
+            title: '登录已过期',
+            icon: 'none'
+          })
+          reject(new Error('未授权'))
+        } else {
+          reject(new Error(res.data?.message || '请求失败'))
+        }
+      },
+      fail: (err) => {
+        reject(err)
+      }
+    })
+  })
+}
+
+/**
+ * GET 请求
+ */
+export function get(url, params = {}, options = {}) {
+  return request({
+    url,
+    method: 'GET',
+    data: params,
+    ...options
+  })
+}
+
+/**
+ * POST 请求
+ */
+export function post(url, data = {}, options = {}) {
+  return request({
+    url,
+    method: 'POST',
+    data,
+    ...options
+  })
+}
+
+/**
+ * PUT 请求
+ */
+export function put(url, data = {}, options = {}) {
+  return request({
+    url,
+    method: 'PUT',
+    data,
+    ...options
+  })
+}
+
+/**
+ * DELETE 请求
+ */
+export function del(url, params = {}, options = {}) {
+  return request({
+    url,
+    method: 'DELETE',
+    data: params,
+    ...options
+  })
+}

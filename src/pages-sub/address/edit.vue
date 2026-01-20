@@ -1,0 +1,338 @@
+<template>
+  <view class="address-edit-page">
+    <view class="address-form">
+      <view class="form-row">
+        <view class="form-label">收货人</view>
+        <input
+          v-model="formData.name"
+          class="form-input"
+          placeholder="请输入收货人"
+          placeholder-style="color: #c8c9cc;"
+        />
+      </view>
+      <view class="form-row">
+        <view class="form-label">手机号码</view>
+        <input
+          v-model="formData.phone"
+          class="form-input"
+          type="number"
+          placeholder="请填写手机号码"
+          placeholder-style="color: #c8c9cc;"
+        />
+      </view>
+      <view class="form-row">
+        <view class="form-label">所在地区</view>
+        <picker
+          ref="regionPicker"
+          mode="region"
+          :value="regionArray"
+          @change="handleRegionChange"
+          class="form-picker-wrapper"
+        >
+          <view class="form-value">
+            <text v-if="regionText" class="form-value-text">{{ regionText }}</text>
+            <text v-else class="form-value-placeholder">请选择</text>
+            <text class="form-arrow">›</text>
+          </view>
+        </picker>
+      </view>
+      <view class="form-row form-row-detail">
+        <view class="form-label">详细地址</view>
+        <textarea
+          v-model="formData.detail"
+          class="form-textarea"
+          placeholder="道路、门牌号、小区、楼栋号、单元室等"
+          placeholder-style="color: #c8c9cc;"
+        />
+      </view>
+      <view class="form-row form-row-switch">
+        <view class="form-label">设置为默认地址</view>
+        <switch
+          :checked="formData.isDefault"
+          @change="handleSwitchChange"
+          color="#ff6b35"
+        />
+      </view>
+      <view class="address-submit-btn" @click="handleSubmit">
+        <text class="address-submit-text">确定</text>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { onLoad } from "@dcloudio/uni-app";
+import { navigateBack } from "@/utils/router";
+import { useAddressStore } from "@/store/address";
+
+const addressStore = useAddressStore();
+
+const formData = ref({
+  name: "",
+  phone: "",
+  province: "",
+  city: "",
+  district: "",
+  region: "",
+  detail: "",
+  isDefault: false,
+});
+
+const regionArray = ref([]);
+const addressId = ref(null);
+const isEdit = ref(false);
+
+const regionText = computed(() => {
+  if (formData.value.province || formData.value.city || formData.value.district) {
+    return [formData.value.province, formData.value.city, formData.value.district]
+      .filter(Boolean)
+      .join("");
+  }
+  return "";
+});
+
+onLoad((options) => {
+  if (options.id) {
+    addressId.value = Number(options.id);
+    isEdit.value = true;
+    uni.setNavigationBarTitle({ title: "编辑地址" });
+  } else {
+    uni.setNavigationBarTitle({ title: "新建收货地址" });
+  }
+});
+
+onMounted(async () => {
+  // 加载地址列表
+  await addressStore.loadAddresses();
+  
+  // 如果是编辑模式，加载地址数据
+  if (isEdit.value && addressId.value) {
+    const address = addressStore.getById(addressId.value);
+    if (address) {
+      formData.value = {
+        name: address.name || "",
+        phone: address.phone || "",
+        province: address.province || "",
+        city: address.city || "",
+        district: address.district || "",
+        region: address.region || "",
+        detail: address.detail || "",
+        isDefault: address.isDefault || false,
+      };
+      
+      // 设置地区选择器的值
+      if (address.province || address.city || address.district) {
+        regionArray.value = [
+          address.province || "",
+          address.city || "",
+          address.district || "",
+        ];
+      }
+    }
+  }
+});
+
+
+const handleRegionChange = (e) => {
+  const [province, city, district] = e.detail.value;
+  formData.value.province = province || "";
+  formData.value.city = city || "";
+  formData.value.district = district || "";
+  formData.value.region = [province, city, district].filter(Boolean).join("");
+  regionArray.value = [province, city, district];
+};
+
+const handleSwitchChange = (e) => {
+  formData.value.isDefault = e.detail.value;
+};
+
+// 手机号校验
+const validatePhone = (phone) => {
+  const phoneReg = /^1[3-9]\d{9}$/;
+  return phoneReg.test(phone);
+};
+
+// 表单校验
+const validateForm = () => {
+  if (!formData.value.name || formData.value.name.trim() === "") {
+    uni.showToast({
+      title: "请输入收货人",
+      icon: "none",
+    });
+    return false;
+  }
+  
+  if (!formData.value.phone || formData.value.phone.trim() === "") {
+    uni.showToast({
+      title: "请填写手机号码",
+      icon: "none",
+    });
+    return false;
+  }
+  
+  if (!validatePhone(formData.value.phone)) {
+    uni.showToast({
+      title: "手机号码格式不正确",
+      icon: "none",
+    });
+    return false;
+  }
+  
+  if (!formData.value.province || !formData.value.city || !formData.value.district) {
+    uni.showToast({
+      title: "请选择所在地区",
+      icon: "none",
+    });
+    return false;
+  }
+  
+  if (!formData.value.detail || formData.value.detail.trim() === "") {
+    uni.showToast({
+      title: "请输入详细地址",
+      icon: "none",
+    });
+    return false;
+  }
+  
+  return true;
+};
+
+const handleSubmit = async () => {
+  if (!validateForm()) {
+    return;
+  }
+  
+  try {
+    if (isEdit.value && addressId.value) {
+      // 编辑模式
+      await addressStore.updateAddress(addressId.value, formData.value);
+      uni.showToast({
+        title: "保存成功",
+        icon: "success",
+      });
+    } else {
+      // 新增模式
+      await addressStore.addAddress(formData.value);
+      uni.showToast({
+        title: "添加成功",
+        icon: "success",
+      });
+    }
+    
+    // 延迟返回，让用户看到成功提示
+    setTimeout(() => {
+      navigateBack();
+    }, 500);
+  } catch (error) {
+    console.error("保存地址失败", error);
+    uni.showToast({
+      title: "保存失败",
+      icon: "none",
+    });
+  }
+};
+</script>
+
+<style lang="scss" scoped>
+.address-edit-page {
+  min-height: 100vh;
+  background-color: #f5f5f5;
+  padding-bottom: 20px;
+}
+
+.address-form {
+  background-color: #ffffff;
+  margin-top: var(--sp-sm, 8px);
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--sp-md, 16px);
+  border-bottom: 1px solid #f0f0f0;
+  position: relative;
+}
+
+.form-row:last-child {
+  border-bottom: none;
+}
+
+.form-row-detail {
+  align-items: flex-start;
+}
+
+.form-row-switch {
+  padding-top: var(--sp-md, 16px);
+  padding-bottom: var(--sp-md, 16px);
+}
+
+.form-label {
+  font-size: var(--fs-md, 16px);
+  color: var(--c-text-primary, #323233);
+  flex-shrink: 0;
+  width: 80px;
+}
+
+.form-input {
+  flex: 1;
+  font-size: var(--fs-md, 16px);
+  color: var(--c-text-primary, #323233);
+  text-align: right;
+}
+
+.form-value {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-xs, 4px);
+}
+
+.form-value-text {
+  font-size: var(--fs-md, 16px);
+  color: var(--c-text-primary, #323233);
+}
+
+.form-value-placeholder {
+  font-size: var(--fs-md, 16px);
+  color: var(--c-text-tertiary, #c8c9cc);
+}
+
+.form-arrow {
+  font-size: 20px;
+  color: var(--c-text-tertiary, #c8c9cc);
+  flex-shrink: 0;
+}
+
+.form-picker-wrapper {
+  flex: 1;
+}
+
+.form-textarea {
+  flex: 1;
+  min-height: 80px;
+  font-size: var(--fs-md, 16px);
+  color: var(--c-text-primary, #323233);
+  text-align: right;
+  line-height: 1.5;
+}
+
+.address-submit-btn {
+  margin: 16px;
+  background-color: #ff6b35;
+  color: #ffffff;
+  padding: 14px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.address-submit-text {
+  font-size: var(--fs-md, 16px);
+  color: #ffffff;
+  font-weight: var(--fw-medium, 500);
+}
+</style>

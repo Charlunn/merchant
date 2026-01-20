@@ -1,0 +1,514 @@
+/** * 分类导航区块组件 * 职责：展示分类导航图标（2行4列），支持分页指示器 *
+使用者：首页 */
+<template>
+  <view class="category-nav-block">
+    <view class="category-nav-container">
+      <scroll-view
+        scroll-x
+        class="category-nav-scroll"
+        :scroll-left="scrollLeft"
+        @scroll="handleScroll"
+        @scrollend="handleScrollEnd"
+        show-scrollbar="false"
+      >
+        <view class="category-nav-pages">
+          <view
+            v-for="(page, pageIndex) in totalPages"
+            :key="pageIndex"
+            class="category-nav-page"
+          >
+            <view class="category-nav-grid">
+              <view
+                v-for="(category, index) in getPageCategories(pageIndex)"
+                :key="category.id || index"
+                class="category-nav-item"
+                @click="handleCategoryClick(category)"
+              >
+                <view class="category-nav-icon-wrapper">
+                  <image
+                    :src="category.icon"
+                    class="category-nav-icon"
+                    mode="aspectFit"
+                  />
+                </view>
+                <text class="category-nav-label">{{ category.title }}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- 分页指示器（根据分类数量自动显示，即使只有1页也显示） -->
+      <view
+        v-if="totalPages > 0"
+        class="category-nav-indicators"
+        :style="{ '--total-pages': totalPages }"
+      >
+        <view
+          v-for="(page, index) in totalPages"
+          :key="index"
+          class="category-nav-indicator"
+          :class="{ 'category-nav-indicator-active': index === currentPage }"
+        ></view>
+      </view>
+
+      <!-- 服务保障区域 -->
+      <view class="category-nav-guarantees">
+        <view
+          v-for="(guarantee, index) in guarantees"
+          :key="index"
+          class="category-nav-guarantee-item"
+        >
+          <image
+            src="/static/icons/confirm.png"
+            class="category-nav-guarantee-icon"
+            mode="aspectFit"
+          />
+          <text class="category-nav-guarantee-text">{{ guarantee }}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import { navigateTo } from "@/utils/router";
+
+const props = defineProps({
+  // 分类列表
+  categories: {
+    type: Array,
+    default: () => [],
+  },
+});
+
+// 默认分类数据（8个导航图标，2行4列）
+const defaultCategories = [
+  {
+    id: 1,
+    title: "手机数码",
+    icon: "/static/home/phone.png",
+    path: "/pages-sub/category/index?type=mobile",
+  },
+  {
+    id: 2,
+    title: "电脑外设",
+    icon: "/static/home/pc.png",
+    path: "/pages-sub/category/index?type=computer",
+  },
+  {
+    id: 3,
+    title: "平板影视",
+    icon: "/static/home/tabletMovies.png",
+    path: "/pages-sub/category/index?type=tablet",
+  },
+  {
+    id: 4,
+    title: "智能穿戴",
+    icon: "/static/home/watch.png",
+    path: "/pages-sub/category/index?type=wearable",
+  },
+  {
+    id: 5,
+    title: "摄影航拍",
+    icon: "/static/home/camera.png",
+    path: "/pages-sub/category/index?type=camera",
+  },
+  {
+    id: 6,
+    title: "游戏电竞",
+    icon: "/static/home/game.png",
+    path: "/pages-sub/category/index?type=gaming",
+  },
+  {
+    id: 7,
+    title: "办公用品",
+    icon: "/static/home/office.png",
+    path: "/pages-sub/category/index?type=office",
+  },
+  {
+    id: 8,
+    title: "家具家电",
+    icon: "/static/home/machine.png",
+    path: "/pages-sub/category/index?type=home",
+  },
+  {
+    id: 9,
+    title: "手机数码",
+    icon: "/static/home/phone.png",
+    path: "/pages-sub/category/index?type=mobile",
+  },
+  {
+    id: 10,
+    title: "电脑外设",
+    icon: "/static/home/pc.png",
+    path: "/pages-sub/category/index?type=computer",
+  },
+  {
+    id: 11,
+    title: "平板影视",
+    icon: "/static/home/tabletMovies.png",
+    path: "/pages-sub/category/index?type=tablet",
+  },
+  {
+    id: 12,
+    title: "智能穿戴",
+    icon: "/static/home/watch.png",
+    path: "/pages-sub/category/index?type=wearable",
+  },
+  {
+    id: 13,
+    title: "摄影航拍",
+    icon: "/static/home/camera.png",
+    path: "/pages-sub/category/index?type=camera",
+  },
+  {
+    id: 14,
+    title: "游戏电竞",
+    icon: "/static/home/game.png",
+    path: "/pages-sub/category/index?type=gaming",
+  },
+  {
+    id: 15,
+    title: "办公用品",
+    icon: "/static/home/office.png",
+    path: "/pages-sub/category/index?type=office",
+  },
+  {
+    id: 16,
+    title: "家具家电",
+    icon: "/static/home/machine.png",
+    path: "/pages-sub/category/index?type=home",
+  },
+  {
+    id: 17,
+    title: "办公用品",
+    icon: "/static/home/office.png",
+    path: "/pages-sub/category/index?type=office",
+  },
+  {
+    id: 18,
+    title: "家具家电",
+    icon: "/static/home/machine.png",
+    path: "/pages-sub/category/index?type=home",
+  },
+];
+
+// 使用接口数据或默认数据
+const categoriesList = computed(() => {
+  return props.categories && props.categories.length > 0
+    ? props.categories
+    : defaultCategories;
+});
+
+// 每页显示8个（2行4列）
+const itemsPerPage = 8;
+const currentPage = ref(0);
+const scrollLeft = ref(0);
+let pageWidth = 0; // 每页宽度
+
+// 计算总页数
+const totalPages = computed(() => {
+  return Math.ceil(categoriesList.value.length / itemsPerPage);
+});
+
+// 获取指定页的分类列表
+const getPageCategories = (pageIndex) => {
+  const start = pageIndex * itemsPerPage;
+  const end = start + itemsPerPage;
+  return categoriesList.value.slice(start, end);
+};
+
+// 计算每页宽度
+const calculatePageWidth = () => {
+  const systemInfo = uni.getSystemInfoSync();
+  const screenWidth = systemInfo.windowWidth;
+  // 外层padding: category-nav-block 的左右padding (16px * 2)
+  // 内层padding: category-nav-container 的左右padding (16px * 2)
+  const outerPadding = 16 * 2; // 外层padding
+  const innerPadding = 16 * 2; // 内层padding
+  pageWidth = screenWidth - outerPadding - innerPadding;
+  return pageWidth;
+};
+
+// 处理滑动事件
+const handleScroll = (e) => {
+  const scrollLeftValue = e.detail.scrollLeft;
+  if (pageWidth === 0) {
+    calculatePageWidth();
+  }
+
+  // 根据滑动位置计算当前页
+  const newPage = Math.round(scrollLeftValue / pageWidth);
+  if (
+    newPage !== currentPage.value &&
+    newPage >= 0 &&
+    newPage < totalPages.value
+  ) {
+    currentPage.value = newPage;
+  }
+};
+
+// 处理滑动结束事件，实现自动翻页
+const handleScrollEnd = (e) => {
+  const scrollLeftValue = e.detail.scrollLeft;
+  if (pageWidth === 0) {
+    calculatePageWidth();
+  }
+
+  // 计算当前滑动位置对应的小数页数
+  // 例如：scrollLeft = 200px, pageWidth = 343px
+  // currentScrollPage = 200 / 343 = 0.58 (表示在第0页的58%位置)
+  const currentScrollPage = scrollLeftValue / pageWidth;
+
+  // 计算目标页（四舍五入）
+  // 例如：0.58 → 1, 0.29 → 0
+  const targetPage = Math.round(currentScrollPage);
+
+  // 计算小数部分，判断是否超过50%
+  // 例如：0.58 % 1 = 0.58, 0.29 % 1 = 0.29
+  const remainder = currentScrollPage % 1;
+
+  // 判断逻辑：超过50%就翻到下一页，否则回到上一页
+  if (remainder >= 0.5) {
+    // 超过或等于50% → 滑到下一页
+    // 边界检查：不能超过最后一页
+    const nextPage = Math.min(targetPage, totalPages.value - 1);
+    scrollLeft.value = nextPage * pageWidth;
+    currentPage.value = nextPage;
+  } else {
+    // 小于50% → 滑回上一页
+    // 边界检查：不能小于第0页
+    const prevPage = Math.max(targetPage, 0);
+    scrollLeft.value = prevPage * pageWidth;
+    currentPage.value = prevPage;
+  }
+};
+
+// 服务保障列表
+const guarantees = ["品质严选", "平台担保", "敢租敢赔", "售后无忧"];
+
+/**
+ * 处理分类点击
+ */
+const handleCategoryClick = (category) => {
+  if (category.path) {
+    navigateTo(category.path);
+  } else {
+    // TODO: 根据分类ID跳转到对应分类页面
+    console.log("点击分类", category);
+  }
+};
+
+/**
+ * 加载分类数据（后续对接接口）
+ */
+const loadCategories = async () => {
+  try {
+    // TODO: 后续对接真实接口
+    // import { getCategories } from '../../../services/category'
+    // const data = await getCategories()
+    // if (data && data.length > 0) {
+    //   categoriesList.value = data
+    // }
+  } catch (error) {
+    console.error("加载分类数据失败", error);
+  }
+};
+
+onMounted(() => {
+  loadCategories();
+  // 初始化时计算每页宽度
+  calculatePageWidth();
+});
+</script>
+
+<style lang="scss" scoped>
+.category-nav-block {
+  position: relative;
+  z-index: 1;
+  margin-top: -80px;
+  margin-bottom: 24px;
+  padding: 0 var(--sp-md, 16px);
+  min-height: 200px;
+  width: 100%;
+  display: block;
+  background: transparent;
+  pointer-events: auto;
+
+  // 小屏手机：导航容器上移更多
+  @media (max-width: 375px) {
+    margin-top: -250px;
+  }
+
+  // 中等屏幕（iPhone 12/13等）
+  @media (min-width: 376px) and (max-width: 414px) {
+    margin-top: -240px;
+  }
+
+  // 大屏手机（iPhone Pro Max等）
+  @media (min-width: 415px) and (max-width: 767px) {
+    margin-top: -290px;
+  }
+
+  // iPad 机型：根据背景图高度调整
+  @media (min-width: 768px) and (max-width: 1024px) {
+    // iPad (768 x 1024)
+    margin-top: -120px;
+  }
+
+  @media (min-width: 834px) and (max-width: 1112px) {
+    // iPad Pro 10.5-inch (834 x 1112)
+    margin-top: -130px;
+  }
+
+  @media (min-width: 1024px) {
+    // iPad Pro 12.9-inch (1024 x 1366) 及更大
+    margin-top: -140px;
+  }
+}
+
+.category-nav-container {
+  position: relative;
+  z-index: 1;
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: var(--sp-lg, 24px) var(--sp-md, 16px);
+  padding-bottom: 0;
+  margin: 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  min-height: 180px;
+}
+
+.category-nav-scroll {
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: var(--sp-md, 16px);
+}
+
+.category-nav-pages {
+  display: inline-flex;
+  width: max-content;
+}
+
+.category-nav-page {
+  // 每页宽度 = 屏幕宽度 - 外层padding - 内层padding
+  // 外层padding: category-nav-block 的左右padding (16px * 2)
+  // 内层padding: category-nav-container 的左右padding (16px * 2)
+  width: calc(100vw - var(--sp-md, 16px) * 4); // 减去两层padding
+  flex-shrink: 0;
+}
+
+.category-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  column-gap: var(--sp-sm, 8px);
+  row-gap: var(--sp-md, 20px);
+  width: 100%;
+}
+
+.category-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-xs, 4px);
+  cursor: pointer;
+}
+
+.category-nav-icon-wrapper {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md, 8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--c-bg-secondary, #f7f8fa);
+  overflow: hidden;
+}
+
+.category-nav-icon {
+  width: 40px;
+  height: 40px;
+}
+
+.category-nav-label {
+  font-size: var(--fs-xs, 12px);
+  font-weight: 1000;
+  color: var(--c-text-primary, #323233);
+  text-align: center;
+  line-height: 1.2;
+}
+
+.category-nav-indicators {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--sp-xs, 4px);
+  margin-top: var(--sp-sm, 8px);
+  margin-bottom: var(--sp-md, 16px);
+  position: relative;
+  z-index: 1;
+}
+
+.category-nav-indicator {
+  border-radius: var(--radius-full, 9999px);
+  background-color: var(--c-text-tertiary, #d7d8da);
+  transition: all 0.3s ease;
+  // 根据总页数动态调整大小：页数越多，小点越小
+  // 基础大小6px，页数越多越小，最小4px
+  // 公式：6px - (页数-1) * 0.4px，最小4px
+  width: calc(6px - max(0, var(--total-pages, 1) - 1) * 0.4px);
+  height: calc(6px - max(0, var(--total-pages, 1) - 1) * 0.4px);
+  min-width: 4px;
+  min-height: 4px;
+
+  &-active {
+    // 激活状态：基础20px，页数越多越小，最小12px
+    // 公式：20px - (页数-1) * 1.5px，最小12px
+    width: calc(20px - max(0, var(--total-pages, 1) - 1) * 1.5px);
+    background-color: #ff6b35; // 橙色，与主题色一致
+    min-width: 12px;
+  }
+}
+
+// 服务保障区域
+.category-nav-guarantees {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: var(--sp-md, 16px) var(--sp-sm, 8px);
+  background-color: rgba(251, 110, 25, 0.1); // 橙色遮罩，增加透明度
+  margin-top: var(--sp-md, 16px);
+  margin-left: calc(-1 * var(--sp-md, 16px)); // 向左扩展，占满容器
+  margin-right: calc(-1 * var(--sp-md, 16px)); // 向右扩展，占满容器
+  margin-bottom: calc(-1 * var(--sp-md, 16px)); // 向下扩展，占满容器底部
+  padding-left: var(--sp-md, 16px); // 恢复左侧padding
+  padding-right: var(--sp-md, 16px); // 恢复右侧padding
+  padding-bottom: var(--sp-md, 30px); // 底部padding
+  min-height: 50px; // 确保有足够高度
+}
+
+.category-nav-guarantee-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-xs, 4px);
+  flex: 1;
+  text-align: center;
+}
+
+.category-nav-guarantee-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.category-nav-guarantee-text {
+  font-size: var(--fs-xs, 16px);
+  color: #fb6e19;
+  font-weight: var(--fw-medium, 500);
+  white-space: nowrap;
+}
+</style>

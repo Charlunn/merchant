@@ -1,0 +1,27 @@
+{
+  "list": [
+    {
+      "type": "poster",
+      "posters": [
+        { "image": "", "link": "" }
+      ]
+    },
+    {
+      "type": "product",
+      "id": "1",
+      "title": "商品1",
+      "price": 100,
+      "image": "",
+      "location": "北京"
+    },
+    {
+      "type": "product",
+      "id": "2",
+      "title": "商品2",
+      "price": 200,
+      "image": "",
+      "location": "上海"
+    }
+  ],
+  "hasMore": true
+}

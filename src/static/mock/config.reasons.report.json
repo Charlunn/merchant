@@ -1,0 +1,17 @@
+{
+  "product": [
+    { "label": "虚假信息", "value": "fake_info" },
+    { "label": "价格欺诈", "value": "price_fraud" },
+    { "label": "违规商品", "value": "illegal_product" }
+  ],
+  "user": [
+    { "label": "骚扰", "value": "harassment" },
+    { "label": "欺诈", "value": "fraud" },
+    { "label": "违规行为", "value": "violation" }
+  ],
+  "review": [
+    { "label": "虚假评价", "value": "fake_review" },
+    { "label": "恶意评价", "value": "malicious_review" },
+    { "label": "违规内容", "value": "illegal_content" }
+  ]
+}

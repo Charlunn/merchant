@@ -1,0 +1,16 @@
+[
+  {
+    "type": "home-hero",
+    "data": {
+      "backgroundImage": "/static/home/hero-bg.png"
+    }
+  },
+  {
+    "type": "category-nav",
+    "data": {}
+  },
+  {
+    "type": "hot-rank-tabs",
+    "data": {}
+  }
+]

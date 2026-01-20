@@ -1,0 +1,20 @@
+/**
+ * 响应式样式
+ * 职责：定义响应式断点和媒体查询
+ * 使用者：需要响应式布局的组件
+ */
+
+@use './abstracts/index' as *;
+
+/* 响应式工具类 */
+@media (max-width: 576px) {
+  .hidden-xs {
+    display: none !important;
+  }
+}
+
+@media (min-width: 576px) {
+  .hidden-sm-up {
+    display: none !important;
+  }
+}

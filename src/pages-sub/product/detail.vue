@@ -1,0 +1,893 @@
+<template>
+  <view
+    class="product-detail-page"
+    :class="{ 'product-detail-page-locked': showSelector || showParamsModal }"
+  >
+    <view class="product-detail-swiper-container">
+      <swiper
+        class="product-detail-swiper"
+        :style="{ height: swiperHeight + 'px' }"
+        :indicator-dots="productImages.length > 1"
+        indicator-color="rgba(255, 255, 255, 0.5)"
+        indicator-active-color="#ffffff"
+        :autoplay="false"
+        :circular="true"
+      >
+        <swiper-item v-for="(image, index) in productImages" :key="index">
+          <image
+            :src="image"
+            class="product-detail-swiper-image"
+            :style="{ height: swiperHeight + 'px' }"
+            mode="aspectFill"
+            :lazy-load="false"
+            @error="handleSwiperImageError"
+            @load="handleSwiperImageLoad"
+          />
+        </swiper-item>
+      </swiper>
+
+      <view class="product-detail-back" @click="handleBack">
+        <text class="product-detail-back-icon">‹</text>
+      </view>
+    </view>
+
+    <view class="product-detail-content-wrapper">
+      <view class="product-detail-info-container">
+        <view class="product-detail-price-card">
+          <image
+            src="/static/product/official-badge.png"
+            class="product-detail-official-image"
+            mode="aspectFit"
+            @error="handleImageError"
+          />
+          <view class="product-detail-price-header">
+            <view class="product-detail-price-left">
+              <text class="product-detail-price-current">¥5.21/天</text>
+              <text class="product-detail-price-origin">¥9.99/天</text>
+            </view>
+          </view>
+          <view class="product-detail-price-content">
+            <text class="product-detail-title">
+              Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款
+              全新未拆封 官方正品
+            </text>
+            <view class="product-detail-tags">
+              <text class="product-detail-tag">99新</text>
+              <text class="product-detail-tag">iPhone</text>
+            </view>
+            <view class="product-detail-deposit-row">
+              <view class="product-detail-deposit-tag">信用免押</view>
+              <text class="product-detail-deposit-amount">商品押金 ¥6666</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="product-detail-info-card">
+          <view class="product-detail-info-item" @click="handleSelectClick">
+            <text class="product-detail-info-label">选择</text>
+            <view class="product-detail-info-right">
+              <text class="product-detail-info-value">{{ selectedText }}</text>
+              <view class="product-detail-info-expand">›</view>
+            </view>
+          </view>
+          <view class="product-detail-info-item" @click="handleDeliveryClick">
+            <text class="product-detail-info-label">配送</text>
+            <view class="product-detail-info-right">
+              <text class="product-detail-info-value">{{
+                deliveryText
+              }}</text>
+              <text class="product-detail-info-arrow">›</text>
+            </view>
+          </view>
+          <view class="product-detail-info-item">
+            <text class="product-detail-info-label">归还</text>
+            <view class="product-detail-info-right">
+              <text class="product-detail-info-value">满180天归还包邮</text>
+            </view>
+          </view>
+          <view class="product-detail-info-item" @click="handleParamsClick">
+            <text class="product-detail-info-label">参数</text>
+            <view class="product-detail-info-right">
+              <text class="product-detail-info-value"
+                >苹果 | iPhone17pormax | 全网通 | 25...</text
+              >
+              <text class="product-detail-info-arrow">›</text>
+            </view>
+          </view>
+          <view class="product-detail-info-item">
+            <text class="product-detail-info-label">服务</text>
+            <view class="product-detail-info-right">
+              <text class="product-detail-info-value">包邮</text>
+            </view>
+          </view>
+        </view>
+
+        <view class="product-detail-store-card">
+          <view class="product-detail-store-avatar">
+            <image
+              src="https://img.yzcdn.cn/vant/cat.jpeg"
+              class="product-detail-store-logo"
+              mode="aspectFill"
+            />
+          </view>
+          <text class="product-detail-store-name">Apple产品影音数码专营店</text>
+          <view 
+            class="product-detail-store-follow" 
+            :class="{ 'product-detail-store-followed': isFollowed }"
+            @click="handleFollowClick"
+          >
+            {{ isFollowed ? '已关注' : '关注' }}
+          </view>
+        </view>
+
+        <ProductReviewPreview :productId="productId" />
+
+        <view class="product-detail-image-container">
+          <image
+            v-for="(img, index) in detailImages"
+            :key="index"
+            :src="img"
+            class="product-detail-image-item"
+            mode="widthFix"
+          />
+        </view>
+      </view>
+    </view>
+
+    <view class="product-detail-bottom-nav">
+      <view class="product-detail-nav-left">
+        <view class="product-detail-nav-item">
+          <image
+            src="/static/nav/home.png"
+            class="product-detail-nav-icon"
+            mode="aspectFit"
+          />
+          <text class="product-detail-nav-text">首页</text>
+        </view>
+        <view class="product-detail-nav-item">
+          <image
+            src="/static/nav/service.png"
+            class="product-detail-nav-icon"
+            mode="aspectFit"
+          />
+          <text class="product-detail-nav-text">客服</text>
+        </view>
+        <view class="product-detail-nav-item">
+          <image
+            src="/static/nav/favorite.png"
+            class="product-detail-nav-icon"
+            mode="aspectFit"
+          />
+          <text class="product-detail-nav-text">收藏</text>
+        </view>
+      </view>
+      <view class="product-detail-nav-button">去租赁</view>
+    </view>
+
+    <ProductSelector
+      v-model:show="showSelector"
+      :stock="999"
+      :selected="selectedOptions"
+      :orderAddressText="orderAddressText"
+      :defaultAddressText="defaultAddressText"
+      @confirm="handleSelectorConfirm"
+      @update:selected="selectedOptions = $event"
+      @addressClick="goAddressPage"
+    />
+
+    <ProductParamsModal
+      v-model:show="showParamsModal"
+      :params="productParams"
+      title="关键参数"
+    />
+  </view>
+</template>
+
+<script setup>
+import { ref, computed, onMounted, onUnmounted } from "vue";
+import { onLoad, onShow } from "@dcloudio/uni-app";
+import { navigateBack, navigateTo } from "@/utils/router";
+import ProductSelector from "@/components/business/ProductSelector.vue";
+import ProductParamsModal from "@/components/business/ProductParamsModal.vue";
+import ProductReviewPreview from "@/components/business/ProductReviewPreview.vue";
+import { useAddressStore } from "@/store/address";
+import { setWithTTL, getWithTTL } from "@/utils/native/storage";
+
+const addressStore = useAddressStore();
+const statusBarHeight = ref(0);
+const safeTop = ref(0);
+const productId = ref("");
+const showSelector = ref(false);
+const showParamsModal = ref(false);
+const selectedOptions = ref(null);
+const selectedAddress = ref(null); // 本单选择的地址信息（优先级最高）
+const hasManualSelected = ref(false); // 用户是否手动选择过地址
+const isFollowed = ref(false); // 是否已关注商家
+
+const SWIPER_BASE_HEIGHT = 375;
+
+const productImages = ref([
+  "https://img.yzcdn.cn/vant/ipad.jpeg",
+  "https://img.yzcdn.cn/vant/cat.jpeg",
+  "https://img.yzcdn.cn/vant/ipad.jpeg",
+  "https://img.yzcdn.cn/vant/cat.jpeg",
+  "https://img.yzcdn.cn/vant/ipad.jpeg",
+]);
+
+const detailImages = ref([
+  "https://img.yzcdn.cn/vant/ipad.jpeg",
+  "https://img.yzcdn.cn/vant/cat.jpeg",
+  "https://img.yzcdn.cn/vant/ipad.jpeg",
+]);
+
+const swiperHeight = computed(() => {
+  return SWIPER_BASE_HEIGHT + safeTop.value;
+});
+
+const selectedText = computed(() => {
+  if (!selectedOptions.value) {
+    return "随租随还/随时购买; 银色...";
+  }
+  const opts = selectedOptions.value;
+  const rentalMap = {
+    flexible: "随租随还/随时购买",
+    "expire-return": "到期可归还/续租/购买",
+    "flexible-1month": "随租随还(1个月起)/随时购买",
+    "flexible-6month": "随租随还(6个月起)/随时购买",
+  };
+  const colorMap = {
+    silver: "银色",
+    orange: "星宇橙色",
+    blue: "深蓝色",
+    random: "随机颜色",
+  };
+  const rental = rentalMap[opts.rental] || opts.rental;
+  const color = colorMap[opts.color] || opts.color;
+  return `${rental}; ${color}...`;
+});
+
+// 从地址中提取省市区文本
+const extractProvinceCityDistrict = (address) => {
+  // 优先使用结构化字段拼接：province + city + district（存在什么拼什么）
+  if (address?.province || address?.city || address?.district) {
+    return [address.province, address.city, address.district].filter(Boolean).join(" ");
+  }
+  // 兜底：从 fullRegion 提取
+  if (address?.fullRegion) {
+    // fullRegion 可能已经是完整省市区格式，直接返回（必要时简单清理空格）
+    return address.fullRegion.replace(/\s+/g, " ").trim();
+  }
+  // 兜底：从 addressText/address 字符串用正则提取
+  if (address?.addressText || address?.address) {
+    const addrStr = address.addressText || address.address;
+    const match = addrStr.match(/(.+?(省|自治区|特别行政区|市))(.+?市)?(.+?(区|县|旗))/);
+    if (match) {
+      // match[1] 省, match[3] 市（可选）, match[4] 区县旗
+      const parts = [match[1], match[3], match[4]].filter(Boolean);
+      return parts.join(" ");
+    }
+  }
+  return null;
+};
+
+const deliveryCityDistrictText = computed(() => {
+  // 优先级1：用户刚选择的地址
+  if (selectedAddress.value) {
+    const regionText = extractProvinceCityDistrict(selectedAddress.value);
+    if (regionText) {
+      return regionText;
+    }
+  }
+  
+  // 优先级2：默认地址兜底
+  const defaultAddress = addressStore.getDefaultAddress();
+  if (defaultAddress) {
+    const regionText = extractProvinceCityDistrict(defaultAddress);
+    if (regionText) {
+      return regionText;
+    }
+  }
+  
+  // 优先级3：无地址提示
+  return "请选择配送地址";
+});
+
+const deliveryText = computed(() => {
+  const cityDistrict = deliveryCityDistrictText.value;
+  if (cityDistrict === "请选择配送地址") {
+    return cityDistrict;
+  }
+  return `${cityDistrict}, 付款后24小时内`;
+});
+
+// ProductSelector 弹窗内的本单地址展示文本
+const orderAddressText = computed(() => {
+  // 若用户已手动选择地址，提取省市区/地址文本
+  if (hasManualSelected.value && selectedAddress.value) {
+    const regionText = extractProvinceCityDistrict(selectedAddress.value);
+    if (regionText) {
+      return regionText;
+    }
+    // 兜底：使用完整地址文本
+    const addressText = selectedAddress.value.addressText || selectedAddress.value.fullRegion || selectedAddress.value.address;
+    return addressText || "";
+  }
+  return "";
+});
+
+// ProductSelector 弹窗内的默认地址展示文本
+const defaultAddressText = computed(() => {
+  // 从 addressStore 获取默认地址并提取省市区文本
+  const defaultAddress = addressStore.getDefaultAddress();
+  if (defaultAddress) {
+    const regionText = extractProvinceCityDistrict(defaultAddress);
+    if (regionText) {
+      return regionText;
+    }
+    // 兜底：使用完整地址文本
+    const addressText = defaultAddress.detail 
+      ? [defaultAddress.province, defaultAddress.city, defaultAddress.district, defaultAddress.detail].filter(Boolean).join(" ")
+      : (defaultAddress.address || "");
+    return addressText || "";
+  }
+  return "";
+});
+
+const handleBack = () => {
+  navigateBack();
+};
+
+const handleImageError = (e) => {
+  console.error("图片加载失败:", e);
+};
+
+const handleSwiperImageError = (e) => {
+  console.error("轮播图加载失败:", e);
+};
+
+const handleSwiperImageLoad = (e) => {
+  console.log("轮播图加载成功");
+};
+
+const handleSelectClick = () => {
+  showSelector.value = true;
+};
+
+const handleSelectorConfirm = (result) => {
+  selectedOptions.value = result;
+  console.log("选择结果:", result);
+  
+  // 持久化保存选择结果（按 productId）
+  if (productId.value) {
+    const storageKey = `product_selector_${productId.value}`;
+    setWithTTL(storageKey, result, 100 * 365 * 24 * 60 * 60 * 1000); // 100年永久存储
+  }
+};
+
+const handleDeliveryClick = () => {
+  navigateTo("/pages-sub/address/index", { from: "product-detail" });
+};
+
+const handleParamsClick = () => {
+  showParamsModal.value = true;
+};
+
+const handleFollowClick = () => {
+  isFollowed.value = !isFollowed.value;
+};
+
+// 参数数据转换函数：将商品详情数据转换为参数列表格式
+// 后续对接接口时，只需修改 productDetail 的来源（例如从接口获取）
+const getProductParams = (productDetail) => {
+  // 当前使用 mock 数据，后续替换为从 productDetail 提取
+  // 示例：return [{ label: "品牌", value: productDetail.brand }, ...]
+  return mockParams;
+};
+
+// Mock 参数数据（参考截图中的字段）
+const mockParams = [
+  { label: "品牌", value: "苹果" },
+  { label: "型号", value: "iPhone17 por" },
+  { label: "网络制式", value: "全网通" },
+  { label: "机身储存", value: "256G、512G" },
+  { label: "运行内存", value: "官方未公布" },
+  { label: "网络模式", value: "双卡双待" },
+  { label: "解锁方式", value: "面容识别" },
+  { label: "上市日期", value: "2025年9月19日" },
+  { label: "屏幕刷新率", value: "120Hz" },
+  { label: "屏幕尺寸", value: "6.3英寸" },
+  { label: "机器来源", value: "租赁服务设备 零售机" },
+  { label: "处理器", value: "A19仿生芯片" },
+  { label: "数据线接口", value: "Type-C" },
+  { label: "WLAN功能", value: "支持" },
+  { label: "机器版本", value: "国行" },
+];
+
+// 计算属性：获取参数列表（当前使用 mock，后续替换为 getProductParams(productDetail)）
+const productParams = computed(() => {
+  // 后续对接接口时，替换为：
+  // return getProductParams(productDetail.value);
+  return mockParams;
+});
+
+// ProductSelector 内地址点击跳转
+const goAddressPage = () => {
+  navigateTo("/pages-sub/address/index", { from: "product-detail" });
+};
+
+// 监听地址选择事件（本单选择地址，不影响默认地址）
+const handleAddressSelected = (addressInfo) => {
+  selectedAddress.value = addressInfo;
+  hasManualSelected.value = true;
+  
+  // 同时更新 selectedOptions 中的地址信息（用于 ProductSelector 回显）
+  if (!selectedOptions.value) {
+    selectedOptions.value = {};
+  }
+  selectedOptions.value.addressId = addressInfo.id;
+  selectedOptions.value.addressText = addressInfo.addressText || addressInfo.fullRegion || addressInfo.address;
+  
+  // 持久化保存本单地址（独立存储，不影响默认地址）
+  if (productId.value) {
+    const orderAddressKey = `order_address_${productId.value}`;
+    setWithTTL(orderAddressKey, addressInfo, 100 * 365 * 24 * 60 * 60 * 1000);
+  }
+  
+  // 持久化保存更新后的 selectedOptions
+  if (productId.value) {
+    const storageKey = `product_selector_${productId.value}`;
+    setWithTTL(storageKey, selectedOptions.value, 100 * 365 * 24 * 60 * 60 * 1000);
+  }
+};
+
+onMounted(() => {
+  const systemInfo = uni.getSystemInfoSync();
+  statusBarHeight.value = systemInfo.statusBarHeight || 0;
+
+  const safeArea = systemInfo.safeArea;
+  if (safeArea) {
+    safeTop.value = safeArea.top || systemInfo.statusBarHeight || 0;
+  } else {
+    safeTop.value = systemInfo.statusBarHeight || 0;
+  }
+
+  // 监听地址选择事件（先 off 防止重复监听）
+  uni.$off("addressSelected", handleAddressSelected);
+  uni.$on("addressSelected", handleAddressSelected);
+});
+
+onShow(async () => {
+  // 每次显示页面时，如果用户没有手动选择过地址，尝试加载默认地址
+  // 若已选择本单地址，也允许刷新默认地址（但不覆盖本单地址）
+  if (!hasManualSelected.value) {
+    await addressStore.loadAddresses();
+  } else {
+    // 即使已选择本单地址，也刷新默认地址（用于切换默认后更新显示）
+    await addressStore.loadAddresses();
+  }
+});
+
+onUnmounted(() => {
+  // 移除事件监听
+  uni.$off("addressSelected", handleAddressSelected);
+});
+
+onLoad(async (options) => {
+  productId.value = options.id || "";
+
+  if (options.image) {
+    const firstImage = decodeURIComponent(options.image);
+    productImages.value[0] = firstImage;
+  }
+
+  // 加载本单地址（如果存在）
+  if (productId.value) {
+    const orderAddressKey = `order_address_${productId.value}`;
+    const savedOrderAddress = await getWithTTL(orderAddressKey);
+    if (savedOrderAddress) {
+      selectedAddress.value = savedOrderAddress;
+      hasManualSelected.value = true;
+    }
+  }
+
+  // 加载上次保存的选择结果
+  if (productId.value) {
+    const storageKey = `product_selector_${productId.value}`;
+    const saved = await getWithTTL(storageKey);
+    if (saved) {
+      selectedOptions.value = saved;
+      // 如果 selectedOptions 中有地址信息，但本单地址未加载，则同步
+      if (saved.addressId && !selectedAddress.value) {
+        selectedAddress.value = {
+          id: saved.addressId,
+          addressText: saved.addressText,
+        };
+        hasManualSelected.value = true;
+      }
+    }
+  }
+
+  uni.hideNavigationBarLoading();
+  uni.setNavigationBarTitle({ title: "" });
+  uni.setNavigationBarColor({
+    frontColor: "#ffffff",
+    backgroundColor: "#00000000",
+    animation: {
+      duration: 0,
+      timingFunc: "easeIn",
+    },
+  });
+});
+
+</script>
+
+<style lang="scss" scoped>
+.product-detail-page {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #f5f5f5;
+}
+
+.product-detail-page-locked {
+  overflow: hidden;
+  position: fixed;
+  width: 100%;
+  height: 100vh;
+}
+
+.product-detail-swiper-container {
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  margin-top: calc(-1 * env(safe-area-inset-top));
+  padding-top: env(safe-area-inset-top);
+}
+
+.product-detail-swiper {
+  width: 100%;
+  position: relative;
+}
+
+.product-detail-swiper-image {
+  width: 100%;
+  background-color: #f5f5f5;
+}
+
+.product-detail-back {
+  position: absolute;
+  left: 0;
+  top: calc(env(safe-area-inset-top, 0px) + 40px);
+  width: 72px;
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+.product-detail-back-icon {
+  font-size: 50px;
+  color: #333333;
+  line-height: 72px;
+  font-weight: 300;
+}
+
+.product-detail-content-wrapper {
+  margin-top: 16px;
+  padding: 0 16px;
+  padding-bottom: 140px;
+  position: relative;
+  z-index: 1;
+}
+
+.product-detail-info-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.product-detail-price-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  position: relative;
+}
+
+.product-detail-price-header {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  padding: 25px 16px 16px 16px;
+  padding-right: 170px;
+  background: linear-gradient(180deg, #fd644f 0%, #f28e26 100%);
+  border-radius: 16px;
+  min-height: 100px;
+}
+
+.product-detail-price-left {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.product-detail-price-current {
+  font-size: 26px;
+  color: #ffffff;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.product-detail-price-origin {
+  font-size: 14px;
+  color: #ffffff;
+  text-decoration: line-through;
+  opacity: 0.8;
+}
+
+.product-detail-official-image {
+  position: absolute;
+  top: -20px;
+  right: 20px;
+  height: 120px;
+  width: auto;
+  max-width: 200px;
+  min-width: 140px;
+  z-index: 10;
+  display: block;
+  border-radius: 0 16px 0 0;
+}
+
+.product-detail-price-content {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: -20px;
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  position: relative;
+  z-index: 5;
+}
+
+.product-detail-title {
+  font-size: 20px;
+  color: #323233;
+  line-height: 1.5;
+}
+
+.product-detail-tags {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.product-detail-tag {
+  font-size: 14px;
+  font-weight: 500;
+  color: #ff6b35;
+  border: none;
+  border-radius: 999px;
+  padding: 6px 12px;
+  background-color: #ffe9d6;
+}
+
+.product-detail-deposit-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.product-detail-deposit-tag {
+  font-size: 14px;
+  color: #ffffff;
+  background-color: #ff6b35;
+  border-radius: 10px;
+  padding: 2px 10px;
+}
+
+.product-detail-deposit-amount {
+  font-size: 14px;
+  color: #969799;
+}
+
+.product-detail-info-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 0 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.product-detail-info-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.product-detail-info-item:last-child {
+  border-bottom: none;
+}
+
+.product-detail-info-label {
+  font-size: 14px;
+  color: #969799;
+  flex-shrink: 0;
+  width: 60px;
+}
+
+.product-detail-info-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  justify-content: flex-start;
+}
+
+.product-detail-info-value {
+  font-size: 14px;
+  color: #323233;
+  text-align: left;
+  flex: 1;
+}
+
+.product-detail-info-arrow {
+  font-size: 20px;
+  color: #c8c9cc;
+  flex-shrink: 0;
+}
+
+.product-detail-info-expand {
+  font-size: 20px;
+  color: #c8c9cc;
+  flex-shrink: 0;
+}
+
+.product-detail-store-card {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 16px;
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.product-detail-store-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background-color: #e8f4ff;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.product-detail-store-logo {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.product-detail-store-badge {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+
+.product-detail-store-badge-en {
+  font-size: 7px;
+  color: #323233;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.product-detail-store-badge-cn {
+  font-size: 7px;
+  color: #323233;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  line-height: 1;
+  letter-spacing: -0.5px;
+}
+
+.product-detail-store-name {
+  font-size: 14px;
+  color: #323233;
+  flex: 1;
+}
+
+.product-detail-store-follow {
+  padding: 8px 20px;
+  background-color: #ff6b35;
+  color: #ffffff;
+  border-radius: 20px;
+  font-size: 14px;
+  flex-shrink: 0;
+  cursor: pointer;
+
+  &.product-detail-store-followed {
+    background-color: #f0f0f0;
+    color: #969799;
+  }
+}
+
+.product-detail-image-container {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.product-detail-image-item {
+  width: 100%;
+  display: block;
+}
+
+.product-detail-bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  background-color: #ffffff;
+  padding: 12px 16px;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.08);
+  z-index: 100;
+}
+
+.product-detail-nav-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex: 1;
+}
+
+.product-detail-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.product-detail-nav-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.product-detail-nav-text {
+  font-size: 12px;
+  color: #323233;
+}
+
+.product-detail-nav-button {
+  padding: 12px 40px;
+  background-color: #ff6b35;
+  color: #ffffff;
+  border-radius: 24px;
+  font-size: 16px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+</style>

@@ -1,0 +1,19 @@
+/**
+ * 暗色主题
+ * 职责：定义暗色主题的样式变量覆盖
+ * 使用者：主题系统
+ */
+
+.theme-dark {
+  /* 暗色主题变量覆盖 */
+  --c-bg-primary: #1a1a1a;
+  --c-bg-secondary: #000000;
+  --c-bg-tertiary: #2a2a2a;
+  
+  --c-text-primary: #ffffff;
+  --c-text-secondary: #999999;
+  --c-text-tertiary: #666666;
+  
+  --c-border: #333333;
+  --c-border-light: #2a2a2a;
+}

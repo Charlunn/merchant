@@ -1,0 +1,16 @@
+/**
+ * 样式系统统一对外出口
+ * 职责：导出所有可复用的抽象工具（mixins、functions 等）
+ * 使用者：组件样式文件
+ * 
+ * 使用方式：
+ * @use '@/styles/exports.scss' as s;
+ * 
+ * .my-component {
+ *   @include s.respond-to(md) {
+ *     // ...
+ *   }
+ * }
+ */
+
+@forward './abstracts/index';

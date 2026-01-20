@@ -1,0 +1,54 @@
+/**
+ * 布局样式
+ * 职责：定义页面容器、安全区域适配、TabBar 避让等布局相关样式
+ * 使用者：页面组件
+ */
+
+/* 页面容器 */
+.page {
+  min-height: 100vh;
+  background-color: var(--c-bg-secondary, #f7f8fa);
+}
+
+/* 带 TabBar 的页面容器 */
+.with-tabbar {
+  padding-bottom: calc(var(--safe-bottom, 0px) + 50px); /* TabBar 高度约 50px */
+}
+
+/* 安全区域适配 */
+.safe-top {
+  padding-top: var(--safe-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: var(--safe-bottom, 0px);
+}
+
+.safe-left {
+  padding-left: var(--safe-left, 0px);
+}
+
+.safe-right {
+  padding-right: var(--safe-right, 0px);
+}
+
+.safe-area {
+  padding-top: var(--safe-top, 0px);
+  padding-right: var(--safe-right, 0px);
+  padding-bottom: var(--safe-bottom, 0px);
+  padding-left: var(--safe-left, 0px);
+}
+
+/* 内容容器 */
+.container {
+  width: 100%;
+  max-width: 750px; /* 设计稿基准宽度 */
+  margin: 0 auto;
+  padding-left: var(--sp-md, 16px);
+  padding-right: var(--sp-md, 16px);
+}
+
+/* 页面内容区域 */
+.page-content {
+  padding: var(--sp-md, 16px);
+}

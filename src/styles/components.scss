@@ -1,0 +1,62 @@
+/**
+ * 组件通用样式
+ * 职责：定义组件通用的样式类、mixins 等
+ * 使用者：组件样式文件
+ */
+
+/* 卡片样式 */
+.card {
+  background-color: var(--c-bg-primary, #ffffff);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--sp-md, 16px);
+  margin-bottom: var(--sp-md, 16px);
+}
+
+/* 按钮基础样式 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--sp-sm, 8px) var(--sp-md, 16px);
+  border-radius: var(--radius-md, 8px);
+  font-size: var(--fs-base, 14px);
+  font-weight: var(--fw-medium, 500);
+  cursor: pointer;
+  transition: opacity 0.2s;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.btn-primary {
+  background-color: var(--c-primary, #3cc51f);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background-color: var(--c-bg-secondary, #f7f8fa);
+  color: var(--c-text-primary, #323233);
+}
+
+/* 输入框基础样式 */
+.input {
+  width: 100%;
+  padding: var(--sp-sm, 8px) var(--sp-md, 16px);
+  background-color: var(--c-bg-primary, #ffffff);
+  border: 1px solid var(--c-border, #ebedf0);
+  border-radius: var(--radius-md, 8px);
+  font-size: var(--fs-base, 14px);
+  color: var(--c-text-primary, #323233);
+  
+  &:focus {
+    border-color: var(--c-primary, #3cc51f);
+  }
+}
+
+/* 分割线 */
+.divider {
+  height: 1px;
+  background-color: var(--c-border, #ebedf0);
+  margin: var(--sp-md, 16px) 0;
+}

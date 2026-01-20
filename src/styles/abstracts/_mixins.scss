@@ -1,0 +1,26 @@
+/**
+ * Sass Mixins
+ * 职责：定义可复用的样式混入
+ * 使用者：组件样式文件（通过 @use '@/styles/exports.scss' as s;）
+ */
+
+/* 响应式断点混入（使用 CSS variables） */
+@mixin respond-to($breakpoint) {
+  @if $breakpoint == xs {
+    @media (max-width: var(--bp-sm, 576px)) {
+      @content;
+    }
+  } @else if $breakpoint == sm {
+    @media (min-width: var(--bp-sm, 576px)) and (max-width: var(--bp-md, 768px)) {
+      @content;
+    }
+  } @else if $breakpoint == md {
+    @media (min-width: var(--bp-md, 768px)) and (max-width: var(--bp-lg, 992px)) {
+      @content;
+    }
+  } @else if $breakpoint == lg {
+    @media (min-width: var(--bp-lg, 992px)) {
+      @content;
+    }
+  }
+}

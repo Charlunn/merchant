@@ -1,0 +1,8 @@
+/**
+ * Abstracts 统一出口
+ * 职责：统一导出 mixins、functions 等抽象工具
+ * 使用者：组件样式文件（通过 @use '@/styles/exports.scss' as s;）
+ */
+
+@forward './mixins';
+@forward './functions';

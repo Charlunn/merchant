@@ -1,0 +1,7 @@
+[
+  { "label": "质量好", "value": "quality_good" },
+  { "label": "价格实惠", "value": "price_affordable" },
+  { "label": "服务好", "value": "service_good" },
+  { "label": "发货快", "value": "shipping_fast" },
+  { "label": "描述准确", "value": "description_accurate" }
+]

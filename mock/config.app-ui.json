@@ -1,0 +1,27 @@
+{
+  "colors": {
+    "primary": "#3cc51f",
+    "secondary": "#007aff",
+    "success": "#07c160",
+    "warning": "#ff976a",
+    "error": "#ee0a24"
+  },
+  "typography": {
+    "base": "14px",
+    "sm": "12px",
+    "md": "16px",
+    "lg": "18px",
+    "xl": "20px"
+  },
+  "spacing": {
+    "xs": "4px",
+    "sm": "8px",
+    "md": "16px",
+    "lg": "24px"
+  },
+  "borderRadius": {
+    "sm": "4px",
+    "md": "8px",
+    "lg": "12px"
+  }
+}

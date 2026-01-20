@@ -1,0 +1,73 @@
+/**
+ * 基础样式
+ * 职责：定义基础元素样式、平台特定样式修补
+ * 使用者：全局样式入口
+ */
+
+/* 平台特定样式 */
+.is-ios {
+  /* iOS 平台特定样式 */
+  // TODO: 添加 iOS 特定样式
+}
+
+.is-android {
+  /* Android 平台特定样式 */
+  // TODO: 添加 Android 特定样式
+}
+
+.is-h5 {
+  /* H5 平台特定样式 */
+  // TODO: 添加 H5 特定样式
+}
+
+.is-weixin-mp {
+  /* 微信小程序平台特定样式 */
+  // TODO: 添加微信小程序特定样式
+}
+
+/* 主题样式 */
+.theme-light {
+  /* 亮色主题（默认） */
+}
+
+.theme-dark {
+  /* 暗色主题 */
+  // TODO: 实现暗色主题变量覆盖
+}
+
+/* 通用工具类 */
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-column {
+  flex-direction: column;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.flex-1 {
+  flex: 1;
+}

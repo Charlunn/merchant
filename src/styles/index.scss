@@ -1,0 +1,17 @@
+/**
+ * 全局样式入口
+ * 职责：引入所有全局样式文件
+ * 使用者：main.js
+ */
+
+/* 使用 @use 替代 @import，消除弃用警告 */
+/* 使用 as * 确保 CSS 规则被全局注入（tokens、reset、base 等需要全局生效） */
+@use './tokens' as *;
+@use './reset' as *;
+@use './base' as *;
+@use './layout' as *;
+@use './utilities' as *;
+@use './components' as *;
+@use './responsive' as *;
+@use './themes/light' as *;
+@use './themes/dark' as *;
