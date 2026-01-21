@@ -10,7 +10,41 @@ import { get, post } from './request'
  * @returns {Promise<Array>} 待评价列表
  */
 export function getPendingReviews() {
-  return get('/api/reviews/pending')
+  // 暂时使用 mock 数据，后续对接接口时替换为：
+  // return get('/api/reviews/pending')
+  
+  const mockPendingReviews = [
+    {
+      id: 'pending_001',
+      productId: 'product_001',
+      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      orderTime: '2026-01-18'
+    },
+    {
+      id: 'pending_002',
+      productId: 'product_002',
+      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      orderTime: '2026-01-18'
+    },
+    {
+      id: 'pending_003',
+      productId: 'product_003',
+      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      orderTime: '2026-01-18'
+    },
+    {
+      id: 'pending_004',
+      productId: 'product_004',
+      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      orderTime: '2026-01-18'
+    }
+  ]
+  
+  return Promise.resolve(mockPendingReviews)
 }
 
 /**
@@ -28,7 +62,43 @@ export function submitReview(data) {
  * @returns {Promise<Object>} 评价列表
  */
 export function getMyReviews(params) {
-  return get('/api/reviews/mine', params)
+  // 暂时使用 mock 数据，后续对接接口时替换为：
+  // return get('/api/reviews/mine', params)
+  
+  const mockReviewedList = [
+    {
+      id: 'review_001',
+      productId: 'product_001',
+      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片',
+      productSubtitle: '2025 新款 全新未拆封 官方正品',
+      rating: 5,
+      content: '终于用上了爱马仕橙1tb,再也不会内存不足了,这颜值杠杠的,趁着有活动就入手了,客服态度也很好',
+      createTime: '2026-01-19'
+    },
+    {
+      id: 'review_002',
+      productId: 'product_002',
+      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片',
+      productSubtitle: '2025 新款 全新未拆封 官方正品',
+      rating: 5,
+      content: '终于用上了爱马仕橙1tb,再也不会内存不足了,这颜值杠杠的,趁着有活动就入手了,客服态度也很好',
+      createTime: '2026-01-19'
+    },
+    {
+      id: 'review_003',
+      productId: 'product_003',
+      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片',
+      productSubtitle: '2025 新款 全新未拆封 官方正品',
+      rating: 5,
+      content: '终于用上了爱马仕橙1tb,再也不会内存不足了,这颜值杠杠的,趁着有活动就入手了,客服态度也很好',
+      createTime: '2026-01-19'
+    }
+  ]
+  
+  return Promise.resolve(mockReviewedList)
 }
 
 /**
