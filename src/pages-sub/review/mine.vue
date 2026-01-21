@@ -2,37 +2,48 @@
   <view class="page">
     <!-- header：头像/用户名/统计 -->
     <view class="page-header">
-      <view class="user-info">
-        <image
-          :src="userInfo.avatar || '/static/icons/default-avatar.png'"
-          class="user-avatar"
-          mode="aspectFill"
-        />
+      <image
+        :src="userInfo.avatar || '/static/icons/default-avatar.png'"
+        class="user-avatar"
+        mode="aspectFill"
+      />
+      <view class="header-info">
         <text class="user-name">{{ userInfo.nickname || userInfo.username || '用户' }}</text>
-      </view>
-      <view class="user-stats">
-        <view class="stat-item">
-          <text class="stat-value">{{ stats.reviewedCount || 0 }}</text>
-          <text class="stat-label">已评价</text>
-        </view>
-        <view class="stat-item">
-          <text class="stat-value">{{ stats.likesCount || 0 }}</text>
-          <text class="stat-label">获赞数</text>
-        </view>
-        <view class="stat-item">
-          <text class="stat-value">{{ stats.viewsCount || 0 }}</text>
-          <text class="stat-label">浏览数</text>
+        <view class="user-stats">
+          <view class="stat-item">
+            <text class="stat-value">{{ stats.reviewedCount || 0 }}</text>
+            <text class="stat-label">已评价</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{ stats.likesCount || 0 }}</text>
+            <text class="stat-label">获赞数</text>
+          </view>
+          <view class="stat-item">
+            <text class="stat-value">{{ stats.viewsCount || 0 }}</text>
+            <text class="stat-label">浏览数</text>
+          </view>
         </view>
       </view>
     </view>
     
     <!-- tabs-sticky：吸顶容器 -->
     <view class="tabs-sticky">
-      <SegmentNotchTabs
-        v-model="activeTab"
-        :tabs="['待评价', '已评价']"
-        @change="handleTabChange"
-      />
+      <view class="segment-tabs-container">
+        <view 
+          class="segment-tab" 
+          :class="{ 'segment-tab-active': activeTab === 0 }"
+          @click="handleTabChange(0)"
+        >
+          <text class="segment-tab-text">待评价</text>
+        </view>
+        <view 
+          class="segment-tab" 
+          :class="{ 'segment-tab-active': activeTab === 1 }"
+          @click="handleTabChange(1)"
+        >
+          <text class="segment-tab-text">已评价</text>
+        </view>
+      </view>
     </view>
     
     <!-- content：列表滚动区域 -->
@@ -43,21 +54,24 @@
           v-for="item in pendingList"
           :key="item.id"
           class="pending-item card"
-        >
-          <image
-            :src="item.productImage"
-            class="pending-image"
-            mode="aspectFill"
-          />
+        ><view class="image-content">
+            <image
+              :src="item.productImage"
+              class="pending-image"
+              mode="aspectFill"
+            />
+            <view class="One-Click-buttons">
+                  <button class="btn-quick-rate" @click="handleQuickRate(item)">一键评分</button>
+                </view></view>
           <view class="pending-content">
             <text class="pending-title">{{ item.productTitle }}</text>
             <text class="pending-hint">还会再次租赁吗,写个评价说说吧</text>
             <view class="pending-actions">
               <view class="pending-stars">
-                <RatingStars :value="0" :readonly="true" />
+                <RatingStars v-model:value="item.rating" />
               </view>
               <view class="pending-buttons">
-                <button class="btn-quick-rate" @click="handleQuickRate(item)">一键评分</button>
+                <!-- <button class="btn-quick-rate" @click="handleQuickRate(item)">一键评分</button> -->
                 <button class="btn-go-review" @click="handleGoReview(item)">去评价</button>
               </view>
             </view>
@@ -106,7 +120,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/store/auth'
-import SegmentNotchTabs from '@/components/ui/SegmentNotchTabs.vue'
 import RatingStars from '@/components/ui/RatingStars.vue'
 import { getPendingReviews, getMyReviews } from '@/services/review'
 import { navigateTo } from '@/utils/router'
@@ -132,7 +145,8 @@ const loadData = async () => {
   try {
     if (activeTab.value === 0) {
       const data = await getPendingReviews()
-      pendingList.value = data || []
+      // 初始化评分字段，默认为0
+      pendingList.value = (data || []).map(item => ({ ...item, rating: 0 }))
     } else {
       const data = await getMyReviews()
       reviewedList.value = data || []
@@ -165,48 +179,53 @@ onMounted(() => {
 }
 
 .page-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   flex-shrink: 0;
   padding: var(--sp-lg, 24px) var(--sp-md, 16px);
-  background-color: var(--c-bg-primary, #ffffff);
+  background: linear-gradient(180deg, #ffffff 0%, #fdf2f2 100%);
+  gap: var(--sp-md, 16px);
   
-  .user-info {
+  .user-avatar {
+    width: 120rpx;
+    height: 120rpx;
+    border-radius: 60rpx;
+    background-color: var(--c-bg-secondary, #f7f8fa);
+    flex-shrink: 0;
+  }
+  
+  .header-info {
     display: flex;
-    align-items: center;
-    gap: var(--sp-md, 16px);
-    margin-bottom: var(--sp-lg, 24px);
-    
-    .user-avatar {
-      width: 120rpx;
-      height: 120rpx;
-      border-radius: 60rpx;
-      background-color: var(--c-bg-secondary, #f7f8fa);
-    }
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--sp-sm, 8px);
     
     .user-name {
       font-size: var(--fs-lg, 18px);
       font-weight: var(--fw-semibold, 600);
       color: var(--c-text-primary, #323233);
     }
-  }
-  
-  .user-stats {
-    display: flex;
-    gap: var(--sp-xl, 32px);
-    
-    .stat-item {
+
+    .user-stats {
       display: flex;
-      flex-direction: column;
-      gap: var(--sp-xs, 4px);
+      gap: var(--sp-xl, 32px);
       
-      .stat-value {
-        font-size: var(--fs-xl, 20px);
-        font-weight: var(--fw-bold, 700);
-        color: var(--c-text-primary, #323233);
-      }
-      
-      .stat-label {
-        font-size: var(--fs-sm, 12px);
-        color: var(--c-text-secondary, #969799);
+      .stat-item {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-xs, 4px);
+        
+        .stat-value {
+          font-size: var(--fs-xl, 20px);
+          font-weight: var(--fw-bold, 700);
+          color: var(--c-text-primary, #323233);
+        }
+        
+        .stat-label {
+          font-size: var(--fs-sm, 12px);
+          color: var(--c-text-secondary, #969799);
+        }
       }
     }
   }
@@ -216,34 +235,137 @@ onMounted(() => {
   position: sticky;
   top: 0;
   z-index: 50;
-  background-color: var(--c-bg-secondary, #f7f8fa);
-  padding-top: var(--sp-md, 16px);
-  padding-bottom: var(--sp-sm, 8px);
+  background-color: #fdf2f2;
+  padding-top: 0;
+}
+
+.segment-tabs-container {
+  display: flex;
+  align-items: flex-end;
+  height: 44px;
+  background-color: transparent;
+  padding: 0;
+  margin: 0;
+}
+
+.segment-tab {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-radius: 12px 12px 0 0;
+  
+  &:first-child {
+    flex: 1;
+  }
+  
+  &:last-child {
+    flex: 2;
+  }
+  
+  &-text {
+    font-size: var(--fs-base, 14px);
+    color: #969799;
+    font-weight: 500;
+  }
+  
+  &-active {
+    background-color: #ffffff;
+    
+    .segment-tab-text {
+      color: var(--c-text-primary, #323233);
+      font-weight: var(--fw-bold, 700);
+      font-size: 16px;
+    }
+  }
+}
+
+/* 视觉连接处理 (Notch/Flare) */
+/* 当左侧选中时，右下角添加连接弧 */
+.segment-tab:first-child.segment-tab-active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: -10px;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at top right, transparent 10px, #ffffff 10px);
+  z-index: 1;
+}
+
+/* 当右侧选中时，左下角添加连接弧 */
+.segment-tab:last-child.segment-tab-active::before {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: -10px;
+  width: 10px;
+  height: 10px;
+  background: radial-gradient(circle at top left, transparent 10px, #ffffff 10px);
+  z-index: 1;
 }
 
 .page-content {
   flex: 1;
   overflow-y: auto;
+  background-color: #ffffff; 
   padding: var(--sp-md, 16px);
+  /* 确保内容区域与Tab无缝连接，可能需要调整padding-top如果视觉上有断层 */
+  padding-top: var(--sp-md, 16px);
 }
 
 .review-list {
   display: flex;
   flex-direction: column;
   gap: var(--sp-md, 16px);
+  margin-bottom: auto;
 }
 
 .pending-item {
   display: flex;
   gap: var(--sp-md, 16px);
   padding: var(--sp-md, 16px);
+  border-bottom: 1px solid #f7f8fa;
   
   .pending-image {
-    width: 160rpx;
-    height: 160rpx;
+    width: 120rpx;
+    height: 120rpx;
     border-radius: var(--radius-md, 8px);
     background-color: var(--c-bg-secondary, #f7f8fa);
     flex-shrink: 0;
+  }
+  
+  .image-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--sp-xs, 4px);
+    flex-shrink: 0;
+    
+    .One-Click-buttons {
+      width: 100%;
+      
+      .btn-quick-rate {
+        width: 100%;
+        height: auto;
+        font-size: 25rpx;
+        padding: 12rpx 0;
+        line-height: 1.2;
+        background-color: var(--c-bg-secondary, #f7f8fa);
+        color: var(--c-text-primary, #323233);
+        border-radius: 999rpx;
+        border: none;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        
+        &::after {
+          border: none;
+        }
+      }
+    }
   }
   
   .pending-content {
@@ -276,7 +398,14 @@ onMounted(() => {
       .pending-stars {
         flex: 1;
       }
-      
+      .One-Click-buttons{
+         .btn-quick-rate {
+          width: 20px;
+          height: 20px;
+          background-color: var(--c-bg-secondary, #f7f8fa);
+          color: var(--c-text-primary, #323233);
+        }
+      }
       .pending-buttons {
         display: flex;
         gap: var(--sp-sm, 8px);
@@ -290,12 +419,6 @@ onMounted(() => {
           height: auto;
           line-height: 1.5;
         }
-        
-        .btn-quick-rate {
-          background-color: var(--c-bg-secondary, #f7f8fa);
-          color: var(--c-text-primary, #323233);
-        }
-        
         .btn-go-review {
           background-color: #ff6b35;
           color: #ffffff;
@@ -310,6 +433,11 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--sp-md, 16px);
+  border-bottom: 1px solid #f7f8fa;
+
+  &:last-child {
+    border-bottom: none;
+  }
   
   .reviewed-content {
     font-size: var(--fs-base, 14px);
