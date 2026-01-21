@@ -420,8 +420,8 @@ onMounted(() => {
           line-height: 1.5;
         }
         .btn-go-review {
-          background-color: #ff6b35;
-          color: #ffffff;
+          background-color: #FFEFDF;
+          color: #ff6b35;
         }
       }
     }
