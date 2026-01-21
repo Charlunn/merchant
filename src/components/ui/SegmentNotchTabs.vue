@@ -4,7 +4,7 @@
       <!-- 浮起白色滑块 -->
       <view
         class="segment-active"
-        :style="{ transform: `translateX(${activeIndex * 100}%) translateY(-4rpx)` }"
+        :style="{ transform: `translateX(${activeIndex * 100}%)` }"
       >
         <!-- 凹弧缺口：半圆 mask -->
         <view
@@ -88,10 +88,11 @@ const handleTabClick = (index) => {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex:2;
 }
 
 .segment-tab {
-  flex: 1;
+  flex: 3;
   position: relative;
   z-index: 2;
   padding: 20rpx 0;

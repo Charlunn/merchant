@@ -12,7 +12,11 @@
       :class="{ 'rating-star-active': index < value }"
       @click="handleStarClick(index + 1)"
     >
-      <text class="rating-star-icon">{{ readonly ? '★' : '☆' }}</text>
+      <image 
+        class="rating-star-icon" 
+        src="/static/icons/star.png"
+        mode="aspectFit"
+      />
     </view>
   </view>
 </template>
@@ -55,16 +59,20 @@ const handleStarClick = (rating) => {
 }
 
 .rating-star {
-  color: var(--c-text-tertiary, #c8c9cc);
   cursor: pointer;
   
-  &-active {
-    color: #ffd700; // 金色星星，后续可替换为图标
+  .rating-star-icon {
+    width: 32rpx;
+    height: 30rpx;
+    opacity: 0.3; // 未选中状态：降低透明度
+    filter: grayscale(100%); // 未选中状态：灰色
   }
   
-  &-icon {
-    font-size: var(--fs-base, 14px);
-    line-height: 1;
+  &-active {
+    .rating-star-icon {
+      opacity: 1;
+      filter: none; // 选中状态：显示原图
+    }
   }
 }
 </style>
