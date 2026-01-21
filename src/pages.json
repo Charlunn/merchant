@@ -159,6 +159,40 @@
       }
     },
     {
+      "path": "pages-sub/favorite/index",
+      "style": {
+        "navigationBarTitleText": "收藏夹"
+      }
+    },
+    {
+      "path": "pages-sub/recharge/index",
+      "style": {
+        "navigationBarTitleText": "充值",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages-sub/withdraw/index",
+      "style": {
+        "navigationBarTitleText": "提现",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages-sub/bank/index",
+      "style": {
+        "navigationBarTitleText": "银行卡",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages-sub/shop/index",
+      "style": {
+        "navigationBarTitleText": "店铺详情",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages-sub/category/index",
       "style": {
         "navigationBarTitleText": "分类",

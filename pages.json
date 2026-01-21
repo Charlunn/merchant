@@ -158,6 +158,19 @@
       }
     },
     {
+      "path": "pages-sub/favorite/index",
+      "style": {
+        "navigationBarTitleText": "收藏夹"
+      }
+    },
+    {
+      "path": "pages-sub/recharge/index",
+      "style": {
+        "navigationBarTitleText": "充值",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages-sub/webview/index",
       "style": {
         "navigationBarTitleText": ""

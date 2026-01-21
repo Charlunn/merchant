@@ -4,7 +4,7 @@
     <view class="page-header">
       <view class="user-info">
         <image
-          :src="userInfo.avatar || '/static/icons/default-avatar.png'"
+          :src="userInfo.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg'"
           class="user-avatar"
           mode="aspectFill"
         />

@@ -42,9 +42,9 @@ const loadBlocks = async () => {
       { id: "mine-header-block", type: "mine-header", props: {} },
     ];
     contentBlocks.value = [
+      { id: "mine-assets-block", type: "mine-assets", props: {} },
       { id: "mine-order-status-block", type: "mine-order-status", props: {} },
       { id: "mine-menu-block", type: "mine-menu", props: {} },
-      { id: "mine-guess-like-feed-block", type: "mine-guess-like-feed", props: {} },
     ];
   } catch (error) {
     console.error("加载区块配置失败", error);

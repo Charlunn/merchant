@@ -24,6 +24,18 @@ export const useAuthStore = defineStore('auth', {
     setUserInfo(userInfo) {
       this.userInfo = userInfo
       this.userId = userInfo?.id || ''
+      // 确保余额字段存在
+      if (this.userInfo && (this.userInfo.balance === undefined || this.userInfo.balance === null)) {
+        this.userInfo.balance = 0
+      }
+    },
+    
+    updateBalance(amount) {
+      if (this.userInfo) {
+        const currentBalance = parseFloat(this.userInfo.balance || 0)
+        const newBalance = currentBalance + parseFloat(amount)
+        this.userInfo.balance = newBalance
+      }
     },
     
     logout() {

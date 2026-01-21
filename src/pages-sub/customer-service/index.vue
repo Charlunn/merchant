@@ -39,7 +39,11 @@
               class="upload-btn"
               @click="handleChooseImage"
             >
-              <view class="upload-icon">📷</view>
+              <image
+                class="upload-icon"
+                src="/static/icons/icon-camera.png"
+                mode="aspectFit"
+              />
               <text class="upload-text">上传图片</text>
               <text class="upload-hint">(最多9张)</text>
             </view>
@@ -230,7 +234,7 @@ const handleSubmit = async () => {
       width: 100%;
       min-height: 200rpx;
       padding: var(--sp-md, 16px);
-      background-color: #f0f0f0;
+      background-color: #F9F9F9;
       border: 1px solid var(--c-border, #ebedf0);
       border-radius: var(--radius-md, 8px);
       font-size: var(--fs-base, 14px);
@@ -295,13 +299,14 @@ const handleSubmit = async () => {
         background-color: var(--c-bg-secondary, #f7f8fa);
         
         .upload-icon {
-          font-size: 48rpx;
+          width: 48rpx;
+          height: 48rpx;
           margin-bottom: 8rpx;
         }
         
         .upload-text {
           font-size: var(--fs-sm, 12px);
-          color: var(--c-text-primary, #323233);
+          color: var(--c-text-primary, #999999);
           margin-bottom: 4rpx;
         }
         
@@ -336,6 +341,10 @@ const handleSubmit = async () => {
       display: flex;
       align-items: center;
       height: 44px;
+      padding: 0 var(--sp-sm, 8px);
+      background-color: #F9F9F9;
+      border-radius: var(--radius-md, 8px);
+      box-sizing: border-box;
     }
     
     .phone-input {

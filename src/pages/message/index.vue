@@ -40,7 +40,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import MessageItem from '@/components/message/MessageItem.vue'
 import { navigateTo } from '@/utils/router'
 
@@ -50,29 +50,34 @@ const activeIndex = ref(0)
 const tabs = [
   {
     label: '客服',
+    type: 'service',
     icon: '/static/message/service.png',
     iconActive: '/static/message/service_active.png'
   },
   {
     label: '系统',
+    type: 'system',
     icon: '/static/message/system.png',
     iconActive: '/static/message/system_active.png'
   },
   {
     label: '物流',
+    type: 'logistics',
     icon: '/static/message/logistics.png',
     iconActive: '/static/message/logistics_active.png'
   },
   {
     label: '售后',
+    type: 'after-sales',
     icon: '/static/message/after-sales.png',
     iconActive: '/static/message/after-sales_active.png'
   }
 ]
 
-const messageList = ref([
+const allMessages = ref([
   {
-    id: 'msg_001',
+    id: 'msg_service_001',
+    type: 'service',
     avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg',
     title: 'Apple产品影音数码专营店',
     lastMsg: '感谢您的支持和理解,小客服这边会加倍努力...',
@@ -80,7 +85,8 @@ const messageList = ref([
     unreadCount: 1
   },
   {
-    id: 'msg_002',
+    id: 'msg_service_002',
+    type: 'service',
     avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg',
     title: 'Apple产品影音数码专营店',
     lastMsg: '感谢您的支持和理解,小客服这边会加倍努力...',
@@ -88,30 +94,41 @@ const messageList = ref([
     unreadCount: 0
   },
   {
-    id: 'msg_003',
+    id: 'msg_system_001',
+    type: 'system',
     avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-    title: 'Apple产品影音数码专营店',
-    lastMsg: '感谢您的支持和理解,小客服这边会加倍努力...',
+    title: '系统通知',
+    lastMsg: '您的订单已发货，请注意查收',
     timeText: '前天',
     unreadCount: 0
   },
   {
-    id: 'msg_004',
+    id: 'msg_logistics_001',
+    type: 'logistics',
     avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-    title: 'Apple产品影音数码专营店',
-    lastMsg: '感谢您的支持和理解,小客服这边会加倍努力...',
+    title: '物流信息',
+    lastMsg: '您的包裹正在派送中，预计今天送达',
     timeText: '2026-01-14',
     unreadCount: 0
   },
   {
-    id: 'msg_005',
+    id: 'msg_after-sales_001',
+    type: 'after-sales',
     avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-    title: 'Apple产品影音数码专营店',
-    lastMsg: '感谢您的支持和理解,小客服这边会加倍努力...',
+    title: '售后处理',
+    lastMsg: '您的退款申请已通过，请查收',
     timeText: '2026-01-14',
     unreadCount: 0
   }
 ])
+
+const currentTabType = computed(() => {
+  return tabs[activeIndex.value]?.type || 'service'
+})
+
+const messageList = computed(() => {
+  return allMessages.value.filter(msg => msg.type === currentTabType.value)
+})
 
 const handleTabClick = (index) => {
   activeIndex.value = index

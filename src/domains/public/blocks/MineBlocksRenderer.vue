@@ -11,6 +11,10 @@
     v-else-if="blockType === 'mine-guess-like-feed'"
     v-bind="blockProps"
   />
+  <MineAssetsBlock
+    v-else-if="blockType === 'mine-assets'"
+    v-bind="blockProps"
+  />
   <UnknownBlock v-else :type="blockType" />
 </template>
 
@@ -21,6 +25,7 @@ import MineOrderStatusBlock from "@/components/blocks/mine/MineOrderStatusBlock.
 import MineMenuBlock from "@/components/blocks/mine/MineMenuBlock.vue";
 import MineLoginPromptBlock from "@/components/blocks/mine/MineLoginPromptBlock.vue";
 import MineGuessLikeFeedBlock from "@/components/blocks/mine/MineGuessLikeFeedBlock.vue";
+import MineAssetsBlock from "@/components/blocks/mine/MineAssetsBlock.vue";
 import UnknownBlock from "@/shared/ui/UnknownBlock.vue";
 
 const props = defineProps({

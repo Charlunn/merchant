@@ -114,7 +114,6 @@ onMounted(() => {
   background-color: #ffffff;
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   margin-bottom: 16px;
 }
 

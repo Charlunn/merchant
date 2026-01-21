@@ -103,18 +103,20 @@
         </view>
 
         <view class="product-detail-store-card">
-          <view class="product-detail-store-avatar">
-            <image
-              src="https://img.yzcdn.cn/vant/cat.jpeg"
-              class="product-detail-store-logo"
-              mode="aspectFill"
-            />
+          <view class="product-detail-store-left" @click="handleShopClick">
+            <view class="product-detail-store-avatar">
+              <image
+                src="https://img.yzcdn.cn/vant/cat.jpeg"
+                class="product-detail-store-logo"
+                mode="aspectFill"
+              />
+            </view>
+            <text class="product-detail-store-name">Apple产品影音数码专营店</text>
           </view>
-          <text class="product-detail-store-name">Apple产品影音数码专营店</text>
           <view 
             class="product-detail-store-follow" 
             :class="{ 'product-detail-store-followed': isFollowed }"
-            @click="handleFollowClick"
+            @click.stop="handleFollowClick"
           >
             {{ isFollowed ? '已关注' : '关注' }}
           </view>
@@ -203,6 +205,7 @@ const selectedOptions = ref(null);
 const selectedAddress = ref(null); // 本单选择的地址信息（优先级最高）
 const hasManualSelected = ref(false); // 用户是否手动选择过地址
 const isFollowed = ref(false); // 是否已关注商家
+const shopId = ref('1') // mock shopId，后续从商品数据中获取
 
 const SWIPER_BASE_HEIGHT = 375;
 
@@ -371,6 +374,10 @@ const handleDeliveryClick = () => {
 const handleParamsClick = () => {
   showParamsModal.value = true;
 };
+
+const handleShopClick = () => {
+  navigateTo('/pages-sub/shop/index', { shopId: shopId.value })
+}
 
 const handleFollowClick = () => {
   isFollowed.value = !isFollowed.value;
@@ -591,7 +598,6 @@ onLoad(async (options) => {
   background-color: #ffffff;
   border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   position: relative;
 }
 
@@ -648,7 +654,6 @@ onLoad(async (options) => {
   margin-top: -20px;
   background-color: #ffffff;
   border-radius: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   position: relative;
   z-index: 5;
 }
@@ -699,7 +704,6 @@ onLoad(async (options) => {
   background-color: #ffffff;
   border-radius: 16px;
   padding: 0 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
 }
 
 .product-detail-info-item {
@@ -753,10 +757,19 @@ onLoad(async (options) => {
   background-color: #ffffff;
   border-radius: 16px;
   padding: 16px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.product-detail-store-left {
   display: flex;
   align-items: center;
   gap: 12px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
 }
 
 .product-detail-store-avatar {
