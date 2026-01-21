@@ -106,7 +106,7 @@
               <RatingStars :value="item.rating" :readonly="true" />
             </view>
             <text class="reviewed-time">发布于{{ item.createTime }}</text>
-            <text class="reviewed-more">⋯</text>
+            <text class="reviewed-more" @click.stop="handleShowActions(item)">⋯</text>
           </view>
         </view>
         <view v-if="reviewedList.length === 0" class="empty-state">
@@ -121,7 +121,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import RatingStars from '@/components/ui/RatingStars.vue'
-import { getPendingReviews, getMyReviews } from '@/services/review'
+import { getPendingReviews, getMyReviews, deleteReview } from '@/services/review'
 import { navigateTo } from '@/utils/router'
 
 const authStore = useAuthStore()
@@ -163,6 +163,42 @@ const handleQuickRate = (item) => {
 
 const handleGoReview = (item) => {
   navigateTo('/pages-sub/review/create', { productId: item.productId })
+}
+
+const handleShowActions = (item) => {
+  uni.showActionSheet({
+    itemList: ['删除'],
+    itemColor: '#ff4d4f',
+    success: (res) => {
+      if (res.tapIndex === 0) {
+        uni.showModal({
+          title: '提示',
+          content: '确定要删除这条评价吗？',
+          success: async (modalRes) => {
+            if (modalRes.confirm) {
+              await deleteReviewItem(item)
+            }
+          }
+        })
+      }
+    }
+  })
+}
+
+const deleteReviewItem = async (item) => {
+  try {
+    uni.showLoading({ title: '删除中' })
+    await deleteReview(item.id)
+    uni.showToast({ title: '删除成功', icon: 'success' })
+    // 更新列表
+    reviewedList.value = reviewedList.value.filter(r => r.id !== item.id)
+    stats.value.reviewedCount = reviewedList.value.length
+  } catch (error) {
+    uni.showToast({ title: '删除失败', icon: 'none' })
+    console.error(error)
+  } finally {
+    uni.hideLoading()
+  }
 }
 
 onMounted(() => {

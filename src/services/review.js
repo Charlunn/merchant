@@ -3,7 +3,7 @@
  * 职责：提供评价相关的 API
  * 使用者：评价页面
  */
-import { get, post } from './request'
+import { get, post, del } from './request'
 
 /**
  * 获取待评价列表
@@ -99,6 +99,17 @@ export function getMyReviews(params) {
   ]
   
   return Promise.resolve(mockReviewedList)
+}
+
+/**
+ * 删除评价
+ * @param {string} reviewId 评价ID
+ * @returns {Promise}
+ */
+export function deleteReview(reviewId) {
+  // 暂时模拟删除成功，后续对接接口时替换为：
+  // return del(`/api/reviews/${reviewId}`)
+  return Promise.resolve({ success: true })
 }
 
 /**
