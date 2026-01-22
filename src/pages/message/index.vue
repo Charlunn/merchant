@@ -135,7 +135,11 @@ const handleTabClick = (index) => {
 }
 
 const handleItemClick = (item) => {
-  navigateTo('/pages-sub/chat/index', { conversationId: item.id })
+  navigateTo('/pages-sub/chat/index', { 
+    conversationId: item.id,
+    shopName: item.title || '客服',
+    shopId: item.id
+  })
 }
 
 onMounted(() => {

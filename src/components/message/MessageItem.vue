@@ -8,18 +8,18 @@
     <view class="message-item-content">
       <view class="message-item-header">
         <text class="message-item-title">{{ item.title }}</text>
-        <view class="message-item-right">
-          <text class="message-item-time">{{ item.timeText }}</text>
-          <view
-            v-if="item.unreadCount > 0"
-            class="message-item-badge"
-            :class="{ 'badge-capsule': item.unreadCount >= 10 }"
-          >
-            <text class="badge-text">{{ item.unreadCount > 99 ? '99+' : item.unreadCount }}</text>
-          </view>
+        <text class="message-item-time">{{ item.timeText }}</text>
+      </view>
+      <view class="message-item-summary-row">
+        <text class="message-item-summary">{{ item.lastMsg }}</text>
+        <view
+          v-if="item.unreadCount > 0"
+          class="message-item-badge"
+          :class="{ 'badge-capsule': item.unreadCount >= 10 }"
+        >
+          <text class="badge-text">{{ item.unreadCount > 99 ? '99+' : item.unreadCount }}</text>
         </view>
       </view>
-      <text class="message-item-summary">{{ item.lastMsg }}</text>
     </view>
   </view>
 </template>
@@ -85,26 +85,28 @@ const handleClick = () => {
     white-space: nowrap;
   }
   
-  &-right {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: var(--sp-xs, 4px);
-    flex-shrink: 0;
-  }
-  
   &-time {
     font-size: var(--fs-sm, 12px);
     color: var(--c-text-secondary, #969799);
     line-height: 1;
+    flex-shrink: 0;
+  }
+  
+  &-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-sm, 8px);
   }
   
   &-summary {
+    flex: 1;
     font-size: var(--fs-sm, 12px);
     color: var(--c-text-secondary, #969799);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-width: 0;
   }
   
   &-badge {

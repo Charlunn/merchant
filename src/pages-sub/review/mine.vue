@@ -1,5 +1,16 @@
 <template>
   <view class="page">
+    <!-- 自定义导航栏（仿照我的页面，带返回键） -->
+    <view class="review-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="review-navbar-inner">
+        <view class="review-navbar-back" @click="handleBack">
+          <text class="review-navbar-back-icon">‹</text>
+        </view>
+        <text class="review-navbar-title">我的评价</text>
+        <view class="review-navbar-placeholder"></view>
+      </view>
+    </view>
+    
     <!-- header：头像/用户名/统计 -->
     <view class="page-header">
       <image
@@ -122,7 +133,25 @@ import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import RatingStars from '@/components/ui/RatingStars.vue'
 import { getPendingReviews, getMyReviews, deleteReview } from '@/services/review'
-import { navigateTo } from '@/utils/router'
+import { navigateTo, navigateBack } from '@/utils/router'
+
+const statusBarHeight = ref(0)
+
+onMounted(() => {
+  // 获取状态栏高度
+  try {
+    const systemInfo = uni.getSystemInfoSync()
+    statusBarHeight.value = systemInfo.statusBarHeight || 0
+  } catch (error) {
+    statusBarHeight.value = 0
+  }
+  
+  loadData()
+})
+
+const handleBack = () => {
+  navigateBack()
+}
 
 const authStore = useAuthStore()
 const activeTab = ref(0)
@@ -201,17 +230,61 @@ const deleteReviewItem = async (item) => {
   }
 }
 
-onMounted(() => {
-  loadData()
-})
 </script>
 
 <style lang="scss" scoped>
 .page {
   min-height: 100vh;
-  background-color: var(--c-bg-secondary, #f7f8fa);
+  background: linear-gradient(120deg, #FFECE4 0%, #FFFFFF 100%);
   display: flex;
   flex-direction: column;
+}
+
+// 自定义导航栏（仿照我的页面，带返回键）
+.review-navbar {
+  width: 100%;
+  background: transparent; // 透明背景，让渐变穿透
+}
+
+.review-navbar-inner {
+  height: 56px; // navH = 56（与我的页面保持一致）
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-md, 16px);
+  position: relative;
+}
+
+.review-navbar-back {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.review-navbar-back-icon {
+  font-size: 36px;
+  color: var(--c-text-primary, #323233);
+  line-height: 1;
+  font-weight: 300;
+}
+
+.review-navbar-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--fs-lg, 18px);
+  font-weight: var(--fw-bold, 700);
+  color: var(--c-text-primary, #323233);
+  white-space: nowrap;
+}
+
+.review-navbar-placeholder {
+  width: 44px;
+  flex-shrink: 0;
 }
 
 .page-header {
@@ -219,8 +292,8 @@ onMounted(() => {
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
-  padding: var(--sp-lg, 24px) var(--sp-md, 16px);
-  background: linear-gradient(180deg, #ffffff 0%, #fdf2f2 100%);
+  padding: var(--sp-md, 16px);
+  background: transparent; // 透明背景，让渐变穿透
   gap: var(--sp-md, 16px);
   
   .user-avatar {
@@ -385,14 +458,14 @@ onMounted(() => {
       .btn-quick-rate {
         width: 100%;
         height: auto;
-        font-size: 25rpx;
+        font-size: 24rpx;
         padding: 12rpx 0;
         line-height: 1.2;
         background-color: var(--c-bg-secondary, #f7f8fa);
         color: var(--c-text-primary, #323233);
-        border-radius: 999rpx;
+        border-radius: 8rpx;
         border: none;
-        min-height: 0;
+        min-height: 64rpx;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -448,12 +521,20 @@ onMounted(() => {
         
         .btn-quick-rate,
         .btn-go-review {
-          padding: var(--sp-xs, 4px) var(--sp-md, 16px);
-          border-radius: var(--radius-md, 8px);
-          font-size: var(--fs-sm, 12px);
+          padding: 12rpx 32rpx;
+          border-radius: 8rpx;
+          font-size: 24rpx;
           border: none;
           height: auto;
           line-height: 1.5;
+          min-height: 64rpx;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .btn-quick-rate {
+          background-color: var(--c-bg-secondary, #f7f8fa);
+          color: var(--c-text-primary, #323233);
         }
         .btn-go-review {
           background-color: #FFEFDF;

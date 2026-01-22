@@ -49,7 +49,7 @@ const handleStatusClick = (item) => {
 }
 
 const handleViewAll = () => {
-  navigateTo('/pages-sub/order/list')
+  navigateTo('/pages-sub/order/index')
 }
 </script>
 
