@@ -118,7 +118,7 @@
             :class="{ 'product-detail-store-followed': isFollowed }"
             @click.stop="handleFollowClick"
           >
-            {{ isFollowed ? '已关注' : '关注' }}
+            {{ isFollowed ? '已收藏' : '收藏' }}
           </view>
         </view>
 
@@ -138,7 +138,7 @@
 
     <view class="product-detail-bottom-nav">
       <view class="product-detail-nav-left">
-        <view class="product-detail-nav-item">
+        <view class="product-detail-nav-item" @tap="handleNavHomeClick">
           <image
             src="/static/nav/home.png"
             class="product-detail-nav-icon"
@@ -146,7 +146,7 @@
           />
           <text class="product-detail-nav-text">首页</text>
         </view>
-        <view class="product-detail-nav-item">
+        <view class="product-detail-nav-item" @tap="handleNavServiceClick">
           <image
             src="/static/nav/service.png"
             class="product-detail-nav-icon"
@@ -154,9 +154,9 @@
           />
           <text class="product-detail-nav-text">客服</text>
         </view>
-        <view class="product-detail-nav-item">
+        <view class="product-detail-nav-item" @tap="handleNavFavoriteClick">
           <image
-            src="/static/nav/favorite.png"
+            :src="isProductFavorited ? '/static/nav/favorite_active.png' : '/static/nav/favorite.png'"
             class="product-detail-nav-icon"
             mode="aspectFit"
           />
@@ -193,9 +193,11 @@ import ProductSelector from "@/components/business/ProductSelector.vue";
 import ProductParamsModal from "@/components/business/ProductParamsModal.vue";
 import ProductReviewPreview from "@/components/business/ProductReviewPreview.vue";
 import { useAddressStore } from "@/store/address";
+import { useShopStore } from "@/store/shop";
 import { setWithTTL, getWithTTL } from "@/utils/native/storage";
 
 const addressStore = useAddressStore();
+const shopStore = useShopStore();
 const statusBarHeight = ref(0);
 const safeTop = ref(0);
 const productId = ref("");
@@ -204,8 +206,11 @@ const showParamsModal = ref(false);
 const selectedOptions = ref(null);
 const selectedAddress = ref(null); // 本单选择的地址信息（优先级最高）
 const hasManualSelected = ref(false); // 用户是否手动选择过地址
-const isFollowed = ref(false); // 是否已关注商家
 const shopId = ref('1') // mock shopId，后续从商品数据中获取
+
+// 使用 shop store 的收藏状态（响应式）
+const isFollowed = computed(() => shopStore.isShopFavorited(shopId.value))
+const isProductFavorited = ref(false) // 商品收藏状态（独立于店铺收藏）
 
 const SWIPER_BASE_HEIGHT = 375;
 
@@ -379,9 +384,41 @@ const handleShopClick = () => {
   navigateTo('/pages-sub/shop/index', { shopId: shopId.value })
 }
 
-const handleFollowClick = () => {
-  isFollowed.value = !isFollowed.value;
-};
+const handleFollowClick = async () => {
+  const newState = await shopStore.toggleFavorite(shopId.value)
+  uni.showToast({
+    title: newState ? '已收藏' : '已取消收藏',
+    icon: 'none'
+  })
+}
+
+// 底部导航栏点击事件
+const handleNavHomeClick = () => {
+  console.log('点击首页')
+  // 首页是 tabBar 页面，需要使用 switchTab
+  uni.switchTab({
+    url: '/pages/home/index'
+  })
+}
+
+const handleNavServiceClick = () => {
+  console.log('点击客服')
+  // 跳转到消息页的客服聊天页
+  navigateTo('/pages-sub/chat/index', {
+    shopName: '客服',
+    shopId: shopId.value
+  })
+}
+
+const handleNavFavoriteClick = () => {
+  console.log('点击收藏，当前状态:', isProductFavorited.value)
+  // 切换商品收藏状态
+  isProductFavorited.value = !isProductFavorited.value
+  uni.showToast({
+    title: isProductFavorited.value ? '已收藏商品' : '已取消收藏',
+    icon: 'none'
+  })
+}
 
 // 参数数据转换函数：将商品详情数据转换为参数列表格式
 // 后续对接接口时，只需修改 productDetail 的来源（例如从接口获取）
@@ -464,6 +501,9 @@ onMounted(() => {
 });
 
 onShow(async () => {
+  // 加载店铺收藏状态
+  await shopStore.loadFavoriteShops()
+  
   // 每次显示页面时，如果用户没有手动选择过地址，尝试加载默认地址
   // 若已选择本单地址，也允许刷新默认地址（但不覆盖本单地址）
   if (!hasManualSelected.value) {
@@ -829,6 +869,8 @@ onLoad(async (options) => {
 }
 
 .product-detail-store-follow {
+  // 统一按钮宽度：以"已收藏"状态为准（固定宽度，避免切换时抖动）
+  min-width: 88px; // 确保"已收藏"和"收藏"按钮宽度一致
   padding: 8px 20px;
   background-color: #ff6b35;
   color: #ffffff;
@@ -836,6 +878,8 @@ onLoad(async (options) => {
   font-size: 14px;
   flex-shrink: 0;
   cursor: pointer;
+  text-align: center;
+  box-sizing: border-box;
 
   &.product-detail-store-followed {
     background-color: #f0f0f0;
@@ -882,6 +926,9 @@ onLoad(async (options) => {
   flex-direction: column;
   align-items: center;
   gap: 4px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .product-detail-nav-icon {

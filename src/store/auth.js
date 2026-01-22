@@ -13,7 +13,10 @@ export const useAuthStore = defineStore('auth', {
   }),
   
   getters: {
-    isLoggedIn: (state) => !!state.token
+    isLoggedIn: (state) => !!state.token,
+    userAvatar: (state) => {
+      return state.userInfo?.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg'
+    }
   },
   
   actions: {

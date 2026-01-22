@@ -45,10 +45,22 @@
       <!-- 工具条 -->
       <ProductListToolbar
         v-model:view-mode="viewMode"
+        v-model="activeToolbarKey"
         :show-search="false"
         :show-filter="true"
+        :tabs="toolbarTabs"
+        :panels="toolbarPanels"
+        :selected-values="selectedToolbarValues"
+        :product-count="filteredProductCount"
+        :filter-price-values="filterPriceValues"
+        :filter-selected-values="filterSelectedValues"
         @filter-click="handleFilterClick"
         @search-click="handleSearchClick"
+        @select="handleToolbarSelect"
+        @reset="handleToolbarReset"
+        @confirm="handleToolbarConfirm"
+        @filter-option-change="handleFilterOptionChange"
+        @filter-price-change="handleFilterPriceChange"
       />
       
       <!-- 商品列表 -->
@@ -87,24 +99,145 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
 import { navigateTo, navigateBack } from '@/utils/router'
+import { useShopStore } from '@/store/shop'
 
+const shopStore = useShopStore()
 const shopId = ref('')
-const viewMode = ref('list')
+const viewMode = ref('grid') // 默认双列排列
 const searchKeyword = ref('')
-const isFollowed = ref(false)
 const statusBarHeight = ref(0)
+const activeToolbarKey = ref('')
 
-onMounted(() => {
+// 使用 shop store 的收藏状态（响应式）
+const isFollowed = computed(() => shopStore.isShopFavorited(shopId.value))
+
+// 工具栏配置
+const toolbarTabs = ref([
+  { key: 'price', label: '综合' }, // 默认显示"综合"，会根据选中值动态变化
+  { key: 'condition', label: '成新度' },
+  { key: 'rental', label: '租期' }
+])
+
+// 工具栏面板配置
+const toolbarPanels = ref({
+  price: {
+    type: 'pill-grid',
+    multiple: false,
+    options: [
+      { key: 'default', label: '综合排序', group: '综合' },
+      { key: 'price_asc', label: '价格升序', group: '价格' },
+      { key: 'price_desc', label: '价格降序', group: '价格' },
+      { key: 'sales_asc', label: '销量升序', group: '销售' },
+      { key: 'sales_desc', label: '销量降序', group: '销售' }
+    ]
+  },
+  condition: {
+    type: 'pill-grid-with-actions',
+    multiple: false,
+    options: [
+      { key: 'brand_new', label: '全新' },
+      { key: 'like_new', label: '准新' },
+      { key: '99_new', label: '99新' },
+      { key: '95_new', label: '95新' },
+      { key: '90_new', label: '90新' },
+      { key: '80_new', label: '80新' }
+    ]
+  },
+  rental: {
+    type: 'pill-grid-with-actions',
+    multiple: false,
+    options: [
+      { key: '3_days', label: '3天内' },
+      { key: '7_days', label: '7天' },
+      { key: '30_days', label: '30天' },
+      { key: '90_days', label: '90天' },
+      { key: '180_days', label: '180天' },
+      { key: '360_days', label: '360天' }
+    ]
+  },
+  filter: {
+    type: 'filter-panel',
+    // 筛选面板配置
+    config: {
+      models: [
+        { key: 'iphone12', label: 'iPhone12' },
+        { key: 'iphone13', label: 'iPhone13' },
+        { key: 'iphone14', label: 'iPhone14' },
+        { key: 'iphone15', label: 'iPhone15' },
+        { key: 'iphone16', label: 'iPhone16' },
+        { key: 'iphone17', label: 'iPhone17' }
+      ],
+      conditions: [
+        { key: 'brand_new', label: '全新' },
+        { key: 'like_new', label: '准新' },
+        { key: '99_new', label: '99新' },
+        { key: '95_new', label: '95新' },
+        { key: '90_new', label: '90新' },
+        { key: '80_new', label: '80新' }
+      ],
+      rentals: [
+        { key: '3_days', label: '3天内' },
+        { key: '7_days', label: '7天' },
+        { key: '30_days', label: '30天' },
+        { key: '90_days', label: '90天' },
+        { key: '180_days', label: '180天' },
+        { key: '360_days', label: '360天' }
+      ]
+    }
+  }
+})
+
+// 默认选中值
+const selectedToolbarValues = ref({
+  price: 'default',
+  condition: '',
+  rental: ''
+})
+
+// 筛选面板的价格输入值
+const filterPriceValues = ref({
+  dailyRentMin: '', // 日租金最低价
+  dailyRentMax: '', // 日租金最高价
+  depositMin: '', // 押金最低价
+  depositMax: '' // 押金最高价
+})
+
+// 筛选面板的选中值（支持多选，使用数组）
+const filterSelectedValues = ref({
+  model: [], // 型号（数组，支持多选）
+  condition: [], // 成新度（数组，支持多选）
+  rental: [] // 租期（数组，支持多选）
+})
+
+// 过滤后的商品数量（根据当前筛选条件）
+const filteredProductCount = computed(() => {
+  const condition = selectedToolbarValues.value.condition
+  const rental = selectedToolbarValues.value.rental
+  
+  // 如果没有筛选条件，返回全部商品数量
+  if (!condition && !rental) {
+    return productList.value.length
+  }
+  
+  // TODO: 根据实际筛选逻辑计算数量
+  // 这里先返回一个模拟值
+  return 44
+})
+
+onMounted(async () => {
   try {
     const systemInfo = uni.getSystemInfoSync()
     statusBarHeight.value = systemInfo.statusBarHeight || 0
   } catch (error) {
     statusBarHeight.value = 0
   }
+  
+  // 加载店铺收藏状态
+  await shopStore.loadFavoriteShops()
 })
 
 // 店铺信息（mock）
@@ -226,23 +359,125 @@ const handleSearchClick = () => {
   })
 }
 
-const handleFollowClick = () => {
-  isFollowed.value = !isFollowed.value
+const handleFollowClick = async () => {
+  const newState = await shopStore.toggleFavorite(shopId.value)
   uni.showToast({
-    title: isFollowed.value ? '已收藏' : '已取消收藏',
+    title: newState ? '已收藏' : '已取消收藏',
     icon: 'none'
   })
 }
 
 const handleFilterClick = () => {
-  uni.showToast({
-    title: 'TODO: 筛选功能',
-    icon: 'none'
-  })
+  // 筛选按钮的点击由 ProductListToolbar 组件内部处理
+  // 这里可以添加额外的逻辑，比如统计筛选条件等
 }
 
 const handleProductClick = (product) => {
   navigateTo('/pages-sub/product/detail', { id: product.id })
+}
+
+// 工具栏选择回调
+const handleToolbarSelect = (data) => {
+  const { key, value, label, group, immediate } = data
+  
+  // Step 3: 立即更新选中值（不延迟，因为面板关闭流程已修复）
+  selectedToolbarValues.value[key] = value
+  
+  // Step 3: 如果是立即更新（immediate: true），只更新 UI 状态，不排序
+  // 如果是延迟更新（immediate: false），才执行真正的排序
+  if (immediate) {
+    // 只更新选中值，不排序
+    return
+  }
+  
+  // Step 3: 父组件不得修改 activeToolbarKey，只更新 selectedToolbarValues 和排序
+  
+  // TODO: 根据选择的值排序商品列表
+  console.log('工具栏选择（排序）:', key, value, label, 'group:', group)
+  
+  // 示例：根据 key 排序商品列表（延迟执行，避免闪烁）
+  if (key === 'price') {
+    if (value === 'price_asc' || value === '价格升序') {
+      productList.value.sort((a, b) => parseFloat(a.price) - parseFloat(b.price))
+    } else if (value === 'price_desc' || value === '价格降序') {
+      productList.value.sort((a, b) => parseFloat(b.price) - parseFloat(a.price))
+    } else if (value === 'sales_asc' || value === '销量升序') {
+      // TODO: 按销量升序排序
+      console.log('按销量升序排序')
+    } else if (value === 'sales_desc' || value === '销量降序') {
+      // TODO: 按销量降序排序
+      console.log('按销量降序排序')
+    } else if (value === 'default' || value === '综合排序') {
+      // TODO: 恢复默认排序
+      console.log('恢复默认排序')
+    }
+  } else if (key === 'condition') {
+    // TODO: 根据成新度筛选商品列表
+    console.log('按成新度筛选:', value, label)
+  } else if (key === 'rental') {
+    // TODO: 根据租期筛选商品列表
+    console.log('按租期筛选:', value, label)
+  }
+}
+
+// 工具栏重置回调
+const handleToolbarReset = (data) => {
+  const { key, resetAll } = data
+  
+  if (key === 'filter' && resetAll) {
+    // 重置所有筛选值（清空数组）
+    filterSelectedValues.value = {
+      model: [],
+      condition: [],
+      rental: []
+    }
+    filterPriceValues.value = {
+      dailyRentMin: '',
+      dailyRentMax: '',
+      depositMin: '',
+      depositMax: ''
+    }
+    console.log('重置所有筛选条件')
+  } else {
+    selectedToolbarValues.value[key] = ''
+    console.log('重置筛选:', key)
+  }
+}
+
+// 工具栏确定回调
+const handleToolbarConfirm = (data) => {
+  const { key, value, values } = data
+  
+  if (key === 'filter') {
+    // 筛选面板确定
+    console.log('确定筛选:', values)
+    // TODO: 根据筛选条件更新商品列表
+  } else {
+    // 其他面板确定
+    console.log('确定筛选:', key, value)
+  }
+}
+
+// 筛选选项变化（支持多选，切换选中状态）
+const handleFilterOptionChange = (data) => {
+  const { type, value } = data
+  const currentValues = filterSelectedValues.value[type] || []
+  
+  // 如果已选中，则移除；如果未选中，则添加
+  const index = currentValues.indexOf(value)
+  if (index > -1) {
+    // 已选中，移除
+    filterSelectedValues.value[type] = currentValues.filter(v => v !== value)
+  } else {
+    // 未选中，添加
+    filterSelectedValues.value[type] = [...currentValues, value]
+  }
+}
+
+// 筛选价格变化
+const handleFilterPriceChange = (data) => {
+  const { field, value } = data
+  filterPriceValues.value[field] = value
 }
 </script>
 
@@ -353,18 +588,38 @@ const handleProductClick = (product) => {
 }
 
 .shop-follow-btn {
-  padding: 16rpx 32rpx;
+  // 统一按钮样式：与商品详情页店铺卡片按钮保持一致
+  min-width: 176rpx; // 88px = 176rpx，确保"已收藏"和"收藏"按钮宽度一致
+  padding: 16rpx 40rpx; // 8px 20px = 16rpx 40rpx
   background-color: #ff6b35;
-  border-radius: 40rpx;
+  border-radius: 40rpx; // 20px = 40rpx
   color: #ffffff;
-  font-size: 28rpx;
-  border: none;
+  font-size: 28rpx; // 14px = 28rpx
+  border: none !important;
+  box-shadow: none !important;
   flex-shrink: 0;
   line-height: 1;
+  text-align: center;
+  box-sizing: border-box;
+  cursor: pointer;
+  
+  // 修复：移除微信小程序原生 button 的默认 ::after 伪元素边框（这是"上下那根线"的根因）
+  &::after {
+    border: none !important;
+    box-shadow: none !important;
+  }
   
   &-active {
-    background-color: #e5e5e5;
-    color: #666666;
+    background-color: #f0f0f0;
+    color: #969799;
+    border: none !important;
+    box-shadow: none !important;
+    
+    // 修复：已收藏态也要移除 ::after 伪元素边框
+    &::after {
+      border: none !important;
+      box-shadow: none !important;
+    }
   }
 }
 

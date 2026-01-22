@@ -81,6 +81,13 @@
       }
     },
     {
+      "path": "pages-sub/settings/account-security",
+      "style": {
+        "navigationBarTitleText": "账号与安全",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages-sub/customer-service/index",
       "style": {
         "navigationBarTitleText": "投诉建议"
@@ -188,6 +195,20 @@
       }
     },
     {
+      "path": "pages-sub/coupon/index",
+      "style": {
+        "navigationBarTitleText": "优惠券",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages-sub/product-list/index",
+      "style": {
+        "navigationBarTitleText": "商品列表",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages-sub/shop/index",
       "style": {
         "navigationBarTitleText": "店铺详情",
@@ -198,6 +219,13 @@
       "path": "pages-sub/category/index",
       "style": {
         "navigationBarTitleText": "分类",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages-sub/brand/index",
+      "style": {
+        "navigationBarTitleText": "品牌",
         "navigationStyle": "custom"
       }
     },

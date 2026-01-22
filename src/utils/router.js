@@ -12,23 +12,23 @@
  */
 export function navigateTo(url, params = {}, type = 'navigate') {
   let fullUrl = url
-  
+
   // 拼接参数
   const query = Object.keys(params)
     .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`)
     .join('&')
-  
+
   if (query) {
     fullUrl += (url.includes('?') ? '&' : '?') + query
   }
-  
+
   const options = {
     url: fullUrl,
     fail: (err) => {
       console.error('路由跳转失败', err)
     }
   }
-  
+
   switch (type) {
     case 'navigate':
       uni.navigateTo(options)
