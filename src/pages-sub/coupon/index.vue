@@ -32,7 +32,7 @@
 
     <!-- 优惠券列表 -->
     <view class="coupon-list">
-      <view class="coupon-item" v-for="(item, index) in filteredCoupons" :key="index">
+      <view class="coupon-item" v-for="(item, index) in filteredCoupons" :key="item.id">
         <view class="coupon-content-wrapper">
             <!-- 上半部分：主要信息 -->
             <view class="coupon-main">
@@ -240,6 +240,7 @@ const getTagClass = (category) => {
   top: 0;
   left: 0;
   z-index: 100;
+  transform: translateZ(0); /* 防止页面滚动或内容变化时抖动 */
 }
 
 .coupon-navbar-inner {
@@ -286,6 +287,7 @@ const getTagClass = (category) => {
     width: 100%;
     z-index: 99;
     background-color: #ffffff;
+    transform: translateZ(0); /* 防止页面滚动或内容变化时抖动 */
 }
 
 .coupon-tabs {
@@ -335,6 +337,8 @@ const getTagClass = (category) => {
   overflow: hidden; /* 保证圆角 */
   background-color: transparent; /* 背景色由子元素决定 */
   box-shadow: 0 2rpx 12rpx rgba(0,0,0,0.05);
+  /* 移除容器级硬件加速，防止高度变化时导致页面抖动 */
+  /* transform: translateZ(0); */
 }
 
 .coupon-bg {
@@ -356,12 +360,14 @@ const getTagClass = (category) => {
 .coupon-main {
     display: flex;
     justify-content: space-between;
-    padding: 24rpx 24rpx;
+    padding: 30rpx 24rpx;
     position: relative;
     /* 背景图已覆盖，此处透明 */
     background-color: transparent;
     /* 防止内容被裁切 */
-    padding-bottom: 0rpx; 
+    padding-bottom: 10rpx; 
+    /* 将硬件加速应用在内容固定的上半部分，保持清晰度 */
+    transform: translateZ(0);
 }
 .coupon-left {
     display: flex;
@@ -447,6 +453,8 @@ const getTagClass = (category) => {
     margin: 10rpx;
     align-self: center; 
     width: 220rpx;
+    position: relative;
+    top: 10rpx; 
 }
 
 /* 右上角角标 - Ribbon 样式 */
@@ -518,6 +526,8 @@ const getTagClass = (category) => {
     margin-left: 10rpx;
     margin-bottom: 6rpx;
     transition: transform 0.3s;
+    backface-visibility: hidden; /* 防止旋转时模糊 */
+    transform-style: preserve-3d;
 }
 
 .expand-icon.expanded {
