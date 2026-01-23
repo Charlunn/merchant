@@ -91,15 +91,29 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { navigateBack, navigateTo } from '@/utils/router'
+import { navigateTo } from '@/utils/router'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
+import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
+import { useSmartBack } from '@/composables/useSmartBack'
+import { useListToolbarState } from '@/composables/useListToolbarState'
 
-const statusBarHeight = ref(0)
+const statusBarHeight = useStatusBarHeight()
 const brandId = ref('')
 const brandName = ref('')
 const keyword = ref('')
+
+// 使用工具栏状态管理
+const {
+  selectedToolbarValues,
+  filterPriceValues,
+  filterSelectedValues,
+  handleToolbarReset,
+  handleToolbarConfirm,
+  handleFilterOptionChange,
+  handleFilterPriceChange
+} = useListToolbarState()
 
 // 工具栏状态
 const viewMode = ref('grid') // 默认双列排列
@@ -180,27 +194,6 @@ const toolbarPanels = ref({
   }
 })
 
-// 默认选中值
-const selectedToolbarValues = ref({
-  price: 'default',
-  condition: '',
-  rental: ''
-})
-
-// 筛选面板的价格输入值
-const filterPriceValues = ref({
-  dailyRentMin: '',
-  dailyRentMax: '',
-  depositMin: '',
-  depositMax: ''
-})
-
-// 筛选面板的选中值（支持多选，使用数组）
-const filterSelectedValues = ref({
-  model: [],
-  condition: [],
-  rental: []
-})
 
 // 商品列表（根据 brandId 生成不同的 mock 数据）
 const productList = ref([])
@@ -210,15 +203,6 @@ const sourceProductList = ref([])
 // 过滤后的商品数量
 const filteredProductCount = computed(() => {
   return productList.value.length
-})
-
-onMounted(() => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
 })
 
 onLoad((options) => {
@@ -272,9 +256,7 @@ const generateMockProductList = () => {
   productList.value = [...mockList]
 }
 
-const handleBack = () => {
-  navigateBack()
-}
+const handleBack = useSmartBack()
 
 const handleSearchInput = (event) => {
   keyword.value = event.detail.value || ''
@@ -286,7 +268,6 @@ const handleSearchInput = (event) => {
 }
 
 const handleSearchConfirm = () => {
-  console.log('搜索关键词:', keyword.value)
   // 执行搜索过滤
   applySearchFilter(keyword.value)
 }
@@ -318,18 +299,16 @@ const applySearchFilter = (searchKeyword) => {
   productList.value = sortedList
 }
 
-// 工具栏事件处理（先 console.log，保证不报错）
+// 工具栏事件处理
 const handleFilterClick = () => {
-  console.log('筛选按钮点击')
+  // 筛选按钮点击（由 ProductListToolbar 组件内部处理）
 }
 
 const handleSearchClick = () => {
-  console.log('工具栏搜索点击')
+  // 工具栏搜索点击（由 ProductListToolbar 组件内部处理）
 }
 
 const handleToolbarSelect = (data) => {
-  console.log('工具栏选择:', data)
-  
   const { key, value, immediate = false } = data || {}
   
   // 更新选中值
@@ -378,65 +357,6 @@ const applySorting = () => {
   productList.value = sortedList
 }
 
-// 工具栏重置回调
-const handleToolbarReset = (data) => {
-  const { key, resetAll } = data
-  
-  if (key === 'filter' && resetAll) {
-    // 重置所有筛选值（清空数组）
-    filterSelectedValues.value = {
-      model: [],
-      condition: [],
-      rental: []
-    }
-    filterPriceValues.value = {
-      dailyRentMin: '',
-      dailyRentMax: '',
-      depositMin: '',
-      depositMax: ''
-    }
-    console.log('重置所有筛选条件')
-  } else {
-    selectedToolbarValues.value[key] = ''
-    console.log('重置筛选:', key)
-  }
-}
-
-// 工具栏确定回调
-const handleToolbarConfirm = (data) => {
-  const { key, value, values } = data
-  
-  if (key === 'filter') {
-    // 筛选面板确定
-    console.log('确定筛选:', values)
-    // TODO: 根据筛选条件更新商品列表
-  } else {
-    // 其他面板确定
-    console.log('确定筛选:', key, value)
-  }
-}
-
-// 筛选选项变化（支持多选，切换选中状态）
-const handleFilterOptionChange = (data) => {
-  const { type, value } = data
-  const currentValues = filterSelectedValues.value[type] || []
-  
-  // 如果已选中，则移除；如果未选中，则添加
-  const index = currentValues.indexOf(value)
-  if (index > -1) {
-    // 已选中，移除
-    filterSelectedValues.value[type] = currentValues.filter(v => v !== value)
-  } else {
-    // 未选中，添加
-    filterSelectedValues.value[type] = [...currentValues, value]
-  }
-}
-
-// 筛选价格变化
-const handleFilterPriceChange = (data) => {
-  const { field, value } = data
-  filterPriceValues.value[field] = value
-}
 
 // 商品点击跳转
 const handleProductClick = (product) => {

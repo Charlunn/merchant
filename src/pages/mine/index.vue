@@ -31,10 +31,11 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import BlockRenderer from "@/domains/common/blocks/BlockRenderer.vue";
+import { useStatusBarHeight } from "@/composables/useStatusBarHeight";
 
 const heroBlocks = ref([]);
 const contentBlocks = ref([]);
-const statusBarHeight = ref(0);
+const statusBarHeight = useStatusBarHeight();
 
 const loadBlocks = async () => {
   try {
@@ -52,14 +53,6 @@ const loadBlocks = async () => {
 };
 
 onMounted(() => {
-  // 获取状态栏高度
-  try {
-    const systemInfo = uni.getSystemInfoSync();
-    statusBarHeight.value = systemInfo.statusBarHeight || 0;
-  } catch (error) {
-    statusBarHeight.value = 0;
-  }
-  
   loadBlocks();
 });
 </script>

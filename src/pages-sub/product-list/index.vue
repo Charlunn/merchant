@@ -32,54 +32,57 @@
       </view>
     </view>
     
-    <!-- 工具栏 -->
-    <ProductListToolbar
-      v-model:view-mode="viewMode"
-      v-model="activeToolbarKey"
-      :show-search="false"
-      :show-filter="true"
-      :tabs="toolbarTabs"
-      :panels="toolbarPanels"
-      :selected-values="selectedToolbarValues"
-      :product-count="filteredProductCount"
-      :filter-price-values="filterPriceValues"
-      :filter-selected-values="filterSelectedValues"
-      @filter-click="handleFilterClick"
-      @search-click="handleSearchClick"
-      @select="handleToolbarSelect"
-      @reset="handleToolbarReset"
-      @confirm="handleToolbarConfirm"
-      @filter-option-change="handleFilterOptionChange"
-      @filter-price-change="handleFilterPriceChange"
-    />
-    
-    <!-- 商品列表 -->
-    <view 
-      class="product-list" 
-      :class="`product-list-${viewMode}`"
-    >
-      <view
-        v-for="(product, index) in productList"
-        :key="index"
-        class="product-item"
-        @click="handleProductClick(product)"
+    <!-- 工具栏和商品列表容器（一体，贴边，工具栏有圆角） -->
+    <view class="product-list-content-wrapper">
+      <!-- 工具栏 -->
+      <ProductListToolbar
+        v-model:view-mode="viewMode"
+        v-model="activeToolbarKey"
+        :show-search="false"
+        :show-filter="true"
+        :tabs="toolbarTabs"
+        :panels="toolbarPanels"
+        :selected-values="selectedToolbarValues"
+        :product-count="filteredProductCount"
+        :filter-price-values="filterPriceValues"
+        :filter-selected-values="filterSelectedValues"
+        @filter-click="handleFilterClick"
+        @search-click="handleSearchClick"
+        @select="handleToolbarSelect"
+        @reset="handleToolbarReset"
+        @confirm="handleToolbarConfirm"
+        @filter-option-change="handleFilterOptionChange"
+        @filter-price-change="handleFilterPriceChange"
+      />
+      
+      <!-- 商品列表 -->
+      <view 
+        class="product-list" 
+        :class="`product-list-${viewMode}`"
       >
-        <view class="product-image-wrapper">
-          <image 
-            class="product-image" 
-            :src="product.image" 
-            mode="aspectFill"
-          />
-        </view>
-        <view class="product-info">
-          <text class="product-title">{{ product.title }}</text>
-          <view class="product-tags">
-            <text v-if="product.condition" class="product-tag">{{ product.condition }}</text>
-            <text v-if="product.brand" class="product-tag">{{ product.brand }}</text>
+        <view
+          v-for="(product, index) in productList"
+          :key="index"
+          class="product-item"
+          @click="handleProductClick(product)"
+        >
+          <view class="product-image-wrapper">
+            <image 
+              class="product-image" 
+              :src="product.image" 
+              mode="aspectFill"
+            />
           </view>
-          <view class="product-price-row">
-            <text class="product-price">¥{{ product.price }}/天</text>
-            <text v-if="product.originalPrice" class="product-original-price">¥{{ product.originalPrice }}/天</text>
+          <view class="product-info">
+            <text class="product-title">{{ product.title }}</text>
+            <view class="product-tags">
+              <text v-if="product.condition" class="product-tag">{{ product.condition }}</text>
+              <text v-if="product.brand" class="product-tag">{{ product.brand }}</text>
+            </view>
+            <view class="product-price-row">
+              <text class="product-price">¥{{ product.price }}/天</text>
+              <text v-if="product.originalPrice" class="product-original-price">¥{{ product.originalPrice }}/天</text>
+            </view>
           </view>
         </view>
       </view>
@@ -88,17 +91,31 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
+import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { navigateBack, navigateTo } from '@/utils/router'
+import { navigateTo } from '@/utils/router'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
+import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
+import { useSmartBack } from '@/composables/useSmartBack'
+import { useListToolbarState } from '@/composables/useListToolbarState'
 
-const statusBarHeight = ref(0)
+const statusBarHeight = useStatusBarHeight()
 const categoryId = ref('')
 const categoryName = ref('')
 const brandId = ref('')
 const brandName = ref('')
 const keyword = ref('')
+
+// 使用工具栏状态管理
+const {
+  selectedToolbarValues,
+  filterPriceValues,
+  filterSelectedValues,
+  handleToolbarReset,
+  handleToolbarConfirm,
+  handleFilterOptionChange,
+  handleFilterPriceChange
+} = useListToolbarState()
 
 // 工具栏状态
 const viewMode = ref('grid') // 默认双列排列
@@ -179,27 +196,6 @@ const toolbarPanels = ref({
   }
 })
 
-// 默认选中值
-const selectedToolbarValues = ref({
-  price: 'default',
-  condition: '',
-  rental: ''
-})
-
-// 筛选面板的价格输入值
-const filterPriceValues = ref({
-  dailyRentMin: '',
-  dailyRentMax: '',
-  depositMin: '',
-  depositMax: ''
-})
-
-// 筛选面板的选中值（支持多选，使用数组）
-const filterSelectedValues = ref({
-  model: [],
-  condition: [],
-  rental: []
-})
 
 // 商品列表（mock 数据，至少 6 条）
 const productList = ref([])
@@ -220,15 +216,6 @@ const pageTitle = computed(() => {
     return brandName.value
   }
   return '商品列表'
-})
-
-onMounted(() => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
 })
 
 onLoad((options) => {
@@ -261,15 +248,6 @@ onLoad((options) => {
     }
   }
   
-  // 打印接收到的参数（方便验收）
-  console.log('商品列表页接收到的参数:', {
-    categoryId: categoryId.value,
-    categoryName: categoryName.value,
-    brandId: brandId.value,
-    brandName: brandName.value,
-    keyword: keyword.value
-  })
-  
   // 生成 mock 商品列表
   generateMockProductList()
 })
@@ -297,9 +275,7 @@ const generateMockProductList = () => {
   productList.value = [...mockList]
 }
 
-const handleBack = () => {
-  navigateBack()
-}
+const handleBack = useSmartBack()
 
 const handleSearchInput = (event) => {
   keyword.value = event.detail.value || ''
@@ -311,7 +287,6 @@ const handleSearchInput = (event) => {
 }
 
 const handleSearchConfirm = () => {
-  console.log('搜索关键词:', keyword.value)
   // 执行搜索过滤
   applySearchFilter(keyword.value)
 }
@@ -343,18 +318,16 @@ const applySearchFilter = (searchKeyword) => {
   productList.value = sortedList
 }
 
-// 工具栏事件处理（先 console.log，保证不报错）
+// 工具栏事件处理
 const handleFilterClick = () => {
-  console.log('筛选按钮点击')
+  // 筛选按钮点击（由 ProductListToolbar 组件内部处理）
 }
 
 const handleSearchClick = () => {
-  console.log('工具栏搜索点击')
+  // 工具栏搜索点击（由 ProductListToolbar 组件内部处理）
 }
 
 const handleToolbarSelect = (data) => {
-  console.log('工具栏选择:', data)
-  
   const { key, value, immediate = false } = data || {}
   
   // 更新选中值
@@ -403,21 +376,6 @@ const applySorting = () => {
   productList.value = sortedList
 }
 
-const handleToolbarReset = (data) => {
-  console.log('工具栏重置:', data)
-}
-
-const handleToolbarConfirm = (data) => {
-  console.log('工具栏确定:', data)
-}
-
-const handleFilterOptionChange = (data) => {
-  console.log('筛选选项变化:', data)
-}
-
-const handleFilterPriceChange = (data) => {
-  console.log('筛选价格变化:', data)
-}
 
 // 商品点击跳转
 const handleProductClick = (product) => {
@@ -428,11 +386,13 @@ const handleProductClick = (product) => {
 <style lang="scss" scoped>
 .product-list-page {
   min-height: 100vh;
-  background-color: #f5f5f5;
+  // 渐变色配置（与品牌详情页一致）
+  --gradient-height: 20%;
+  background: linear-gradient(180deg, #fbece0 0%, #f9f9f9 var(--gradient-height));
 }
 
 .product-list-navbar {
-  background-color: #ffffff;
+  background-color: transparent; // 透明背景，让渐变穿透
   width: 100%;
 }
 
@@ -519,12 +479,19 @@ const handleProductClick = (product) => {
   }
 }
 
+.product-list-content-wrapper {
+  background-color: #ffffff;
+  border-radius: 32rpx 32rpx 0 0; // 工具栏左右上方圆角
+  overflow: hidden;
+  margin: 0; // 贴边，无左右边距
+}
+
 .product-list {
   display: flex;
   flex-direction: column;
   width: 100%;
-  padding: 0 32rpx;
-  padding-top: 16rpx; // 搜索栏与列表间距
+  padding: 0 32rpx; // 商品列表内部左右边距
+  padding-top: 0; // 商品列表和工具栏一体，没有间距
   box-sizing: border-box;
   
   &-grid {

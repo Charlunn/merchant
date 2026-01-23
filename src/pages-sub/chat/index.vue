@@ -5,14 +5,6 @@
  */
 <template>
   <view class="chat-page">
-    <!-- 统一黄条诊断栏（真机必须可见） -->
-    <view v-if="debugFloat"
-      style="position: fixed; left: 0; right: 0; top: 120rpx; z-index: 999999;
-      background: #ffeb3b; color:#000; padding: 12rpx; font-size: 22rpx; line-height: 1.4;">
-      <text>DBG len={{ messages?.length || 0 }} renderLen={{ renderList.length }} lastType={{ messages?.[messages.length-1]?.type || '-' }} lastMsgType={{ messages?.[messages.length-1]?.messageType || '-' }} forceVisible={{ probeResult.forceVisible }}</text>
-      <text style="display:block; margin-top: 4rpx;">qRect({{ probeResult.qRect }}) qChildren={{ probeResult.qChildren }} qMsgNodes={{ probeResult.qMsgNodes }}</text>
-      <text style="display:block; margin-top: 4rpx;">msgRect({{ probeResult.msgRect }})</text>
-    </view>
     <!-- 自定义导航栏 -->
     <view class="chat-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
       <view class="chat-navbar-inner">
@@ -27,13 +19,12 @@
     <!-- 消息列表区域 -->
     <scroll-view
       scroll-y
-      :class="['chat-content', debugFloat ? 'dbg-force-top' : '', debugFloat && debugForceVisible ? 'dbg-force-visible-container' : '']"
+      class="chat-content"
       :scroll-top="scrollTop"
       :scroll-into-view="scrollIntoViewId"
       :scroll-with-animation="true"
       @scrolltoupper="handleScrollToUpper"
       @tap="handleMessageAreaClick"
-      style="border: 2px solid red; background: rgba(255,0,0,0.05);"
     >
       <view class="chat-messages">
         <view
@@ -43,15 +34,9 @@
           class="chat-message-item"
           :class="{ 
             'chat-message-item-sent': getIsSelf(msg), 
-            'chat-message-item-received': !getIsSelf(msg),
-            'dbg-force-visible': debugFloat && debugForceVisible
+            'chat-message-item-received': !getIsSelf(msg)
           }"
         >
-          <!-- 极简气泡兜底（只在 debug 时显示） -->
-          <text v-if="debugFloat && debugForceVisible" 
-            style="font-size: 24rpx; color: #111; max-width: 520rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; margin-bottom: 4rpx;">
-            #{{index}} {{msg.type}}/{{msg.messageType}} {{msg.content || msg.text || ''}}
-          </text>
           <!-- 头像（目标1：用户消息强制用 userStore.userAvatar，完全忽略 msg.avatar） -->
           <image
             :src="getIsSelf(msg) ? authStore.userAvatar : (msg.avatar || serviceAvatar)"
@@ -68,10 +53,6 @@
               :class="getIsSelf(msg) ? 'chat-message-bubble-sent' : 'chat-message-bubble-received'"
             >
               <text class="chat-message-text">{{ msg.content }}</text>
-            </view>
-            <!-- 调试：如果 messageType 不匹配，显示调试信息（真机也显示） -->
-            <view v-else-if="msg.messageType !== 'voice' && msg.messageType !== 'product' && msg.messageType !== 'order'" style="padding: 10px; background: red; color: white; font-size: 12px;">
-              未匹配的消息类型: {{ msg.messageType }}, content: {{ msg.content }}, type: {{ msg.type }}
             </view>
             
             <!-- 语音消息（Step 3：动态宽度随时长增长） -->
@@ -252,11 +233,6 @@
 </template>
 
 <script setup>
-// 第1段：真机调试浮层开关（改为 false 可关闭）
-const debugFloat = true
-// 强制可见开关（用于验证节点是否存在）
-const debugForceVisible = ref(true)
-
 import { ref, computed, onMounted, onUnmounted, nextTick, getCurrentInstance } from 'vue'
 import { navigateBack } from '@/utils/router'
 import { useAuthStore } from '@/store/auth'
@@ -266,79 +242,9 @@ const authStore = useAuthStore()
 // 保存 getCurrentInstance 结果，避免在异步回调中获取失败
 const instance = getCurrentInstance()
 const proxy = instance?.proxy
-const inst = instance // DOM 查询用
 // 页面销毁标志，用于保护异步回调
 let destroyed = false
 
-// DOM 查询结果（用于黄条显示）
-const probeResult = ref({
-  qRect: 'h=0,b=0',
-  qChildren: 0,
-  qMsgNodes: 0,
-  msgRect: 'minTop=0 maxBottom=0 avgH=0 zeroH=0 inView=0',
-  forceVisible: 'off'
-})
-
-// DOM 查询函数（稳定可复现）
-const runDomProbe = (reason) => {
-  if (destroyed) return
-  try {
-    const q = uni.createSelectorQuery().in(proxy || inst)
-    // 查询 .chat-content 的 boundingClientRect
-    q.select('.chat-content').boundingClientRect()
-    // 查询 .chat-content 的所有子节点
-    q.selectAll('.chat-content *').boundingClientRect()
-    // 查询 .chat-message-item 节点数量
-    q.selectAll('.chat-message-item').boundingClientRect()
-    q.exec((res) => {
-      if (destroyed) return
-      const rect = res?.[0] || {}
-      const allChildren = res?.[1] || []
-      const msgNodes = res?.[2] || []
-      
-      const rectStr = `h=${Math.round(rect.height || 0)},b=${Math.round(rect.bottom || 0)}`
-      const childrenCount = Array.isArray(allChildren) ? allChildren.length : 0
-      const msgCount = Array.isArray(msgNodes) ? msgNodes.length : 0
-      
-      // 计算消息节点 rect 统计信息
-      let msgRectStr = 'minTop=0 maxBottom=0 avgH=0 zeroH=0 inView=0'
-      if (Array.isArray(msgNodes) && msgNodes.length > 0) {
-        const validNodes = msgNodes.filter(n => n && typeof n.top === 'number')
-        if (validNodes.length > 0) {
-          const tops = validNodes.map(n => n.top)
-          const bottoms = validNodes.map(n => n.bottom)
-          const heights = validNodes.map(n => n.height || 0)
-          const minTop = Math.min(...tops)
-          const maxBottom = Math.max(...bottoms)
-          const zeroH = heights.filter(h => h <= 1).length
-          const sumH = heights.reduce((a, b) => a + b, 0)
-          const avgH = Math.round(sumH / heights.length)
-          
-          // 计算在视窗内的数量
-          const rectTop = rect.top || 0
-          const rectBottom = rect.bottom || 0
-          const inViewCount = validNodes.filter(n => 
-            n.bottom > rectTop && n.top < rectBottom
-          ).length
-          
-          msgRectStr = `minTop=${Math.round(minTop)} maxBottom=${Math.round(maxBottom)} avgH=${avgH} zeroH=${zeroH} inView=${inViewCount}`
-        }
-      }
-      
-      probeResult.value = {
-        qRect: rectStr,
-        qChildren: childrenCount,
-        qMsgNodes: msgCount,
-        msgRect: msgRectStr,
-        forceVisible: debugForceVisible.value ? 'on' : 'off'
-      }
-      
-      console.log(`[Q] ${reason} - rect:`, rect, `children: ${childrenCount}`, `msgNodes: ${msgCount}`, `msgRect: ${msgRectStr}`)
-    })
-  } catch (e) {
-    console.log(`[Q] ${reason} query error:`, e)
-  }
-}
 const statusBarHeight = ref(0)
 const shopName = ref('Apple产品影音数码专营店') // mock默认值
 const scrollTop = ref(0)
@@ -503,13 +409,6 @@ onMounted(() => {
     }
   }
   
-  // DOM 查询：页面 onReady 后触发
-  onReady(() => {
-    setTimeout(() => {
-      runDomProbe('onReady')
-    }, 50)
-  })
-  
   // Step 3: 初始化录音管理器（单例 + 只注册一次监听）
   // #ifdef MP-WEIXIN
   if (!recorderManager) {
@@ -519,21 +418,10 @@ onMounted(() => {
     recorderManager.onStart(() => {
       recordState = 'recording'
       isRecording.value = true
-      // #ifdef APP-PLUS || MP-WEIXIN
-      if (import.meta.env.DEV) {
-        console.log('[voice] onStart')
-      }
-      // #endif
     })
     recorderManager.onStop((res) => {
       recordState = 'idle'
       isRecording.value = false
-      
-      // #ifdef APP-PLUS || MP-WEIXIN
-      if (import.meta.env.DEV) {
-        console.log('[voice] onStop', res)
-      }
-      // #endif
       
       if (res.tempFilePath) {
         // Step 5: 计算 duration（双保险，clamp 到 60）
@@ -551,11 +439,6 @@ onMounted(() => {
         handleVoiceRecorded(res.tempFilePath, durationSec)
       } else {
         uni.showToast({ title: '录音失败/时间过短', icon: 'none' })
-        // #ifdef APP-PLUS || MP-WEIXIN
-        if (import.meta.env.DEV) {
-          console.error('[voice] onStop: no tempFilePath')
-        }
-        // #endif
       }
     })
     recorderManager.onError((err) => {
@@ -671,24 +554,12 @@ const handleInputChange = (e) => {
   // 统一转成 string，确保不会是 undefined
   const text = String(val || '')
   inputText.value = text
-  // 调试日志：确保打印的是真实文本，不是 "<Undefined>"
-  if (import.meta.env.DEV) {
-    console.log('[chat] input changed', { text, time: Date.now() })
-  }
 }
 
 // 发送消息
 const handleSendMessage = () => {
-  // 第1段：确认发送点击事件在真机是否触发
-  console.error('[CHAT_DIAG] send tap fired', { 
-    time: Date.now(),
-    text: inputText?.value ?? inputText ?? '', 
-  })
   // 修复：确保 text 是字符串，不会是 undefined
   const text = String(inputText.value || '').trim()
-  if (import.meta.env.DEV) {
-    console.log('[chat] send tap fired', { text, time: Date.now() })
-  }
   if (!text) return
   
   // 添加到消息列表
@@ -698,18 +569,7 @@ const handleSendMessage = () => {
     messageType: 'text',
     content: text,
     time: getCurrentTime(),
-    avatar: authStore.userAvatar // 目标1：使用 userStore.userAvatar
-  }
-  
-  // 调试：确认消息对象结构
-  if (import.meta.env.DEV) {
-    console.log('[chat] adding message', { newMsg, messagesLength: messages.value.length })
-    console.log('[chat] getIsSelf check', { 
-      isSelf: getIsSelf(newMsg), 
-      type: newMsg.type, 
-      messageType: newMsg.messageType,
-      content: newMsg.content 
-    })
+    avatar: authStore.userAvatar
   }
   
   // 使用数组展开确保响应式更新（真机兼容性更好）
@@ -717,37 +577,6 @@ const handleSendMessage = () => {
   const currentMessages = [...messages.value]
   currentMessages.push(newMsg)
   messages.value = currentMessages
-  
-  // 调试：确认消息已添加
-  if (import.meta.env.DEV) {
-    console.log('[chat] message added', { 
-      newLength: messages.value.length, 
-      lastMsg: messages.value[messages.value.length - 1],
-      allMessages: messages.value,
-      messageType: messages.value[messages.value.length - 1]?.messageType,
-      content: messages.value[messages.value.length - 1]?.content
-    })
-    // 强制触发 Vue 更新
-    nextTick(() => {
-      console.log('[chat] after nextTick, messages length:', messages.value.length)
-      // 第2段：确认消息是否进入了"渲染分支"
-      const last = messages.value[messages.value.length - 1]
-      console.error('[CHAT_DIAG] last message snapshot', {
-        keys: Object.keys(last || {}),
-        last,
-        type: last?.type,
-        isSelf: last?.isSelf,
-        messageType: last?.messageType,
-        content: last?.content,
-      })
-      // DOM 查询：发送后触发（等待渲染完成）
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          runDomProbe('afterSend')
-        }, 50)
-      })
-    })
-  }
   
   // 清空输入框
   inputText.value = ''
@@ -768,19 +597,11 @@ const handleVoiceStart = () => {
   // #endif
   
   // #ifdef MP-WEIXIN
-  // DEV 打点
-  if (import.meta.env.DEV) {
-    console.log('[voice] pressStart')
-  }
-  
   pressToken++
   const currentToken = pressToken
   
   // 状态机：禁止重复 start
   if (recordState !== 'idle') {
-    if (import.meta.env.DEV) {
-      console.warn('[voice] pressStart: state not idle, current:', recordState)
-    }
     return
   }
   
@@ -799,17 +620,11 @@ const handleVoiceStart = () => {
       // token 校验（防乱序）
       if (currentToken !== pressToken) {
         recordState = 'idle'
-        if (import.meta.env.DEV) {
-          console.warn('[voice] pressStart: token expired')
-        }
         return
       }
       
       // 再次校验状态
       if (recordState !== 'starting') {
-        if (import.meta.env.DEV) {
-          console.warn('[voice] pressStart: state changed, current:', recordState)
-        }
         return
       }
       
@@ -822,11 +637,6 @@ const handleVoiceStart = () => {
           encodeBitRate: 96000,
           frameSize: 50
         })
-        
-        // DEV 打点
-        if (import.meta.env.DEV) {
-          console.log('[voice] start called')
-        }
       } catch (e) {
         recordState = 'idle'
         console.error('[voice] start error:', e)
@@ -856,20 +666,12 @@ const handleVoiceEnd = () => {
   if (inputMode.value !== 'voice') return
   
   // #ifdef MP-WEIXIN
-  // DEV 打点
-  if (import.meta.env.DEV) {
-    console.log('[voice] pressEnd')
-  }
-  
   pressToken++ // token 失效，让之前 start 失效
   
   if (recordState === 'starting' || recordState === 'recording') {
     recordState = 'stopping'
     if (recorderManager) {
       recorderManager.stop()
-      if (import.meta.env.DEV) {
-        console.log('[voice] stop called')
-      }
     }
   }
   // #endif
@@ -880,20 +682,12 @@ const handleVoiceCancel = () => {
   if (inputMode.value !== 'voice') return
   
   // #ifdef MP-WEIXIN
-  // DEV 打点
-  if (import.meta.env.DEV) {
-    console.log('[voice] pressCancel')
-  }
-  
   pressToken++ // token 失效
   
   if (recordState === 'starting' || recordState === 'recording') {
     recordState = 'stopping'
     if (recorderManager) {
       recorderManager.stop()
-      if (import.meta.env.DEV) {
-        console.log('[voice] stop called (cancel)')
-      }
     }
   }
   
@@ -909,9 +703,6 @@ const safeStop = () => {
   if (recorderManager && (recordState === 'recording' || recordState === 'starting')) {
     try {
       recorderManager.stop()
-      if (import.meta.env.DEV) {
-        console.log('[voice] safeStop: stop called')
-      }
     } catch (e) {
       console.error('[voice] safeStop error:', e)
     }
@@ -980,12 +771,6 @@ const handleVoiceRecorded = async (tempFilePath, durationSec) => {
 
 // 上传语音（mock 实现，后续接接口只改这里）
 async function uploadVoice(filePath) {
-  // #ifdef APP-PLUS || MP-WEIXIN
-  if (import.meta.env.DEV) {
-    console.log('[voice] uploadVoice:', filePath)
-  }
-  // #endif
-  
   // TODO: 接真实接口时，这里调用 uni.uploadFile 或 service
   // 现在 mock 返回假 url
   await new Promise(resolve => setTimeout(resolve, 500))
@@ -1074,15 +859,10 @@ const handlePlayVoice = (msg) => {
   currentAudioContext.src = audioUrl
   
   currentAudioContext.onPlay(() => {
-    if (import.meta.env.DEV) {
-      console.log('[voice] play started:', audioUrl)
-    }
+    // 播放开始
   })
   
   currentAudioContext.onEnded(() => {
-    if (import.meta.env.DEV) {
-      console.log('[voice] play ended')
-    }
     if (currentAudioContext) {
       currentAudioContext.destroy()
       currentAudioContext = null
@@ -1181,33 +961,6 @@ onUnmounted(() => {
   box-sizing: border-box;
 }
 
-// Step 2：强制置顶（仅 debug 模式）
-.dbg-force-top {
-  position: relative !important;
-  z-index: 9999 !important;
-  opacity: 1 !important;
-  transform: none !important;
-  filter: none !important;
-  font-size: 28rpx !important;
-  color: #000 !important;
-  overflow: visible !important;
-}
-
-// 强制可见容器（仅 debug 模式）
-.dbg-force-visible-container {
-  overflow: visible !important;
-}
-
-// 强制可见消息项（仅 debug 模式）
-.dbg-force-visible {
-  min-height: 80rpx !important;
-  opacity: 1 !important;
-  visibility: visible !important;
-  transform: none !important;
-  display: flex !important;
-  outline: 2rpx solid #00c853 !important;
-  background: rgba(0, 200, 83, 0.08) !important;
-}
 
 .chat-messages {
   display: flex;

@@ -127,6 +127,7 @@ import NewArrivalsBlock from "@/components/blocks/category/NewArrivalsBlock.vue"
 import HotRentBlock from "@/components/blocks/category/HotRentBlock.vue";
 import MoreRecommendBlock from "@/components/blocks/category/MoreRecommendBlock.vue";
 import { getProductList } from "@/services/product";
+import { useSmartBack } from "@/composables/useSmartBack";
 
 // 从路由参数获取分类类型
 const categoryType = ref("mobile");
@@ -500,19 +501,10 @@ const hotRentRow3Products = ref([
 
 
 // 处理返回逻辑（自动判断 tabBar / 非 tabBar）
-const handleBack = () => {
-  // pages-sub/category/index 不是 tabBar 页面，使用 navigateBack
-  // 如果 navigateBack 失败（栈里只有1页），fallback 到首页
-  const pages = getCurrentPages();
-  if (pages.length > 1) {
-    uni.navigateBack();
-  } else {
-    // 栈里只有1页，跳转到首页
-    uni.reLaunch({
-      url: "/pages/home/index",
-    });
-  }
-};
+const handleBack = useSmartBack({
+  fallbackUrl: '/pages/home/index',
+  fallbackType: 'reLaunch'
+})
 
 // 更多推荐区块数据
 const moreRecoList = ref([]);

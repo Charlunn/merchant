@@ -137,6 +137,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { navigateBack } from '@/utils/router'
+import { onLoad } from '@dcloudio/uni-app'
 
 const statusBarHeight = ref(0)
 const activeMainTab = ref(0)
@@ -373,6 +374,30 @@ const MOCK_DB = [
   }
 ]
 
+// 接收页面参数
+onLoad((options) => {
+  // 处理状态参数
+  if (options.status) {
+    const statusIndex = statusList.findIndex(s => s.key === options.status)
+    if (statusIndex !== -1) {
+      activeStatus.value = statusIndex
+    }
+  }
+  
+  // 处理订单类型参数（lease 或 non-lease）
+  if (options.type) {
+    const typeIndex = mainTabs.findIndex(t => t.key === options.type)
+    if (typeIndex !== -1) {
+      activeMainTab.value = typeIndex
+    }
+  }
+  
+  // 设置完状态后，延迟加载数据（确保状态已更新）
+  setTimeout(() => {
+    fetchOrderList()
+  }, 0)
+})
+
 onMounted(() => {
   try {
     const systemInfo = uni.getSystemInfoSync()
@@ -380,8 +405,11 @@ onMounted(() => {
   } catch (error) {
     statusBarHeight.value = 0
   }
-  // 初始化加载数据
-  fetchOrderList()
+  
+  // 如果没有通过 onLoad 加载数据（直接进入页面），则在这里加载
+  if (orderList.value.length === 0 && !isLoading.value) {
+    fetchOrderList()
+  }
 })
 
 const getStatusText = (status) => {

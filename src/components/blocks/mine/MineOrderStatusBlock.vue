@@ -35,17 +35,18 @@ import Badge from '@/components/ui/Badge.vue'
 import { navigateTo } from '@/utils/router'
 
 const orderStatusItems = ref([
-  { key: 'pending-payment', label: '待付款', icon: '/static/mine/order-pending-payment.png', badge: 0 },
-  { key: 'pending-delivery', label: '待发货', icon: '/static/mine/order-pending-delivery.png', badge: 0 },
-  { key: 'pending-receipt', label: '待收货', icon: '/static/mine/order-pending-receipt.png', badge: 0 },
-  { key: 'pending-return', label: '待归还', icon: '/static/mine/order-pending-return.png', badge: 0 },
-  { key: 'returning', label: '归还中', icon: '/static/mine/order-returning.png', badge: 0 },
-  { key: 'after-sales', label: '售后', icon: '/static/mine/order-after-sales.png', badge: 0 },
+  { key: 'pending-payment', label: '待付款', icon: '/static/mine/order-pending-payment.png', badge: 0, orderStatusKey: 'pending_pay' },
+  { key: 'pending-delivery', label: '待发货', icon: '/static/mine/order-pending-delivery.png', badge: 0, orderStatusKey: 'pending_deliver' },
+  { key: 'pending-receipt', label: '待收货', icon: '/static/mine/order-pending-receipt.png', badge: 0, orderStatusKey: 'pending_receive' },
+  { key: 'pending-return', label: '待归还', icon: '/static/mine/order-pending-return.png', badge: 0, orderStatusKey: 'pending_return' },
+  { key: 'returning', label: '归还中', icon: '/static/mine/order-returning.png', badge: 0, orderStatusKey: 'returning' },
+  { key: 'after-sales', label: '售后', icon: '/static/mine/order-after-sales.png', badge: 0, orderStatusKey: 'after_sale' },
 ])
 
 const handleStatusClick = (item) => {
-  // TODO: 跳转到对应订单状态列表
-  navigateTo(`/pages-sub/order/list?status=${item.key}`)
+  // 使用订单状态 key，跳转到订单页面并自动选中对应状态，默认显示租赁订单
+  const orderStatusKey = item.orderStatusKey || 'all'
+  navigateTo(`/pages-sub/order/index?status=${orderStatusKey}&type=lease`)
 }
 
 const handleViewAll = () => {
