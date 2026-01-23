@@ -57,7 +57,7 @@
 import { ref, onMounted } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import { logout as logoutApi } from '@/services/auth'
-import { navigateBack } from '@/utils/router'
+import { navigateBack, navigateTo } from '@/utils/router'
 
 const statusBarHeight = ref(0)
 const authStore = useAuthStore()
@@ -77,8 +77,7 @@ const handleBack = () => {
 }
 
 const handleAccountSecurity = () => {
-  // TODO: 跳转到账号与安全页面
-  console.log('跳转到账号与安全')
+  navigateTo('/pages-sub/settings/account-security')
 }
 
 const handlePrivacyPolicy = () => {

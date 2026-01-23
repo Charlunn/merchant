@@ -90,6 +90,7 @@
     <!-- 上新区块 -->
     <NewArrivalsBlock
       :products="newArrivalsProducts"
+      background-image="/static/category/new-arrivals-bg.png"
       title-image="/static/category/new-arrivals-title.png"
       :title-reserve-range="[50, 70]"
       :bottom-reserve-range="[15, 25]"
@@ -100,6 +101,7 @@
       :row1-products="hotRentRow1Products"
       :row2-products="hotRentRow2Products"
       :row3-products="hotRentRow3Products"
+      background-image="/static/category/hot-rentals-bg.png"
       title-image="/static/category/hot-rentals-title.png"
       :title-reserve-range="[50, 70]"
       :bottom-reserve-range="[15, 25]"
@@ -691,10 +693,29 @@ const loadMoreRecommend = async () => {
 
 // 处理更多推荐商品点击
 const handleMoreRecoItemClick = (item) => {
-  navigateTo("/pages-sub/product/detail", {
-    id: item.id,
-    image: item.image || "",
-  });
+  const categoryName = pageTitle.value || '商品列表'
+  const categoryId = categoryType.value || ''
+  
+  let url = '/pages-sub/product-list/index'
+  if (categoryId || categoryName) {
+    const params = []
+    if (categoryId) {
+      params.push(`categoryId=${encodeURIComponent(categoryId)}`)
+    }
+    if (categoryName) {
+      params.push(`categoryName=${encodeURIComponent(categoryName)}`)
+    }
+    if (params.length > 0) {
+      url += '?' + params.join('&')
+    }
+  }
+  
+  uni.navigateTo({
+    url,
+    fail() {
+      uni.showToast({ title: '页面跳转失败', icon: 'none' })
+    }
+  })
 };
 
 // 页面触底加载更多（小程序）
@@ -792,8 +813,19 @@ onMounted(() => {
 
 // 处理品牌点击
 const handleBrandClick = (brand) => {
-  console.log("点击品牌", brand);
-  // TODO: 根据品牌筛选商品
+  if (!brand || !brand.id) {
+    console.warn('品牌数据无效', brand)
+    return
+  }
+  
+  // 跳转到品牌详情页
+  const brandName = brand.nameCn || brand.name || ''
+  // 确保正确编码，避免乱码
+  const encodedBrandName = brandName ? encodeURIComponent(brandName) : ''
+  navigateTo('/pages-sub/brand/index', {
+    brandId: brand.id,
+    brandName: encodedBrandName
+  })
 };
 
 // 处理搜索

@@ -34,27 +34,23 @@
  */
 export function navigateTo(url, params = {}, type = 'navigate') {
   let fullUrl = url
-  
-  // 1. 拼接参数：把对象转成 URL 查询字符串
-  // 例如：把 { id: 123, name: 'abc' } 变成 "id=123&name=abc"
+
+  // 拼接参数
   const query = Object.keys(params)
     .map(key => `${encodeURIComponent(key)}=${encodeURIComponent(params[key])}`) // encodeURIComponent 防止特殊字符导致出错
     .join('&')
-  
-  // 2. 把参数拼接到 URL 后面
-  // 结果变成：/pages/home/index?id=123&name=abc
+
   if (query) {
     fullUrl += (url.includes('?') ? '&' : '?') + query
   }
-  
+
   const options = {
     url: fullUrl,
     fail: (err) => {
       console.error('路由跳转失败', err)
     }
   }
-  
-  // 3. 根据类型调用 uni 原生 API
+
   switch (type) {
     case 'navigate':
       // 保留当前页，跳转到应用内的某个页面

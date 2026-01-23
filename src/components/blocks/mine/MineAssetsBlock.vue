@@ -61,7 +61,7 @@ const handleRecharge = () => {
 }
 
 const handleCouponsClick = () => {
-  // TODO: 跳转到优惠券页面
+  navigateTo('/pages-sub/coupon/index')
 }
 
 const handleFavoritesClick = () => {

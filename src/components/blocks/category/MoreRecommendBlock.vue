@@ -11,7 +11,7 @@
         v-for="item in items"
         :key="item.id"
         class="more-recommend-item"
-        @click="handleItemClick(item)"
+        @tap="handleItemClick(item)"
       >
         <image :src="item.image" class="more-recommend-item-image" mode="aspectFill" />
         <view class="more-recommend-item-content">
@@ -57,7 +57,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(["itemClick"]);
+const emit = defineEmits(["item-click"]);
 
 // 屏幕宽度
 const windowWidth = ref(360);
@@ -85,7 +85,7 @@ const updateWindowWidth = () => {
 
 // 处理商品点击
 const handleItemClick = (item) => {
-  emit("itemClick", item);
+  emit("item-click", item);
 };
 
 onMounted(() => {
