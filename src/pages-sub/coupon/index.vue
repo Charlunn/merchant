@@ -365,7 +365,7 @@ const getTagClass = (category) => {
     /* 背景图已覆盖，此处透明 */
     background-color: transparent;
     /* 防止内容被裁切 */
-    padding-bottom: 30rpx; 
+    padding-bottom: 10rpx; 
     /* 将硬件加速应用在内容固定的上半部分，保持清晰度 */
     transform: translateZ(0);
 }
@@ -453,6 +453,8 @@ const getTagClass = (category) => {
     margin: 10rpx;
     align-self: center; 
     width: 220rpx;
+    position: relative;
+    top: 10rpx; 
 }
 
 /* 右上角角标 - Ribbon 样式 */
