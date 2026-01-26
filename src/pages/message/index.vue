@@ -29,20 +29,51 @@
     
     <!-- 会话列表 -->
     <view class="message-list">
-      <MessageItem
-        v-for="item in messageList"
-        :key="item.id"
-        :item="item"
-        @click="handleItemClick"
+      <LogisticsList v-if="currentTabType === 'logistics'" @popup-change="handlePopupChange" />
+      <AfterSalesList 
+        v-else-if="currentTabType === 'after-sales'" 
+        @popup-change="handlePopupChange" 
       />
+      <template v-else>
+        <MessageItem
+          v-for="item in messageList"
+          :key="item.id"
+          :item="item"
+          @click="handleItemClick"
+        />
+      </template>
     </view>
+    
+    <!-- 全局遮罩层，用于覆盖底部导航栏 -->
+    <view class="global-mask" v-if="showGlobalMask" @click="closeGlobalPopup" :catchtouchmove="true"></view>
   </view>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import MessageItem from '@/components/message/MessageItem.vue'
+import LogisticsList from '@/components/message/LogisticsList.vue'
+import AfterSalesList from '@/components/message/AfterSalesList.vue'
 import { navigateTo } from '@/utils/router'
+
+const showGlobalMask = ref(false)
+
+const handlePopupChange = (visible) => {
+  showGlobalMask.value = visible
+  if (visible) {
+    uni.hideTabBar()
+  } else {
+    uni.showTabBar()
+  }
+}
+
+const closeGlobalPopup = () => {
+  // 这里的点击事件其实主要用于关闭遮罩
+  // 因为 LogisticsList 内部监听了 mask 的点击
+  // 但为了双重保险，这里也处理一下
+  showGlobalMask.value = false
+  uni.showTabBar()
+}
 
 const statusBarHeight = ref(0)
 const activeIndex = ref(0)
@@ -96,7 +127,7 @@ const allMessages = ref([
   {
     id: 'msg_system_001',
     type: 'system',
-    avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg',
+    avatar: '/static/message/system_active.png',
     title: '系统通知',
     lastMsg: '您的订单已发货，请注意查收',
     timeText: '前天',
@@ -135,6 +166,12 @@ const handleTabClick = (index) => {
 }
 
 const handleItemClick = (item) => {
+  item.unreadCount = 0
+  if (item.type === 'system') {
+    navigateTo('/pages-sub/notification/index')
+    return
+  }
+  
   navigateTo('/pages-sub/chat/index', { 
     conversationId: item.id,
     shopName: item.title || '客服',
@@ -228,5 +265,20 @@ onMounted(() => {
   overflow-y: auto;
   padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
   background-color: var(--c-bg-primary, #ffffff);
+}
+
+.global-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 999;
+  /* 这里不需要背景色，因为 LogisticsList 组件内部的 mask 已经有背景色了
+     如果不希望双重背景色叠加，这里可以设为透明。
+     但如果不隐藏 TabBar，这个 mask 是无法盖住原生 TabBar 的。
+     所以主要还是靠 hideTabBar。
+  */
+  background-color: transparent; 
 }
 </style>

@@ -1,25 +1,21 @@
-/**
- * 聊天页
- * 职责：客服聊天对话界面
- * 使用者：用户
- */
 <template>
-  <view class="chat-page">
+  <view class="page-container">
     <!-- 自定义导航栏 -->
-    <view class="chat-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="chat-navbar-inner">
-        <view class="chat-navbar-back" @click="handleBack">
-          <text class="chat-navbar-back-icon">‹</text>
+    <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
+      <view class="nav-bar-inner">
+        <view class="nav-bar-back" @click="handleBack">
+          <text class="nav-bar-back-icon">‹</text>
         </view>
-        <text class="chat-navbar-title">{{ shopName }}</text>
-        <view class="chat-navbar-placeholder"></view>
+        <text class="nav-bar-title">{{ shopName }}</text>
+        <view class="nav-bar-placeholder"></view>
       </view>
     </view>
     
-    <!-- 消息列表区域 -->
+    <!-- 消息列表区域 (Flex: 1) -->
     <scroll-view
+      class="chat-list"
+      :class="{ 'visible': isReady }"
       scroll-y
-      class="chat-content"
       :scroll-top="scrollTop"
       :scroll-into-view="scrollIntoViewId"
       :scroll-with-animation="true"
@@ -37,7 +33,7 @@
             'chat-message-item-received': !getIsSelf(msg)
           }"
         >
-          <!-- 头像（目标1：用户消息强制用 userStore.userAvatar，完全忽略 msg.avatar） -->
+          <!-- 头像 -->
           <image
             :src="getIsSelf(msg) ? authStore.userAvatar : (msg.avatar || serviceAvatar)"
             class="chat-message-avatar"
@@ -55,23 +51,54 @@
               <text class="chat-message-text">{{ msg.content }}</text>
             </view>
             
-            <!-- 语音消息（Step 3：动态宽度随时长增长） -->
+            <!-- 图片消息 -->
+            <view
+              v-else-if="msg.messageType === 'image'"
+              class="chat-image-container"
+              @click="handleImageClick(msg.content)"
+            >
+              <image 
+                :src="msg.content" 
+                class="chat-message-image" 
+                mode="widthFix"
+                :style="{ maxWidth: '360rpx', borderRadius: '8px' }"
+              />
+            </view>
+
+            <!-- 语音消息 -->
             <view
               v-else-if="msg.messageType === 'voice'"
               class="voice-bubble"
               :class="{ 'is-self': getIsSelf(msg) }"
               :style="{ width: getVoiceBubbleWidth(msg?.content?.duration || msg?.duration) + 'rpx' }"
-              @tap="handlePlayVoice(msg)"
+              @click.stop="handlePlayVoice(msg)"
             >
               <template v-if="!getIsSelf(msg)">
-                <!-- 客服消息（左侧）：图标在左，秒数在右 -->
                 <image class="voice-icon" src="/static/chat/icon-voice-wave-left.png" mode="aspectFit" />
                 <text class="voice-duration">{{ formatVoiceDuration(msg) }}</text>
               </template>
               <template v-else>
-                <!-- 用户消息（右侧）：秒数在左，图标在右 -->
-                <text class="voice-duration">{{ formatVoiceDuration(msg) }}</text>
-                <image class="voice-icon" src="/static/chat/icon-voice-wave-right.png" mode="aspectFit" />
+                <!-- 仿照截图样式：播放图标 + 声纹条 + 时长 -->
+                <view class="voice-play-icon">
+                  <image 
+                    v-if="currentPlayingId === msg.id && isPlaying" 
+                    src="/static/chat/icon-play.png" 
+                    class="voice-play-img"
+                  />
+                  <view v-else class="voice-play-triangle"></view>
+                </view>
+                <view class="voice-visual-bars">
+                  <!-- 使用静态声纹条，解决录音时抖动问题 -->
+                  <view v-for="(h, i) in staticWaveBars" :key="i" class="v-bar" :style="{ height: h + 'rpx' }"></view>
+                  
+                  <!-- 进度遮罩层：从左到右覆盖 -->
+                  <view 
+                    v-if="currentPlayingId === msg.id" 
+                    class="voice-progress-mask"
+                    :style="{ width: playProgress + '%' }"
+                  ></view>
+                </view>
+                <text class="voice-duration">{{ getVoiceDurationText(msg) }}</text>
               </template>
             </view>
           
@@ -80,74 +107,80 @@
               v-else-if="msg.messageType === 'product'"
               class="chat-product-card"
             >
-            <view class="chat-product-card-header">
-              <view class="chat-product-badges">
-                <text class="chat-product-badge">官方授权</text>
-                <text class="chat-product-badge">在你身边</text>
+              <view class="chat-product-card-body">
+                <view class="chat-product-image-wrapper">
+                  <image
+                    :src="msg.productImage"
+                    class="chat-product-image"
+                    mode="aspectFill"
+                  />
+                </view>
+                
+                <view class="chat-product-info">
+                  <text class="chat-product-title">{{ msg.productTitle }}</text>
+                  <view class="chat-product-tags-row">
+                    <text class="chat-product-tag primary">99新</text>
+                    <text class="chat-product-tag secondary">iPhone</text>
+                  </view>
+                  
+                  <view class="chat-product-footer-row">
+                    <view class="chat-product-price-box">
+                      <text class="price-symbol">¥</text>
+                      <text class="price-value">5.21</text>
+                      <text class="price-unit">/天</text>
+                    </view>
+                    <button class="chat-product-btn">去租赁</button>
+                  </view>
+                </view>
               </view>
             </view>
-            <view class="chat-product-card-content">
-              <image
-                :src="msg.productImage"
-                class="chat-product-image"
-                mode="aspectFill"
-              />
-              <view class="chat-product-info">
-                <text class="chat-product-title">{{ msg.productTitle }}</text>
-                <view class="chat-product-tags">
-                  <text class="chat-product-tag">{{ msg.productTag }}</text>
-                </view>
-                <view class="chat-product-footer">
-                  <text class="chat-product-price">{{ msg.productPrice }}</text>
-                  <button class="chat-product-btn">去租赁</button>
-                </view>
-              </view>
-            </view>
-          </view>
           
             <!-- 订单卡片 -->
             <view
               v-else-if="msg.messageType === 'order'"
               class="chat-order-card"
             >
-            <view class="chat-order-header">
-              <text class="chat-order-number">订单号: {{ msg.orderNumber }}</text>
-            </view>
-            <view class="chat-order-content">
-              <image
-                :src="msg.productImage"
-                class="chat-order-image"
-                mode="aspectFill"
-              />
-              <view class="chat-order-info">
-                <text class="chat-order-title">{{ msg.productTitle }}</text>
-                <view class="chat-order-footer">
-                  <text class="chat-order-price">¥{{ msg.orderPrice }}</text>
-                  <text class="chat-order-time">{{ msg.orderTime }}</text>
+              <view class="chat-order-header">
+                <text class="chat-order-label">订单号：</text>
+                <text class="chat-order-number">{{ msg.orderNumber }}</text>
+              </view>
+              <view class="chat-order-body">
+                <view class="chat-product-image-wrapper small">
+                  <image
+                    :src="msg.productImage"
+                    class="chat-order-image"
+                    mode="aspectFill"
+                  />
+                </view>
+                
+                <view class="chat-order-info">
+                  <text class="chat-order-title">{{ msg.productTitle }}</text>
+                  <view class="chat-order-footer-row">
+                    <text class="chat-order-price">¥{{ msg.orderPrice }}</text>
+                    <text class="chat-order-time">{{ msg.time }}</text>
+                  </view>
                 </view>
               </view>
-            </view>
             </view>
           </view>
         </view>
       </view>
     </scroll-view>
     
-    <!-- 底部输入栏 -->
-    <view class="chat-input-area" :style="{ paddingBottom: safeAreaBottom + 'px' }">
+    <!-- 底部区域 (Flex Shrink) -->
+    <view class="chat-footer" :class="{ 'visible': isReady }">
+      <!-- 输入工具栏 -->
       <view class="chat-input-bar">
         <!-- 语音图标 -->
         <view class="chat-input-icon" @click="handleVoiceToggle">
-          <image
-            :src="voiceIconPath"
-            class="chat-icon-img"
-            mode="aspectFit"
-          />
+          <image :src="voiceIconPath" class="chat-icon-img" mode="aspectFit" />
         </view>
         
         <!-- 输入框区域 -->
-        <view class="chat-input-wrapper">
-          <!-- 文本输入模式 -->
+        <view 
+          class="chat-input-wrapper"
+          :class="{ 'is-recording': isRecording }"
+        >
           <input
             v-if="inputMode === 'text'"
             v-model="inputText"
@@ -155,79 +188,108 @@
             type="text"
             placeholder="请输入消息"
             :focus="inputFocus"
+            :adjust-position="false"
+            :cursor-spacing="20"
             @focus="handleInputFocus"
             @blur="handleInputBlur"
             @confirm="handleSendMessage"
             @input="handleInputChange"
           />
-          
-          <!-- 语音输入模式：C3 防重复触发 -->
-          <view
-            v-else
-            class="chat-voice-btn"
-            @touchstart.stop.prevent="handleVoiceStart"
-            @touchend.stop.prevent="handleVoiceEnd"
-            @touchcancel.stop.prevent="handleVoiceCancel"
+          <view 
+            v-else 
+            class="chat-voice-input-placeholder"
           >
-            <text class="chat-voice-text">{{ isRecording ? '松开 发送' : '按住 说话' }}</text>
+            <text class="chat-voice-text">{{ isRecording ? '松开 发送' : '按住下方麦克风说话' }}</text>
           </view>
         </view>
         
         <!-- 表情图标 -->
         <view class="chat-input-icon" @click="handleEmojiClick">
-          <image
-            src="/static/chat/icon-emoji.png"
-            class="chat-icon-img"
-            mode="aspectFit"
-          />
+          <image src="/static/chat/icon-emoji.png" class="chat-icon-img" mode="aspectFit" />
         </view>
         
         <!-- 加号图标 -->
-        <view
-          class="chat-input-icon"
-          :class="{ 'chat-input-icon-active': panelOpen }"
-          @click="handlePlusClick"
-        >
-          <image
-            src="/static/chat/icon-plus.png"
-            class="chat-icon-img"
-            mode="aspectFit"
-          />
+        <view class="chat-input-icon" :class="{ 'active': panelOpen && panelType === 'function' }" @click="handlePlusClick">
+          <image src="/static/chat/icon-plus.png" class="chat-icon-img" mode="aspectFit" />
         </view>
       </view>
       
-      <!-- 功能面板 -->
-      <view v-if="panelOpen" class="chat-panel">
-        <swiper
-          class="chat-panel-swiper"
-          :indicator-dots="panelPages.length > 1"
-          indicator-color="rgba(0,0,0,0.3)"
-          indicator-active-color="#ff6b35"
-          :circular="false"
-        >
-          <swiper-item
-            v-for="(page, pageIndex) in panelPages"
-            :key="pageIndex"
-            class="chat-panel-page"
+      <!-- 面板容器：统一管理键盘占位、功能面板、语音面板 -->
+      <!-- 这里的核心逻辑是：这个容器高度变化，会自动挤压上方的 scroll-view -->
+      <view class="chat-panel-container" :style="{ height: footerPanelHeight + 'px' }">
+        
+        <!-- 功能面板内容 -->
+        <view v-if="panelOpen && panelType === 'function'" class="panel-content">
+          <swiper
+            class="panel-swiper"
+            :indicator-dots="panelPages.length > 1"
+            indicator-color="rgba(0,0,0,0.3)"
+            indicator-active-color="#ff6b35"
+            :circular="false"
+            :style="{ height: panelHeightPx + 'px' }"
           >
-            <view class="chat-panel-grid">
-              <view
-                v-for="item in page"
-                :key="item.key"
-                class="chat-panel-item"
-                @click="handlePanelItemClick(item)"
+            <swiper-item v-for="(page, pageIndex) in panelPages" :key="pageIndex" class="panel-page">
+              <view class="panel-grid">
+                <view v-for="item in page" :key="item.key" class="panel-item" @click="handlePanelItemClick(item)">
+                  <image :src="item.icon" class="panel-icon" mode="scaleToFill" />
+                  <text class="panel-text">{{ item.label }}</text>
+                </view>
+              </view>
+            </swiper-item>
+          </swiper>
+        </view>
+        
+        <!-- 表情面板内容 -->
+        <view v-if="panelOpen && panelType === 'emoji'" class="panel-content">
+          <scroll-view scroll-y class="emoji-panel">
+            <view class="emoji-grid">
+              <text 
+                v-for="(emoji, index) in emojiList" 
+                :key="index" 
+                class="emoji-item"
+                @click="handleEmojiSelect(emoji)"
+              >{{ emoji }}</text>
+            </view>
+          </scroll-view>
+        </view>
+
+        <!-- 语音面板内容 -->
+        <view v-if="inputMode === 'voice'" class="panel-content voice-panel">
+          <view class="voice-wave-container">
+            <view class="voice-wave-bars left">
+              <view v-for="(height, index) in leftWaveHeights" :key="'l-' + index" class="wave-bar" :style="{ height: height + '%', opacity: isRecording ? 1 : 0.3 }"></view>
+            </view>
+            <!-- 移除原有按钮，仅展示波纹或提示 -->
+            <view class="voice-wave-center">
+              <view class="voice-wave-bars center">
+                 <view v-for="(height, index) in centerWaveHeights" :key="'c-' + index" class="wave-bar" :style="{ height: height + '%', opacity: isRecording ? 1 : 0.3 }"></view>
+              </view>
+              <!-- 麦克风图标，绑定录音事件 -->
+              <view 
+                class="voice-icon-center"
+                @touchstart.stop.prevent="handleVoiceStart"
+                @touchmove.stop.prevent="handleVoiceMove"
+                @touchend.stop.prevent="handleVoiceEnd"
+                @touchcancel.stop.prevent="handleVoiceCancel"
               >
-                <image
-                  :src="item.icon"
-                  class="chat-panel-icon"
-                  mode="aspectFit"
-                />
-                <text class="chat-panel-text">{{ item.label }}</text>
+                <image src="/static/chat/icon-microphone.png" class="voice-center-img" :class="{ 'recording': isRecording }" mode="aspectFit" />
               </view>
             </view>
-          </swiper-item>
-        </swiper>
+            <view class="voice-wave-bars right">
+               <view v-for="(height, index) in rightWaveHeights" :key="'r-' + index" class="wave-bar" :style="{ height: height + '%', opacity: isRecording ? 1 : 0.3 }"></view>
+            </view>
+          </view>
+        </view>
+        
+        <!-- 底部安全区占位（收起状态且无键盘时显示） -->
+        <view v-if="shouldShowSafeArea" :style="{ height: safeAreaBottom + 'px' }"></view>
       </view>
+    </view>
+    <!-- 录音状态提示层 (移到根节点，防止被底部面板 overflow 裁剪) -->
+    <view v-if="isRecording" class="voice-status-overlay">
+       <view class="voice-status-text" :class="{ 'warning': isCanceling }">
+         {{ isCanceling ? '松开 取消' : (recordingDuration > 55 ? `${60 - recordingDuration}s 后停止` : '上滑 取消') }}
+       </view>
     </view>
   </view>
 </template>
@@ -236,184 +298,184 @@
 import { ref, computed, onMounted, onUnmounted, nextTick, getCurrentInstance } from 'vue'
 import { navigateBack } from '@/utils/router'
 import { useAuthStore } from '@/store/auth'
-import { onHide, onReady } from '@dcloudio/uni-app'
+import { onHide } from '@dcloudio/uni-app'
 
 const authStore = useAuthStore()
-// 保存 getCurrentInstance 结果，避免在异步回调中获取失败
 const instance = getCurrentInstance()
 const proxy = instance?.proxy
-// 页面销毁标志，用于保护异步回调
 let destroyed = false
+const isReady = ref(false)
 
+// 系统信息
 const statusBarHeight = ref(0)
-const shopName = ref('Apple产品影音数码专营店') // mock默认值
-const scrollTop = ref(0)
-const scrollIntoViewId = ref('') // 用于 scroll-into-view 滚动定位
 const safeAreaBottom = ref(0)
-const serviceAvatar = ref('https://img.yzcdn.cn/vant/ipad.jpeg') // 客服头像
-// 目标1：使用 mine 页同源的 userStore.userAvatar（computed：avatar || defaultAvatar）
-// 不再自己定义 userAvatar，直接使用 authStore.userAvatar
+const keyboardHeight = ref(0)
+const panelHeightPx = uni.upx2px(450) // 固定的面板高度 450rpx，刚好放下两排功能图标
 
-// Step 1: 强制统一 isSelf 判断
+// 业务状态
+const shopName = ref('Apple产品影音数码专营店')
+const scrollTop = ref(0)
+const scrollIntoViewId = ref('')
+const serviceAvatar = ref('https://img.yzcdn.cn/vant/ipad.jpeg')
 const userId = computed(() => authStore.userId || authStore.userInfo?.id || '')
-function getIsSelf(msg) {
-  // 1) from 优先
-  if (msg.from !== undefined && msg.from !== null) {
-    return msg.from === 'user' || msg.from === 'self'
-  }
-  // 2) role
-  if (msg.role !== undefined && msg.role !== null) {
-    return msg.role === 'user' || msg.role === 'customer' || msg.role === 'self'
-  }
-  // 3) senderId
-  if (msg.senderId && userId.value) {
-    return String(msg.senderId) === String(userId.value)
-  }
-  // 4) 兜底：type === 'sent'（当前 mock 数据使用）
-  if (msg.type === 'sent') {
-    return true
-  }
-  // 5) 如果 msg.isSelf 有
-  if (typeof msg.isSelf === 'boolean') {
-    return msg.isSelf
-  }
-  return false
-}
 
-// 输入相关状态
+// 输入状态
 const inputMode = ref('text') // 'text' | 'voice'
 const inputText = ref('')
 const inputFocus = ref(false)
 const panelOpen = ref(false)
 const isRecording = ref(false)
+const isCanceling = ref(false) // 是否触发上滑取消状态
+const recordingDuration = ref(0) // 录音时长(秒)
+let recordingTimer = null // 录音计时器
+let startY = 0 // 触摸起始 Y 坐标
 
-// Step 3: 录音管理器（单例 + 状态机）
+const panelType = ref('function') // 'function' | 'emoji'
+
+// 录音相关
+const leftWaveHeights = ref(new Array(10).fill(10))
+const centerWaveHeights = ref(new Array(10).fill(20))
+const rightWaveHeights = ref(new Array(10).fill(10))
+let waveTimer = null
 let recorderManager = null
 let listenersInited = false
-let recordState = 'idle' // 'idle' | 'starting' | 'recording' | 'stopping'
+let recordState = 'idle'
 let pressToken = 0
-let startTime = 0 // 记录开始时间，用于计算 duration
+let startTime = 0
 
-// 功能面板项目
+// 面板配置
 const panelItems = ref([
-  {
-    key: 'album',
-    label: '相册',
-    icon: '/static/chat/icon-album.png'
-  },
-  {
-    key: 'camera',
-    label: '拍摄',
-    icon: '/static/chat/icon-camera.png'
-  },
-  {
-    key: 'order',
-    label: '订单',
-    icon: '/static/chat/icon-order.png'
-  },
-  {
-    key: 'product',
-    label: '商品',
-    icon: '/static/chat/icon-product.png'
-  }
+  { key: 'album', label: '相册', icon: '/static/chat/icon-album.png' },
+  { key: 'camera', label: '拍摄', icon: '/static/chat/icon-camera.png' },
+  { key: 'order', label: '订单', icon: '/static/chat/icon-order.png' },
+  { key: 'product', label: '商品', icon: '/static/chat/icon-product.png' },
+  { key: 'product', label: '商品', icon: '/static/chat/icon-product.png' },
+  { key: 'product', label: '商品', icon: '/static/chat/icon-product.png' },
+  { key: 'product', label: '商品', icon: '/static/chat/icon-product.png' },
+  { key: 'product', label: '商品', icon: '/static/chat/icon-product.png' },
+  { key: 'product', label: '商品', icon: '/static/chat/icon-product.png' },
+  { key: 'product', label: '商品', icon: '/static/chat/icon-product.png' }
 ])
 
-// 功能面板分页（每页4个）
+const emojiList = ref([
+  '😀', '😁', '😂', '🤣', '😃', '😄', '😅', '😆', '😉', '😊', '😋', '😎', '😍', '😘', '🥰',  
+  '😐', '😑', '😶', '😏', '😣', '😥', '😮', '😯', '😪', '😫', '😴', '😌', '😛', '😜', '😝', '🤤', 
+  '😒', '😓', '😔', '😕', '🙃', '🤑', '😲', '☹️', '🙁', '😖', '😞', '😟', '😤', '😢', '😭', '😦', 
+  '😧', '😩', '🤯', '😬',  '😱', '🥵', '🥶', '😳', '🤪', '😵', '😡', '😠', '🤬', '😷', 
+  '🤒', '🤕', '🤢', '🤮', '🤧', '😇', '🤠', '🤡', '🥳', '🥴', '🥺', '🤥', '🤫', '🤭', '🧐', '🤓', 
+  '😈', '👿', '👹', '👺', '💀', '👻', '👽', '🤖', '💩', '😺', '😸', '😹', '😻', '😼', '😽', '🙀', 
+  '😿', '😾'
+])
+
 const panelPages = computed(() => {
   const pages = []
-  const itemsPerPage = 4
+  const itemsPerPage = 8
   for (let i = 0; i < panelItems.value.length; i += itemsPerPage) {
     pages.push(panelItems.value.slice(i, i + itemsPerPage))
   }
   return pages
 })
 
-// 语音图标路径（根据模式切换）
-const voiceIconPath = computed(() => {
-  return '/static/chat/icon-voice.png'
+const staticWaveBars = [10, 16, 22, 14, 26, 18, 30, 20, 24, 14, 20, 12, 18, 10, 12, 16, 20, 14, 22, 16, 24, 18, 12, 14, 10, 16, 22, 14, 26, 18, 30, 20, 24, 14, 20, 12, 18, 10, 12, 16]
+
+const voiceIconPath = computed(() => inputMode.value === 'voice' ? '/static/chat/icon-keyboard.png' : '/static/chat/mkf.png')
+
+const footerPanelHeight = computed(() => {
+  // 1. 键盘弹起
+  if (inputFocus.value) {
+    return keyboardHeight.value > 0 ? keyboardHeight.value : 0
+  }
+  // 2. 面板打开 (功能面板 或 语音模式 或 表情面板)
+  if (panelOpen.value || inputMode.value === 'voice') {
+    return panelHeightPx
+  }
+  // 3. 收起状态，仅保留安全区
+  return safeAreaBottom.value
 })
 
-// Step 1：定位模板渲染数组
-const renderSourceName = 'messages'
-const renderList = computed(() => messages.value || [])
+const shouldShowSafeArea = computed(() => {
+  return !panelOpen.value && inputMode.value !== 'voice' && !inputFocus.value
+})
 
-// Mock 消息数据
+// 模拟消息数据
 const messages = ref([
-  {
-    id: 'msg_1',
-    type: 'received',
-    messageType: 'text',
-    content: '您好,请问有什么需要小客服为您做的',
-    time: '10:20',
-    avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg'
-  },
-  {
-    id: 'msg_2',
-    type: 'sent',
-    messageType: 'text',
-    content: '这款商品现在有没有优惠?',
-    time: '10:21',
-    avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg'
-  },
-  {
-    id: 'msg_3',
-    type: 'received',
-    messageType: 'product',
-    productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-    productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片...',
-    productTag: '99新 iPhone',
-    productPrice: '¥5.21/天',
-    time: '10:22',
-    avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg'
-  },
-  {
-    id: 'msg_4',
-    type: 'received',
-    messageType: 'text',
-    content: '现在下单,包邮到家。',
-    time: '10:23',
-    avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg'
-  },
-  {
-    id: 'msg_5',
-    type: 'received',
-    messageType: 'order',
-    orderNumber: '777788889999',
-    productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-    productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片...',
-    orderPrice: '666',
-    orderTime: '2026-01-15 10:20',
-    time: '10:24',
-    avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg'
-  }
+  { id: 'msg_1', type: 'received', messageType: 'text', content: '您好,请问有什么需要小客服为您做的', time: '10:20', avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg' },
+  { id: 'msg_2', type: 'sent', messageType: 'text', content: '这款商品现在有没有优惠?', time: '10:21', avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg' },
+  { id: 'msg_3', type: 'received', messageType: 'product', productImage: '/static/chat/Product Image.png', productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片...', productTag: '99新 iPhone', productPrice: '¥5.21/天', time: '10:22', avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg' },
+  { id: 'msg_4', type: 'received', messageType: 'text', content: '现在下单,包邮到家。', time: '10:23', avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg' },
+  { id: 'msg_5', type: 'received', messageType: 'order', orderNumber: '777788889999', productImage: '/static/chat/Product Image.png', productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片...', orderPrice: '666', orderTime: '2026-01-15 10:20', time: '2026-01-15 10:24', avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg' }
 ])
 
+// 生命周期
 onMounted(() => {
-  // 获取系统信息
+  initSystemInfo()
+  initRecorder()
+  
+  // 监听键盘高度
+  uni.onKeyboardHeightChange((res) => {
+    if (res.height > 0) {
+      keyboardHeight.value = res.height
+      uni.setStorage({ key: 'chat_keyboard_height', data: res.height })
+      
+      // 键盘弹起，自动关闭面板，切回文本模式
+      panelOpen.value = false
+      if (inputMode.value === 'voice') {
+        inputMode.value = 'text'
+      }
+    } else {
+      // 键盘收起
+      if (!panelOpen.value && inputMode.value === 'text') {
+        inputFocus.value = false
+      }
+    }
+    scrollToBottom()
+  })
+
+  // 读取缓存键盘高度
+  try {
+    const height = uni.getStorageSync('chat_keyboard_height')
+    if (height) keyboardHeight.value = height
+  } catch (e) {}
+
+  // 延迟显示页面，确保布局渲染完成，避免 chat-input-bar 先显示的问题
+  setTimeout(() => {
+    isReady.value = true
+    nextTick(() => {
+      scrollToBottom()
+    })
+  }, 200)
+})
+
+onUnmounted(() => {
+  destroyed = true
+  safeStop()
+})
+
+onHide(() => {
+  safeStop()
+})
+
+// 方法定义
+const initSystemInfo = () => {
   try {
     const systemInfo = uni.getSystemInfoSync()
     statusBarHeight.value = systemInfo.statusBarHeight || 0
     safeAreaBottom.value = systemInfo.safeAreaInsets?.bottom || 0
-  } catch (error) {
+  } catch (e) {
     statusBarHeight.value = 0
     safeAreaBottom.value = 0
   }
   
-  // 读取路由参数
   const pages = getCurrentPages()
   const currentPage = pages[pages.length - 1]
-  if (currentPage && currentPage.options) {
-    const options = currentPage.options
-    if (options.shopName) {
-      shopName.value = decodeURIComponent(options.shopName)
-    }
+  if (currentPage?.options?.shopName) {
+    shopName.value = decodeURIComponent(currentPage.options.shopName)
   }
-  
-  // Step 3: 初始化录音管理器（单例 + 只注册一次监听）
+}
+
+const initRecorder = () => {
   // #ifdef MP-WEIXIN
-  if (!recorderManager) {
-    recorderManager = uni.getRecorderManager()
-  }
+  if (!recorderManager) recorderManager = uni.getRecorderManager()
   if (!listenersInited) {
     recorderManager.onStart(() => {
       recordState = 'recording'
@@ -422,1001 +484,732 @@ onMounted(() => {
     recorderManager.onStop((res) => {
       recordState = 'idle'
       isRecording.value = false
+      if (recordingTimer) {
+        clearInterval(recordingTimer)
+        recordingTimer = null
+      }
       
+      // 如果是取消状态，不发送
+      if (isCanceling.value) {
+         isCanceling.value = false
+         return
+      }
+
       if (res.tempFilePath) {
-        // Step 5: 计算 duration（双保险，clamp 到 60）
-        let durationSec = 0
-        if (res.duration) {
-          durationSec = clampDurationSec(Math.ceil(res.duration / 1000))
-        } else if (startTime > 0) {
-          durationSec = clampDurationSec(Math.ceil((Date.now() - startTime) / 1000))
-        } else {
-          durationSec = 1 // 默认 1 秒
-        }
-        // 确保至少 1 秒
-        if (durationSec < 1) durationSec = 1
-        
-        handleVoiceRecorded(res.tempFilePath, durationSec)
+        let durationSec = res.duration ? Math.ceil(res.duration / 1000) : 1
+        handleVoiceRecorded(res.tempFilePath, Math.max(1, durationSec))
       } else {
-        uni.showToast({ title: '录音失败/时间过短', icon: 'none' })
+        uni.showToast({ title: '录音失败', icon: 'none' })
       }
     })
     recorderManager.onError((err) => {
       recordState = 'idle'
       isRecording.value = false
-      console.error('[voice] onError', err)
-      uni.showToast({ title: err.errMsg || '录音失败', icon: 'none' })
+      uni.showToast({ title: '录音失败', icon: 'none' })
     })
+    
+    // 监听录音帧，用于模拟声波
+    recorderManager.onFrameRecorded((res) => {
+      if (!res.frameBuffer || !isRecording.value) return
+      // 简单模拟：计算 buffer 的一部分作为“音量”
+      // 这里使用 byteLength 作为随机种子的依据，让波纹看起来更随机
+      const view = new DataView(res.frameBuffer)
+      const byteLength = res.frameBuffer.byteLength
+      // 简单取几个采样点计算平均值作为能量 (假设 16bit PCM)
+      let sum = 0
+      for (let i = 0; i < byteLength; i += 100) { // 抽样
+        sum += Math.abs(view.getInt8(i))
+      }
+      const avg = sum / (byteLength / 100)
+      let volume = Math.min(100, Math.max(0, avg * 5)) // 调整放大系数
+      
+      // 添加静音门限，过滤底噪
+      if (volume < 10) volume = 0
+      
+      updateWaveHeights(volume)
+    })
+    
     listenersInited = true
   }
   // #endif
-  
-  // 滚动到底部
-  nextTick(() => {
-    scrollToBottom()
-  })
-})
-
-const handleBack = () => {
-  navigateBack()
 }
+
+const handleBack = () => navigateBack()
 
 const scrollToBottom = () => {
-  // 滚动到底部
-  // Phase 3 优化：使用 scroll-into-view 方式，不依赖 createSelectorQuery / $scope，更稳定
   if (destroyed) return
-  
-  // 获取最后一条消息的 id
-  const lastMsg = messages.value[messages.value.length - 1]
-  if (lastMsg) {
-    const msgId = lastMsg.id || `msg-${messages.value.length - 1}`
-    // 使用 nextTick 确保 DOM 已更新
-    nextTick(() => {
-      if (destroyed) return
-      scrollIntoViewId.value = `msg-${msgId}`
-      // 滚动完成后清空 scrollIntoViewId，避免影响后续滚动
-      setTimeout(() => {
-        if (!destroyed) {
-          scrollIntoViewId.value = ''
-        }
-      }, 300)
-    })
-  } else {
-    // 降级方案：如果没有消息，使用 scrollTop（保留原有逻辑作为兜底）
+  nextTick(() => {
+    // 强制先重置一下 scrollTop，确保值发生变化能触发视图更新
+    // 尤其是当容器高度变化时，如果 scrollTop 值本身没变，可能导致界面不重绘
+    scrollTop.value = scrollTop.value - 1
+    
     setTimeout(() => {
       if (destroyed) return
-      try {
-        const query = proxy ? uni.createSelectorQuery().in(proxy) : uni.createSelectorQuery()
-        query.select('.chat-content').scrollOffset()
-        query.exec((res) => {
-          if (destroyed) return
-          if (res && res[0]) {
-            scrollTop.value = res[0].scrollHeight
-          }
-        })
-      } catch (err) {
-        console.warn('[chat] scrollToBottom failed:', err)
-        if (!destroyed) {
-          scrollTop.value = 999999
+      // 使用 scrollTop 滚动到底部
+      const query = uni.createSelectorQuery().in(proxy)
+      query.select('.chat-messages').boundingClientRect((res) => {
+        if (res) {
+          scrollTop.value = res.height + 10000 // 确保滚动到底部
         }
-      }
-    }, 100)
-  }
-}
-
-const handleScrollToUpper = () => {
-  // 上拉加载历史消息（后续实现）
-}
-
-// 语音模式切换
-const handleVoiceToggle = () => {
-  inputMode.value = inputMode.value === 'text' ? 'voice' : 'text'
-  // 切换到语音模式时收起键盘和面板
-  if (inputMode.value === 'voice') {
-    inputFocus.value = false
-    panelOpen.value = false
-  }
-}
-
-// 表情点击
-const handleEmojiClick = () => {
-  uni.showToast({
-    title: 'TODO: 表情',
-    icon: 'none'
+      }).exec()
+    }, 50) // 缩短延时，提高响应速度
   })
 }
 
-// 加号点击（功能面板）
-const handlePlusClick = () => {
-  panelOpen.value = !panelOpen.value
-  // 打开面板时收起键盘
-  if (panelOpen.value) {
+const handleScrollToUpper = () => { /* TODO: Load history */ }
+
+const handleVoiceToggle = () => {
+  if (inputMode.value === 'text') {
+    inputMode.value = 'voice'
     inputFocus.value = false
+    panelOpen.value = false
+    uni.hideKeyboard()
+  } else {
+    inputMode.value = 'text'
+    inputFocus.value = true
+    panelOpen.value = false
   }
+  scrollToBottom()
 }
 
-// 输入框聚焦
+const handlePlusClick = () => {
+  if (panelOpen.value && panelType.value === 'function') {
+    panelOpen.value = false
+    inputFocus.value = true
+    inputMode.value = 'text'
+  } else {
+    panelOpen.value = true
+    panelType.value = 'function'
+    inputFocus.value = false
+    uni.hideKeyboard()
+    if (inputMode.value === 'voice') inputMode.value = 'text'
+  }
+  scrollToBottom()
+}
+
 const handleInputFocus = () => {
   inputFocus.value = true
-  // 输入时收起面板
   panelOpen.value = false
+  if (inputMode.value === 'voice') inputMode.value = 'text'
 }
 
-// 输入框失焦
 const handleInputBlur = () => {
   inputFocus.value = false
 }
 
-// 输入框内容变化（修复：统一取值逻辑，避免 "<Undefined>"）
 const handleInputChange = (e) => {
-  // 兼容写法：优先取 e.detail.value，其次 e.target.value，最后用 v-model 绑定的值
-  const val = e?.detail?.value ?? e?.target?.value ?? inputText.value ?? ''
-  // 统一转成 string，确保不会是 undefined
-  const text = String(val || '')
-  inputText.value = text
+  inputText.value = e.detail?.value || ''
 }
 
-// 发送消息
+const handleEmojiSelect = (emoji) => {
+  inputText.value += emoji
+}
+
 const handleSendMessage = () => {
-  // 修复：确保 text 是字符串，不会是 undefined
-  const text = String(inputText.value || '').trim()
+  const text = inputText.value.trim()
   if (!text) return
-  
-  // 添加到消息列表
-  const newMsg = {
+  messages.value.push({
     id: 'msg_' + Date.now(),
     type: 'sent',
     messageType: 'text',
     content: text,
     time: getCurrentTime(),
     avatar: authStore.userAvatar
-  }
-  
-  // 使用数组展开确保响应式更新（真机兼容性更好）
-  // 强制触发响应式更新：先清空再重新赋值（真机兼容性）
-  const currentMessages = [...messages.value]
-  currentMessages.push(newMsg)
-  messages.value = currentMessages
-  
-  // 清空输入框
-  inputText.value = ''
-  
-  // 滚动到底部
-  nextTick(() => {
-    scrollToBottom()
   })
+  inputText.value = ''
+  scrollToBottom()
 }
 
-// Step 3.1: 语音开始（状态机 + 防重复 start）
-const handleVoiceStart = () => {
-  if (inputMode.value !== 'voice') return
-  
-  // #ifdef H5
-  uni.showToast({ title: 'H5暂不支持录音', icon: 'none' })
-  return
-  // #endif
-  
+const handleVoiceStart = (e) => {
   // #ifdef MP-WEIXIN
+  if (inputMode.value !== 'voice' || recordState !== 'idle') return
+  
+  stopCurrentPlay()
+
   pressToken++
   const currentToken = pressToken
-  
-  // 状态机：禁止重复 start
-  if (recordState !== 'idle') {
-    return
-  }
-  
   recordState = 'starting'
-  startTime = Date.now() // 记录开始时间（用于计算 duration）
+  startTime = Date.now()
+  startY = e.touches[0].clientY // 记录起始 Y 坐标
+  isCanceling.value = false
+  recordingDuration.value = 0
   
-  // 先关键盘、关面板
-  inputFocus.value = false
-  panelOpen.value = false
-  uni.hideKeyboard && uni.hideKeyboard()
-  
-  // 请求权限
   uni.authorize({
     scope: 'scope.record',
     success: () => {
-      // token 校验（防乱序）
-      if (currentToken !== pressToken) {
-        recordState = 'idle'
-        return
-      }
-      
-      // 再次校验状态
-      if (recordState !== 'starting') {
-        return
-      }
-      
+      if (currentToken !== pressToken || recordState !== 'starting') return
       try {
-        recorderManager.start({
-          duration: 60000, // 最大 60s
-          format: 'mp3',
-          sampleRate: 16000,
-          numberOfChannels: 1,
-          encodeBitRate: 96000,
-          frameSize: 50
-        })
+        recorderManager.start({ 
+          format: 'mp3', 
+          frameSize: 5,
+          duration: 60000 // 系统限制 60秒
+        }) 
+        startWaveAnimation()
+        
+        // 开启计时器
+        if (recordingTimer) clearInterval(recordingTimer)
+        recordingTimer = setInterval(() => {
+          recordingDuration.value++
+          if (recordingDuration.value >= 60) {
+             handleVoiceEnd() // 超过60秒自动结束
+          }
+        }, 1000)
+        
       } catch (e) {
         recordState = 'idle'
-        console.error('[voice] start error:', e)
-        uni.showToast({ title: e.errMsg || '录音失败', icon: 'none' })
       }
     },
     fail: () => {
       recordState = 'idle'
-      uni.showToast({ title: '未开启麦克风权限，请到设置中开启', icon: 'none' })
-      // 可引导打开设置
-      uni.showModal({
-        title: '提示',
-        content: '需要麦克风权限才能录音，是否前往设置开启？',
-        success: (res) => {
-          if (res.confirm) {
-            uni.openSetting()
-          }
-        }
-      })
+      uni.showModal({ title: '提示', content: '请开启麦克风权限', success: (res) => res.confirm && uni.openSetting() })
     }
   })
   // #endif
 }
 
-// Step 3.1: 语音结束（状态机 + token 防乱序）
+const handleVoiceMove = (e) => {
+  if (recordState !== 'recording' && recordState !== 'starting') return
+  const currentY = e.touches[0].clientY
+  // 上滑超过 50px 触发取消状态
+  if (startY - currentY > 50) {
+    isCanceling.value = true
+  } else {
+    isCanceling.value = false
+  }
+}
+
 const handleVoiceEnd = () => {
-  if (inputMode.value !== 'voice') return
-  
   // #ifdef MP-WEIXIN
-  pressToken++ // token 失效，让之前 start 失效
+  if (inputMode.value !== 'voice') return
+  pressToken++
+  stopWaveAnimation()
   
-  if (recordState === 'starting' || recordState === 'recording') {
+  if (recordingTimer) {
+    clearInterval(recordingTimer)
+    recordingTimer = null
+  }
+
+  if (['starting', 'recording'].includes(recordState)) {
     recordState = 'stopping'
-    if (recorderManager) {
-      recorderManager.stop()
-    }
+    recorderManager?.stop()
   }
   // #endif
 }
 
-// Step 3.1: 语音取消（状态机 + token 防乱序）
 const handleVoiceCancel = () => {
-  if (inputMode.value !== 'voice') return
-  
   // #ifdef MP-WEIXIN
-  pressToken++ // token 失效
-  
-  if (recordState === 'starting' || recordState === 'recording') {
+  pressToken++
+  stopWaveAnimation()
+  if (['starting', 'recording'].includes(recordState)) {
     recordState = 'stopping'
-    if (recorderManager) {
-      recorderManager.stop()
-    }
+    recorderManager?.stop()
   }
-  
   recordState = 'idle'
   isRecording.value = false
-  startTime = 0
   // #endif
 }
 
-// Step 3.2: 安全停止（生命周期兜底）
 const safeStop = () => {
+  stopWaveAnimation()
   // #ifdef MP-WEIXIN
-  if (recorderManager && (recordState === 'recording' || recordState === 'starting')) {
-    try {
-      recorderManager.stop()
-    } catch (e) {
-      console.error('[voice] safeStop error:', e)
-    }
-  }
+  if (['starting', 'recording'].includes(recordState)) recorderManager?.stop()
   // #endif
   recordState = 'idle'
   isRecording.value = false
-  startTime = 0
 }
 
-// Step 3.3: 录音结束后先插入消息，再上传/发送
-const handleVoiceRecorded = async (tempFilePath, durationSec) => {
-  if (!tempFilePath) {
-    uni.showToast({ title: '录音失败', icon: 'none' })
-    return
-  }
-  
-  // 第一步：插入本地语音消息（立刻显示）
-  const localMsgId = 'msg_voice_local_' + Date.now()
-  const localMsg = {
-    id: localMsgId,
+const startWaveAnimation = () => {
+  if (waveTimer) clearInterval(waveTimer)
+  // 移除随机模拟，完全依赖 onFrameRecorded
+  // 仅重置为初始状态
+  leftWaveHeights.value = leftWaveHeights.value.map(() => 10)
+  centerWaveHeights.value = centerWaveHeights.value.map(() => 10)
+  rightWaveHeights.value = rightWaveHeights.value.map(() => 10)
+}
+
+const stopWaveAnimation = () => {
+  if (waveTimer) clearInterval(waveTimer)
+  waveTimer = null
+  leftWaveHeights.value = leftWaveHeights.value.map(() => 10)
+  centerWaveHeights.value = centerWaveHeights.value.map(() => 10)
+  rightWaveHeights.value = rightWaveHeights.value.map(() => 10)
+}
+
+const updateWaveHeights = (volume) => {
+    // 基于音量生成波动
+    leftWaveHeights.value = leftWaveHeights.value.map(() => Math.random() * volume * 0.5 + 10)
+    centerWaveHeights.value = centerWaveHeights.value.map(() => Math.random() * volume + 20)
+    rightWaveHeights.value = rightWaveHeights.value.map(() => Math.random() * volume * 0.5 + 10)
+}
+
+const handleVoiceRecorded = (path, duration) => {
+  messages.value.push({
+    id: 'msg_' + Date.now(),
     type: 'sent',
     messageType: 'voice',
-    content: {
-      localPath: tempFilePath,
-      url: '',
-      duration: durationSec
-    },
-    status: 'sending', // 发送中状态
+    content: { localPath: path, duration },
     time: getCurrentTime(),
     avatar: authStore.userAvatar
-  }
-  
-  messages.value.push(localMsg)
-  
-  // 滚动到底部
-  nextTick(() => {
-    scrollToBottom()
   })
-  
-  // 第二步：上传/发送
-  try {
-    // 如果有上传接口，调用 uploadVoice
-    // 这里先用 mock，后续接接口只改这里
-    const uploadRes = await uploadVoice(tempFilePath)
-    
-    // 更新消息状态
-    const msgIndex = messages.value.findIndex(m => m.id === localMsgId)
-    if (msgIndex !== -1) {
-      messages.value[msgIndex].content.url = uploadRes.url || ''
-      messages.value[msgIndex].status = 'sent'
-      if (uploadRes.duration) {
-        messages.value[msgIndex].content.duration = clampDurationSec(uploadRes.duration)
-      }
-    }
-  } catch (error) {
-    // 上传失败
-    const msgIndex = messages.value.findIndex(m => m.id === localMsgId)
-    if (msgIndex !== -1) {
-      messages.value[msgIndex].status = 'failed'
-    }
-    console.error('[voice] upload failed:', error)
-    uni.showToast({ title: '语音发送失败', icon: 'none' })
-  }
+  scrollToBottom()
 }
 
-// 上传语音（mock 实现，后续接接口只改这里）
-async function uploadVoice(filePath) {
-  // TODO: 接真实接口时，这里调用 uni.uploadFile 或 service
-  // 现在 mock 返回假 url
-  await new Promise(resolve => setTimeout(resolve, 500))
-  return {
-    url: `https://mock-cdn.example.com/voice/${Date.now()}.mp3`,
-    duration: undefined
-  }
-}
-
-// 功能面板项点击
 const handlePanelItemClick = (item) => {
-  panelOpen.value = false
-  
-  const actionMap = {
-    album: '相册',
-    camera: '拍摄',
-    order: '订单',
-    product: '商品'
+  if (item.key === 'album') {
+    uni.chooseImage({
+      count: 9,
+      sizeType: ['original', 'compressed'],
+      sourceType: ['album'],
+      success: (res) => {
+        // 发送选中的图片
+        res.tempFilePaths.forEach(path => {
+          handleSendImage(path)
+        })
+        // 关闭面板
+        panelOpen.value = false
+      }
+    })
+  } else if (item.key === 'camera') {
+    uni.chooseImage({
+      count: 1,
+      sizeType: ['original', 'compressed'],
+      sourceType: ['camera'],
+      success: (res) => {
+        if (res.tempFilePaths.length > 0) {
+          handleSendImage(res.tempFilePaths[0])
+        }
+        panelOpen.value = false
+      }
+    })
+  } else {
+    uni.showToast({ title: `点击了${item.label}`, icon: 'none' })
   }
-  
-  uni.showToast({
-    title: `TODO: ${actionMap[item.key]}`,
-    icon: 'none'
+}
+
+const handleSendImage = (path) => {
+  messages.value.push({
+    id: 'msg_' + Date.now() + Math.random(),
+    type: 'sent',
+    messageType: 'image',
+    content: path,
+    time: getCurrentTime(),
+    avatar: authStore.userAvatar
+  })
+  scrollToBottom()
+}
+
+const handleImageClick = (url) => {
+  uni.previewImage({
+    urls: [url],
+    current: url
   })
 }
 
-// 获取当前时间
+const handleEmojiClick = () => {
+  if (panelOpen.value && panelType.value === 'emoji') {
+    panelOpen.value = false
+    inputFocus.value = true
+    inputMode.value = 'text'
+  } else {
+    panelOpen.value = true
+    panelType.value = 'emoji'
+    inputFocus.value = false
+    uni.hideKeyboard()
+    if (inputMode.value === 'voice') inputMode.value = 'text'
+  }
+  scrollToBottom()
+}
+
 const getCurrentTime = () => {
   const now = new Date()
-  const hours = String(now.getHours()).padStart(2, '0')
-  const minutes = String(now.getMinutes()).padStart(2, '0')
-  return `${hours}:${minutes}`
+  const year = now.getFullYear()
+  const month = String(now.getMonth() + 1).padStart(2, '0')
+  const day = String(now.getDate()).padStart(2, '0')
+  const hour = String(now.getHours()).padStart(2, '0')
+  const minute = String(now.getMinutes()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hour}:${minute}`
 }
 
-// Step 1: 时长统一与 clamp（1~60秒）
-const MIN_W = 120 // 最小宽度（rpx）
-const MAX_W = 420 // 最大宽度（rpx，60s 时达到）
-
-function clampDurationSec(d) {
-  const n = Number(d || 0)
-  if (!Number.isFinite(n)) return 0
-  return Math.max(0, Math.min(60, Math.round(n)))
+const getIsSelf = (msg) => {
+  if (msg.type === 'sent') return true
+  if (msg.from === 'user' || msg.from === 'self') return true
+  return String(msg.senderId) === String(userId.value)
 }
 
-// Step 2: 根据时长计算气泡宽度（线性映射）
-function getVoiceBubbleWidth(d) {
-  const sec = clampDurationSec(d)
-  const ratio = sec <= 0 ? 0 : sec / 60
-  return Math.round(MIN_W + (MAX_W - MIN_W) * ratio)
-}
-
-// Step 1: 语音时长格式化（clamp 到 60s）
-function formatVoiceDuration(msg) {
-  const durationSec = clampDurationSec(msg?.content?.duration || msg?.duration || 0)
-  return `${durationSec}"`
-}
-
-// 点击消息区域收起面板
-const handleMessageAreaClick = () => {
-  if (panelOpen.value) {
-    panelOpen.value = false
+const getVoiceBubbleWidth = (d) => {
+  const duration = Math.min(60, Math.max(1, d || 1))
+  // 1. 调小基础宽度：从 280 降到 160，避免短语音太宽
+  const minWidth = 160 
+  // 2. 设置最大宽度：屏幕宽度的约 60% (750 * 0.6 = 450)
+  const maxWidth = 450
+  
+  // 3. 计算增长比例
+  // 1-10秒增长较快，10-60秒增长平缓
+  let ratio = 0
+  if (duration <= 10) {
+    ratio = (duration - 1) / 15 // 10秒时达到约 60% 增量
+  } else {
+    ratio = 0.6 + ((duration - 10) / 50) * 0.4 // 剩余 40% 在后 50秒分配
   }
+  
+  return Math.round(minWidth + (maxWidth - minWidth) * ratio)
 }
 
-// Step 4: 点击播放语音
-let currentAudioContext = null
+const formatVoiceDuration = (msg) => `${msg?.content?.duration || msg?.duration || 0}"`
+
+const innerAudioContext = uni.createInnerAudioContext()
+innerAudioContext.obeyMuteSwitch = false
+
+const currentPlayingId = ref('') // 当前正在播放的消息 ID
+const currentPlayTime = ref(0) // 当前播放秒数
+const totalVoiceTime = ref(0) // 当前播放总时长
+const isPlaying = ref(false) // 播放状态
+const playProgress = ref(0) // 播放进度 0-100
+let playTimer = null
+
+const getVoiceDurationText = (msg) => {
+  if (currentPlayingId.value === msg.id && isPlaying.value) {
+    return Math.floor(currentPlayTime.value) + '"'
+  }
+  return formatVoiceDuration(msg)
+}
 
 const handlePlayVoice = (msg) => {
-  if (!msg || msg.messageType !== 'voice') return
+  const path = msg?.content?.localPath || msg?.content
+  if (!path) return
   
-  const audioUrl = msg.content?.url || msg.content?.localPath || msg.voiceUrl
-  if (!audioUrl) {
-    uni.showToast({ title: '语音文件不存在', icon: 'none' })
+  // 如果点击的是当前正在播放的音频
+  if (currentPlayingId.value === msg.id) {
+    if (isPlaying.value) {
+      innerAudioContext.pause()
+      isPlaying.value = false
+      // 暂停计时器
+      if (playTimer) clearInterval(playTimer)
+    } else {
+      innerAudioContext.play()
+      isPlaying.value = true
+      startPlayProgress(msg)
+    }
     return
   }
   
-  // 停止之前的播放
-  if (currentAudioContext) {
-    currentAudioContext.stop()
-    currentAudioContext.destroy()
-    currentAudioContext = null
-  }
+  // 播放新的音频
+  stopCurrentPlay() // 先停止旧的
   
-  // 创建新的音频上下文
-  currentAudioContext = uni.createInnerAudioContext()
-  currentAudioContext.src = audioUrl
+  currentPlayingId.value = msg.id
+  isPlaying.value = true
+  innerAudioContext.src = path
+  innerAudioContext.play()
   
-  currentAudioContext.onPlay(() => {
-    // 播放开始
-  })
-  
-  currentAudioContext.onEnded(() => {
-    if (currentAudioContext) {
-      currentAudioContext.destroy()
-      currentAudioContext = null
-    }
-  })
-  
-  currentAudioContext.onError((err) => {
-    console.error('[voice] play error:', err)
-    uni.showToast({ title: '播放失败', icon: 'none' })
-    if (currentAudioContext) {
-      currentAudioContext.destroy()
-      currentAudioContext = null
-    }
-  })
-  
-  currentAudioContext.play()
+  startPlayProgress(msg)
 }
 
-// C3: 生命周期兜底（onHide + onUnmounted）
-onHide(() => {
-  safeStop()
-})
+const stopCurrentPlay = () => {
+  innerAudioContext.stop()
+  currentPlayingId.value = ''
+  isPlaying.value = false
+  playProgress.value = 0
+  if (playTimer) {
+    clearInterval(playTimer)
+    playTimer = null
+  }
+}
 
-onUnmounted(() => {
-  // 标记页面已销毁，防止异步回调执行
-  destroyed = true
-  safeStop()
-})
+const startPlayProgress = (msg) => {
+  if (playTimer) clearInterval(playTimer)
+  const duration = msg?.content?.duration || msg?.duration || 1 
+  totalVoiceTime.value = duration
+  currentPlayTime.value = 0
+  // 这里的进度只是简单模拟，更精确的做法是监听 innerAudioContext.onTimeUpdate
+  // 但 onTimeUpdate 在某些端可能不准，简单起见用定时器模拟 UI 进度
+  const step = 100 / (duration * 10) // 每 100ms 更新一次
+  
+  playTimer = setInterval(() => {
+    if (!isPlaying.value) return
+    playProgress.value += step
+    if (playProgress.value >= 100) {
+      playProgress.value = 100
+      clearInterval(playTimer)
+    }
+    currentPlayTime.value += 0.1
+  }, 100)
+  
+  innerAudioContext.onEnded(() => {
+    stopCurrentPlay()
+  })
+  
+  innerAudioContext.onError((res) => {
+    console.error('播放失败', res)
+    uni.showToast({ title: '播放失败', icon: 'none' })
+    stopCurrentPlay()
+  })
+}
+
+const handleMessageAreaClick = () => {
+  if (panelOpen.value) panelOpen.value = false
+  if (inputMode.value === 'voice') inputMode.value = 'text'
+}
 </script>
 
 <style lang="scss" scoped>
-.chat-page {
-  min-height: 100vh;
-  background-color: var(--c-bg-secondary, #f7f8fa);
+/* 根容器：Flex Column 布局，高度 100vh */
+.page-container {
+  height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: var(--c-bg-secondary, #f7f8fa);
+  overflow: hidden;
 }
 
-// 自定义导航栏
-.chat-navbar {
-  width: 100%;
-  background-color: var(--c-bg-primary, #ffffff);
-  border-bottom: 1px solid var(--c-border-light, #f2f3f5);
+/* 导航栏 */
+.nav-bar {
+  background-color: #fff;
+  border-bottom: 1px solid #f2f3f5;
+  flex-shrink: 0;
 }
-
-.chat-navbar-inner {
-  height: 56px;
+.nav-bar-inner {
+  height: 44px; /* 标准导航栏高度 */
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
+  padding: 0 16px;
   position: relative;
 }
+.nav-bar-back { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
+.nav-bar-back-icon { font-size: 32px; font-weight: 300; line-height: 1; }
+.nav-bar-title { font-size: 17px; font-weight: 700; }
+.nav-bar-placeholder { width: 44px; }
 
-.chat-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.chat-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.chat-navbar-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-  max-width: 60%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.chat-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
-
-.chat-content {
+/* 消息列表：Flex 1，占据剩余空间 */
+.chat-list {
   flex: 1;
-  height: 0; // 重要：让 scroll-view 正确计算高度
-  overflow-y: auto;
-  padding: var(--sp-md, 16px);
-  padding-bottom: var(--sp-md, 16px);
+  min-height: 0; /* 关键：防止 flex 子项溢出 */
   box-sizing: border-box;
+  opacity: 0;
+  transition: opacity 0.2s ease;
 }
-
-
+.chat-list.visible {
+  opacity: 1;
+}
 .chat-messages {
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-md, 16px);
-  min-height: 100%;
+  gap: 16px;
 }
 
-.chat-message-item {
-  display: flex !important; // 确保 flex 生效
-  flex-direction: row; // 目标2：统一用 row，不用 row-reverse
-  align-items: flex-start;
-  margin-bottom: var(--sp-md, 16px);
-  width: 100% !important; // 目标2：占满宽度
-  box-sizing: border-box;
-  padding: 0 24rpx; // 目标2：保持现有边距
-  
-  &-sent {
-    // 目标2：用 row + flex-end 实现最稳贴边（不要依赖 row-reverse）
-    flex-direction: row !important;
-    justify-content: flex-end !important; // 整体靠右，头像贴着右边
-    margin-right: calc(-1 * var(--sp-md, 16px)) !important; // 抵消父容器的 padding-right，让头像贴着视窗右边
-    padding-right: 0 !important; // 确保消息行贴着右边
-    
-    .chat-message-avatar {
-      margin-left: var(--sp-sm, 8px);
-      margin-right: 0 !important; // 头像贴着视窗右边
-      flex-shrink: 0;
-      order: 2; // 目标2：头像在右（通过 order 调整顺序）
-    }
-    
-    .chat-message-content {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end !important; // 目标2：消息内容右对齐
-      margin-right: 0 !important;
-      order: 1; // 目标2：内容在左（通过 order 调整顺序）
-    }
-  }
-  
-  &-received {
-    flex-direction: row; // 头像在左，消息在右
-    justify-content: flex-start !important; // 目标2：整体靠左
-    
-    .chat-message-avatar {
-      margin-left: 0;
-      margin-right: var(--sp-sm, 8px);
-      flex-shrink: 0;
-    }
-    
-    .chat-message-content {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start; // 消息内容左对齐
-    }
-  }
+/* 消息气泡样式（保持原有设计） */
+.chat-message-item { display: flex; width: 100%; margin-bottom: 16px; }
+.chat-message-item-sent { flex-direction: row-reverse; }
+.chat-message-item-received { flex-direction: row; }
+.chat-message-avatar { width: 40px; height: 40px; border-radius: 50%; background: #eee; flex-shrink: 0; }
+.chat-message-item-sent .chat-message-avatar { margin-left: 8px; }
+.chat-message-item-received .chat-message-avatar { margin-right: 8px; }
+
+.chat-message-content { max-width: 70%; display: flex; flex-direction: column; }
+.chat-message-item-sent .chat-message-content { align-items: flex-end; }
+.chat-message-item-received .chat-message-content { align-items: flex-start; }
+
+.chat-message-bubble { padding: 8px 12px; border-radius: 8px; word-break: break-all; font-size: 28rpx; }
+.chat-message-bubble-sent { background: rgba(251, 110, 25, 0.1); color: #333333; }
+.chat-message-bubble-received { background: #fff; color: #333; }
+
+/* 语音消息样式 */
+.chat-image-container { max-width: 360rpx; border-radius: 8px; overflow: hidden; font-size: 0; }
+.voice-bubble { display: flex; align-items: center; padding: 8px 12px; border-radius: 8px; gap: 8px; font-size: 28rpx; box-sizing: border-box; justify-content: space-between; }
+.voice-bubble.is-self { background: rgba(251, 110, 25, 0.1); color: #333333; flex-direction: row; }
+.voice-bubble:not(.is-self) { background: #fff; color: #333; }
+.voice-icon { width: 20px; height: 20px; flex-shrink: 0; }
+.voice-duration { font-size: 28rpx; color: #333; flex-shrink: 0; min-width: 40rpx; text-align: right; }
+
+/* 模拟声纹条样式 */
+.voice-play-icon { 
+  width: 40rpx; height: 40rpx; background: #333; border-radius: 50%; 
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.voice-play-img { width: 40rpx; height: 40rpx; } /* 暂停按钮 */
+.voice-play-triangle {
+  width: 0; height: 0; 
+  border-top: 8rpx solid transparent; border-bottom: 8rpx solid transparent; 
+  border-left: 12rpx solid #fff; margin-left: 4rpx;
+}
+.voice-visual-bars { 
+  display: flex; align-items: center; gap: 6rpx; height: 40rpx; margin: 0 0rpx; 
+  flex: 1; /* 关键：自动填充剩余空间 */
+  overflow: hidden; /* 关键：隐藏溢出的声纹条 */
+  position: relative; /* 为遮罩层提供定位上下文 */
+}
+.v-bar { width: 4rpx; background: #333; border-radius: 2rpx; flex-shrink: 0; }
+.voice-progress-mask {
+  position: absolute; left: 0; top: 0; height: 100%;
+  background: rgba(251, 110, 25, 0.4); /* 橙色高亮遮罩，稍微透明一点 */
+  mix-blend-mode: screen; /* 混合模式，让黑色声纹条变色 */
+  /* 或者直接用不透明背景覆盖，配合 mix-blend-mode: source-in (需要层级配合) */
+  /* 这里简单起见，使用半透明遮罩覆盖 */
+  pointer-events: none;
+  transition: width 0.1s linear;
 }
 
-.chat-message-avatar {
-  width: 40px !important; // 确保头像尺寸生效
-  height: 40px !important; // 确保头像尺寸生效
-  border-radius: 50% !important; // 确保圆形生效
-  background-color: var(--c-bg-secondary, #f7f8fa) !important; // 确保背景色生效
-  overflow: hidden;
+/* 商品/订单卡片样式 (重构版) */
+.chat-product-card { 
+  background: #fff; 
+  padding: 24rpx; 
+  border-radius: 16rpx; 
+  width: 520rpx; 
+  box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.05);
+}
+
+.chat-order-card { 
+  background: #fff; 
+  padding: 16rpx; /* 进一步减小 padding */
+  border-radius: 16rpx; 
+  width: 520rpx; 
+  box-shadow: 0 4rpx 16rpx rgba(0,0,0,0.05);
+}
+
+.chat-product-card-body, .chat-order-body { display: flex; gap: 16rpx; /* 减小间距 */ }
+
+/* 图片区域 */
+.chat-product-image-wrapper { 
+  position: relative; width: 160rpx; height: 160rpx; 
+  border-radius: 12rpx; overflow: hidden; flex-shrink: 0; 
+  border: 1rpx solid #f0f0f0; /* 添加细微边框 */
+}
+.chat-product-image-wrapper.small { width: 120rpx; height: 120rpx; /* 减小订单图片尺寸 */ }
+.chat-product-image, .chat-order-image { width: 100%; height: 100%; background: #eee; }
+
+/* 图片上的标签 - 已移除 */
+
+/* 信息区域 */
+.chat-product-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; height: 160rpx; /* 强制高度与图片一致 */ }
+.chat-order-info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; height: 120rpx; /* 强制高度与小图片一致 */ }
+
+.chat-product-title, .chat-order-title { 
+  font-size: 28rpx; color: #333; line-height: 1.4; 
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-overflow: ellipsis; white-space: normal;
+  line-clamp: 2; /* 标准属性，用于兼容性 */
+  font-weight: 500;
+}
+
+/* 标签行 */
+.chat-product-tags-row { display: flex; gap: 8rpx; margin-top: 8rpx; align-items: center; }
+.chat-product-tag { 
+  font-size: 20rpx; padding: 2rpx 10rpx; border-radius: 8rpx; line-height: 1.4;
+}
+.chat-product-tag.primary { background: #fff1e6; color: #ff6b35; border: 1rpx solid rgba(255,107,53,0.1); }
+.chat-product-tag.secondary { background: #fff1e6; color: #ff6b35; border: 1rpx solid rgba(255,107,53,0.1); } /* 统一用橙色标签风格 */
+
+/* 底部价格行 */
+.chat-product-footer-row { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
+.chat-product-price-box { display: flex; align-items: baseline; color: #ff6b35; line-height: 1; }
+.price-symbol { font-size: 24rpx; font-weight: bold; }
+.price-value { font-size: 40rpx; font-weight: bold; margin: 0 2rpx; font-family: DINAlternate-Bold, sans-serif; }
+.price-unit { font-size: 22rpx; color: #ff6b35; }
+
+.chat-product-btn { 
+  margin: 0; padding: 0 32rpx; height: 60rpx; line-height: 60rpx;
+  background: linear-gradient(90deg, #ff8f1f, #ff540a); /* 渐变背景 */
+  color: #fff; font-size: 26rpx; border-radius: 10rpx;
+  font-weight: 500;
+  box-shadow: 0 4rpx 10rpx rgba(255, 84, 10, 0.3);
+}
+.chat-product-btn::after { border: none; }
+
+/* 订单卡片特有 */
+.chat-order-header { 
+  display: flex; align-items: center; margin-bottom: 8rpx; 
+  padding-bottom: 8rpx; border-bottom: 1px solid #f5f5f5;
+}
+.chat-order-label { font-size: 24rpx; color: #999; }
+.chat-order-number { font-size: 24rpx; color: #666; font-family: monospace; }
+.chat-order-footer-row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
+.chat-order-price { color: #ff6b35; font-size: 32rpx; font-weight: bold; }
+.chat-order-time { font-size: 22rpx; color: #999; }
+
+/* 底部区域 */
+.chat-footer {
   flex-shrink: 0;
-  display: block !important; // 确保头像显示
-}
-
-.chat-message-content {
-  display: flex;
-  flex-direction: column; // 目标2：msg-body 用 flex 列
-  max-width: 70%; // 目标2：不要撑满导致无法贴边
-  min-width: 0;
-  flex: 0 1 auto;
-}
-
-// 用户消息内容贴着右边
-.chat-message-item-sent .chat-message-content {
-  margin-right: 0 !important;
-  padding-right: 0 !important;
-}
-
-// 文本消息气泡
-.chat-message-bubble {
-  max-width: 100%;
-  padding: var(--sp-sm, 8px) var(--sp-md, 16px);
-  border-radius: var(--radius-md, 8px);
-  word-wrap: break-word;
-  
-  &-sent {
-    background-color: #FFEFDF !important; // 确保背景色生效
-    color: #ff6b35 !important; // 确保文字颜色生效
-    align-self: flex-end; // 右对齐
-    margin-left: auto !important; // 目标2：确保右侧气泡靠右
-  }
-  
-  &-received {
-    background-color: var(--c-bg-primary, #ffffff) !important; // 确保背景色生效
-    color: var(--c-text-primary, #323233) !important; // 确保文字颜色生效
-    align-self: flex-start; // 左对齐
-  }
-}
-
-.chat-message-text {
-  font-size: var(--fs-base, 14px);
-  line-height: 1.5;
-  word-break: break-word;
-  color: inherit !important; // 继承父元素的颜色，确保文本可见
-}
-
-// Step 4: 语音气泡样式（动态宽度，保证内容对齐）
-.voice-bubble {
-  display: flex;
-  align-items: center;
-  justify-content: space-between; // Step 4: 让图标和秒数分布更稳
-  gap: 10rpx;
-  padding: 14rpx 18rpx;
-  border-radius: 18rpx;
-  box-sizing: border-box;
-  cursor: pointer;
-  min-width: 120rpx; // Step 4: 防止太窄挤压
-  max-width: 420rpx; // Step 4: 60s 时达到最大宽度
-}
-
-// 客服消息（左侧）：背景白色
-.chat-message-item-received .voice-bubble {
   background: #fff;
+  border-top: 1px solid #f2f3f5;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  transition-delay: 0.05s;
 }
-
-// 用户消息（右侧）：背景色沿用现有用户气泡色
-.chat-message-item-sent .voice-bubble {
-  background: rgba(255, 122, 0, 0.12);
-}
-
-.voice-icon {
-  width: 34rpx;
-  height: 34rpx;
-  flex: 0 0 auto; // Step 4: 防止宽度增长时挤压
-}
-
-.voice-duration {
-  font-size: 26rpx;
-  color: #666;
-  line-height: 1;
-  white-space: nowrap;
-  flex: 0 0 auto; // Step 4: 防止宽度增长时挤压
-}
-
-// 目标4：调试标记已删除
-
-// 商品卡片
-.chat-product-card {
-  max-width: 280px;
-  background-color: var(--c-bg-primary, #ffffff);
-  border-radius: var(--radius-md, 8px);
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  align-self: flex-start; // 默认左对齐（客服消息）
-}
-
-// 目标2：用户消息时卡片也右对齐
-.chat-message-item-sent .chat-product-card {
-  align-self: flex-end !important; // 用户消息右对齐
-  margin-left: auto !important; // 目标2：确保右侧卡片靠右
-}
-
-.chat-product-card-header {
-  padding: var(--sp-xs, 4px) var(--sp-sm, 8px);
-}
-
-.chat-product-badges {
-  display: flex;
-  gap: var(--sp-xs, 4px);
-}
-
-.chat-product-badge {
-  font-size: var(--fs-xs, 10px);
-  color: #969799;
-  padding: 2px 6px;
-  background-color: #f7f8fa;
-  border-radius: 4px;
-}
-
-.chat-product-card-content {
-  display: flex;
-  gap: var(--sp-sm, 8px);
-  padding: var(--sp-sm, 8px);
-}
-
-.chat-product-image {
-  width: 80px;
-  height: 80px;
-  border-radius: var(--radius-sm, 4px);
-  background-color: var(--c-bg-secondary, #f7f8fa);
-  flex-shrink: 0;
-}
-
-.chat-product-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-xs, 4px);
-  min-width: 0;
-}
-
-.chat-product-title {
-  font-size: var(--fs-sm, 12px);
-  color: var(--c-text-primary, #323233);
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-
-.chat-product-tags {
-  display: flex;
-  gap: var(--sp-xs, 4px);
-}
-
-.chat-product-tag {
-  font-size: var(--fs-xs, 10px);
-  color: #ff6b35;
-  background-color: #FFEFDF;
-  padding: 2px 6px;
-  border-radius: 4px;
-}
-
-.chat-product-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: var(--sp-xs, 4px);
-}
-
-.chat-product-price {
-  font-size: var(--fs-base, 14px);
-  font-weight: var(--fw-bold, 700);
-  color: #ff6b35;
-}
-
-.chat-product-btn {
-  padding: 4px 12px;
-  font-size: var(--fs-xs, 10px);
-  background-color: #ff6b35;
-  color: #ffffff;
-  border: none;
-  border-radius: 12px;
-  height: auto;
-  line-height: 1.5;
-  
-  &::after {
-    border: none;
-  }
-}
-
-// 订单卡片
-.chat-order-card {
-  max-width: 280px;
-  background-color: var(--c-bg-primary, #ffffff);
-  border-radius: var(--radius-md, 8px);
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: var(--sp-sm, 8px);
-  align-self: flex-start; // 默认左对齐（客服消息）
-}
-
-// 目标2：用户消息时卡片也右对齐
-.chat-message-item-sent .chat-order-card {
-  align-self: flex-end !important; // 用户消息右对齐
-  margin-left: auto !important; // 目标2：确保右侧卡片靠右
-}
-
-.chat-order-header {
-  margin-bottom: var(--sp-sm, 8px);
-}
-
-.chat-order-number {
-  font-size: var(--fs-sm, 12px);
-  color: var(--c-text-primary, #323233);
-}
-
-.chat-order-content {
-  display: flex;
-  gap: var(--sp-sm, 8px);
-}
-
-.chat-order-image {
-  width: 80px;
-  height: 80px;
-  border-radius: var(--radius-sm, 4px);
-  background-color: var(--c-bg-secondary, #f7f8fa);
-  flex-shrink: 0;
-}
-
-.chat-order-info {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  min-width: 0;
-}
-
-.chat-order-title {
-  font-size: var(--fs-sm, 12px);
-  color: var(--c-text-primary, #323233);
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-  margin-bottom: var(--sp-xs, 4px);
-}
-
-.chat-order-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.chat-order-price {
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: #ff6b35;
-}
-
-.chat-order-time {
-  font-size: var(--fs-xs, 10px);
-  color: var(--c-text-secondary, #969799);
-}
-
-.chat-input-area {
-  background-color: var(--c-bg-primary, #ffffff);
-  border-top: 1px solid var(--c-border-light, #f2f3f5);
+.chat-footer.visible {
+  opacity: 1;
 }
 
 .chat-input-bar {
   display: flex;
   align-items: center;
-  gap: var(--sp-sm, 8px);
-  padding: var(--sp-sm, 8px) var(--sp-md, 16px);
-  min-height: 44px;
-}
-
-.chat-input-icon {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  transition: transform 0.2s;
-  
-  &:active {
-    transform: scale(0.95);
-  }
-  
-  &-active {
-    opacity: 0.6;
-  }
-}
-
-.chat-icon-img {
-  width: 24px;
-  height: 24px;
+  padding: 8px 12px;
+  gap: 8px;
+  min-height: 50px;
 }
 
 .chat-input-wrapper {
   flex: 1;
-  min-width: 0;
-}
-
-.chat-input {
-  width: 100%;
-  height: 44px;
-  line-height: 44px;
-  padding: 0 var(--sp-sm, 8px);
-  background-color: var(--c-bg-secondary, #f7f8fa);
-  border-radius: 22px;
-  font-size: var(--fs-base, 14px);
-  color: var(--c-text-primary, #323233);
-  box-sizing: border-box;
-}
-
-.chat-voice-btn {
-  width: 100%;
-  height: 44px;
+  background: #f7f8fa;
+  border-radius: 20px;
+  padding: 0 12px;
+  height: 36px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  background-color: var(--c-bg-secondary, #f7f8fa);
-  border-radius: 22px;
-  transition: background-color 0.2s;
-  
-  &:active {
-    background-color: #e8e8e8;
-  }
+}
+.chat-input { flex: 1; height: 36px; font-size: 14px; }
+.chat-voice-input-placeholder { flex: 1; text-align: center; color: #666; font-size: 14px; }
+
+.chat-input-icon { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+.chat-input-icon.active { opacity: 0.5; }
+.chat-icon-img { width: 24px; height: 24px; }
+
+/* 面板容器 */
+.chat-panel-container {
+  overflow: hidden;
+  /* transition: height 0.2s ease; 移除动画，避免键盘弹起时布局滞后 */
+  background: #f7f8fa;
 }
 
-.chat-voice-text {
-  font-size: var(--fs-base, 14px);
-  color: var(--c-text-primary, #323233);
-}
+.panel-content { height: 100%; display: flex; flex-direction: column; }
+.panel-swiper { flex: 1; }
+.panel-grid { display: flex; flex-wrap: wrap; padding: 16px; }
+.panel-item { width: 25%; display: flex; flex-direction: column; align-items: center; margin-bottom: 16px; }
+.panel-icon { width: 128rpx; height: 128rpx; background: #fff; padding: 0px; border-radius: 16px; margin-bottom: 8px; }
+.panel-text { font-size: 13px; color: #333; }
 
-// 功能面板
-.chat-panel {
-  padding: var(--sp-md, 16px);
-  padding-bottom: var(--sp-lg, 24px);
-  border-top: 1px solid var(--c-border-light, #f2f3f5);
-  background-color: var(--c-bg-primary, #ffffff);
+/* 语音面板 */
+.voice-panel { align-items: center; justify-content: center; padding: 20px 0; }
+.voice-wave-container { display: flex; align-items: center; gap: 20px; height: 100%; }
+.voice-wave-center { position: relative; width: 100px; height: 100px; display: flex; align-items: center; justify-content: center; }
+.voice-icon-center { 
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; 
+  display: flex; align-items: center; justify-content: center; 
+  z-index: 10; 
+  background: #ff6b35; 
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
+  transition: all 0.2s ease;
 }
+.voice-icon-center:active { transform: scale(0.95); box-shadow: 0 2px 6px rgba(255, 107, 53, 0.2); }
+.voice-center-img { width: 50px; height: 50px; opacity: 1; }
+.voice-center-img.recording { transform: scale(1.1); }
+.voice-wave-bars { display: flex; gap: 3px; height: 40px; align-items: center; }
+.voice-wave-bars.center { opacity: 0; pointer-events: none; } /* 隐藏中间波纹，因为被图标挡住了 */
+.wave-bar { width: 4px; background: #ff6b35; border-radius: 2px; }
 
-.chat-panel-swiper {
-  height: 120px;
+.voice-status-overlay {
+  position: fixed; bottom: 400rpx; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; pointer-events: none; z-index: 999;
 }
+.voice-status-text {
+  background: rgba(0,0,0,0.7); color: #fff; font-size: 28rpx; padding: 12rpx 24rpx; border-radius: 12rpx;
+  transition: all 0.2s;
+}
+.voice-status-text.warning { background: #fa5151; }
 
-.chat-panel-page {
-  height: 100%;
-}
+/* 表情面板 */
+.emoji-panel { height: 100%; }
+.emoji-grid { display: flex; flex-wrap: wrap; padding: 16px; }
+.emoji-item { width: 12.5%; height: 40px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
 
-.chat-panel-grid {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  height: 100%;
-  padding: 0 var(--sp-md, 16px);
-}
-
-.chat-panel-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--sp-xs, 4px);
-  flex: 0 0 25%;
-  max-width: 25%;
-  cursor: pointer;
-  transition: transform 0.2s;
-  
-  &:active {
-    transform: scale(0.95);
-  }
-}
-
-.chat-panel-icon {
-  width: 48px;
-  height: 48px;
-  background-color: var(--c-bg-secondary, #f7f8fa);
-  border-radius: var(--radius-md, 8px);
-  padding: var(--sp-xs, 4px);
-  box-sizing: border-box;
-}
-
-.chat-panel-text {
-  font-size: var(--fs-xs, 12px);
-  color: var(--c-text-secondary, #969799);
-  text-align: center;
-}
 </style>

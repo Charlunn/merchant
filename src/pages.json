@@ -234,6 +234,19 @@
       "style": {
         "navigationBarTitleText": ""
       }
+    },
+    {
+      "path": "pages-sub/notification/index",
+      "style": {
+        "navigationBarTitleText": "通知详情",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages-sub/logistics/index",
+      "style": {
+        "navigationBarTitleText": "物流消息"
+      }
     }
   ],
   "tabBar": {
