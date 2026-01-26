@@ -47,11 +47,14 @@
       </view>
       <view class="form-row form-row-switch">
         <view class="form-label">设置为默认地址</view>
-        <switch
-          :checked="formData.isDefault"
-          @change="handleSwitchChange"
-          color="#ff6b35"
-        />
+        <view class="switch-long-wrapper">
+          <switch
+            class="switch-long"
+            :checked="formData.isDefault"
+            @change="handleSwitchChange"
+            color="#ff6b35"
+          />
+        </view>
       </view>
       <view class="address-submit-btn" @click="handleSubmit">
         <text class="address-submit-text">确定</text>
@@ -266,6 +269,28 @@ const handleSubmit = async () => {
 .form-row-switch {
   padding-top: var(--sp-md, 16px);
   padding-bottom: var(--sp-md, 16px);
+}
+
+/* 明确基础尺寸：用于计算与一致性（只影响这页这一处） */
+.form-row-switch switch {
+  width: 52px;
+  height: 32px;
+}
+
+/* 预留宽度：避免 transform 后挤压布局 */
+.switch-long-wrapper {
+  width: 65px; /* 52 * 1.25 = 65 */
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-shrink: 0;
+}
+
+/* 只横向拉长：轨道 + ON 覆盖一起变长 */
+.switch-long {
+  transform: scale(1.25,1.15);
+  transform-origin: right center; /* 右对齐不跑偏 */
 }
 
 .form-label {

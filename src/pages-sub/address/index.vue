@@ -43,8 +43,10 @@
         </view>
       </view>
     </view>
-    <view class="address-add-btn" @click="handleAdd">
-      <text class="address-add-text">添加新地址</text>
+    <view class="address-add-btn-wrapper">
+      <view class="address-add-btn" @click="handleAdd">
+        <text class="address-add-text">添加新地址</text>
+      </view>
     </view>
   </view>
 </template>
@@ -103,6 +105,8 @@ function extractRegionInfo(item) {
 onLoad((options) => {
   if (options.from === "product-detail") {
     fromPage.value = "product-detail";
+  } else if (options.from === "order-pending-pay") {
+    fromPage.value = "order-pending-pay";
   }
 });
 
@@ -128,8 +132,8 @@ const handleSetDefault = async (id) => {
 };
 
 const handleSelectAddress = (item) => {
-  // 如果是从商品详情页跳转来的，选择地址后返回并传递地址信息
-  if (fromPage.value === "product-detail") {
+  // 如果是从商品详情页或待付款页跳转来的，选择地址后返回并传递地址信息
+  if (fromPage.value === "product-detail" || fromPage.value === "order-pending-pay") {
     const regionInfo = extractRegionInfo(item);
     const addressText = getAddressText(item);
     
@@ -151,7 +155,13 @@ const handleSelectAddress = (item) => {
       addressPayload.fullRegion = regionInfo.fullRegion;
     }
     
-    // 使用 uni.$emit 发送事件给商品详情页
+    // 如果有新格式的地址字段，也添加进去
+    if (item.province) addressPayload.province = item.province;
+    if (item.city) addressPayload.city = item.city;
+    if (item.district) addressPayload.district = item.district;
+    if (item.detail) addressPayload.detail = item.detail;
+    
+    // 使用 uni.$emit 发送事件给来源页面
     uni.$emit("addressSelected", addressPayload);
     navigateBack();
   }
@@ -200,7 +210,7 @@ onMounted(() => {
 .address-page {
   min-height: 100vh;
   background-color: #f5f5f5;
-  padding-bottom: 100px;
+  padding-bottom: 20px;
 }
 
 .address-list {
@@ -329,19 +339,19 @@ onMounted(() => {
   color: #969799;
 }
 
+.address-add-btn-wrapper {
+  padding: 0 16px;
+  margin-top: 16px;
+}
+
 .address-add-btn {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
   background-color: #ff6b35;
   color: #ffffff;
-  padding: 16px;
-  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+  padding: 14px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
 }
 
 .address-add-text {
