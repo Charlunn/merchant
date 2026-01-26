@@ -110,6 +110,13 @@
       }
     },
     {
+      "path": "pages-sub/notification/index",
+      "style": {
+        "navigationBarTitleText": "通知详情",
+        "navigationStyle": "custom"
+      }
+    },
+    {
       "path": "pages-sub/mine/listings",
       "style": {
         "navigationBarTitleText": "我的发布"
