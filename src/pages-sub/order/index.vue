@@ -32,7 +32,7 @@
       <scroll-view class="order-status-scroll" scroll-x :show-scrollbar="false">
         <view class="order-status-list">
           <view
-            v-for="(status, index) in statusList"
+            v-for="(status, index) in dynamicStatusList"
             :key="status.key"
             class="order-status-item"
             :class="{ 'order-status-item-active': activeStatus === index }"
@@ -135,7 +135,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { navigateBack } from '@/utils/router'
 import { onLoad } from '@dcloudio/uni-app'
 
@@ -150,6 +150,7 @@ const mainTabs = [
   { key: 'non-lease', label: '非租赁订单' }
 ]
 
+// 基础状态列表
 const statusList = [
   { key: 'all', label: '全部' },
   { key: 'pending_pay', label: '待付款' },
@@ -161,6 +162,19 @@ const statusList = [
   { key: 'canceled', label: '已取消' },
   { key: 'after_sale', label: '售后/退款' }
 ]
+
+// 动态状态列表计算属性，根据订单类型过滤状态
+const dynamicStatusList = computed(() => {
+  const currentType = mainTabs[activeMainTab.value].key
+  if (currentType === 'non-lease') {
+    // 非租赁订单：过滤掉待归还和归还中状态
+    return statusList.filter(item => 
+      item.key !== 'pending_return' && item.key !== 'returning'
+    )
+  }
+  // 租赁订单：显示所有状态
+  return statusList
+})
 
 // 2. MOCK 数据：这里模拟数据库里所有的订单
 // 真实开发中，这些数据不存在前端，而是通过接口获取
@@ -376,19 +390,19 @@ const MOCK_DB = [
 
 // 接收页面参数
 onLoad((options) => {
-  // 处理状态参数
-  if (options.status) {
-    const statusIndex = statusList.findIndex(s => s.key === options.status)
-    if (statusIndex !== -1) {
-      activeStatus.value = statusIndex
-    }
-  }
-  
   // 处理订单类型参数（lease 或 non-lease）
   if (options.type) {
     const typeIndex = mainTabs.findIndex(t => t.key === options.type)
     if (typeIndex !== -1) {
       activeMainTab.value = typeIndex
+    }
+  }
+  
+  // 处理状态参数
+  if (options.status) {
+    const statusIndex = dynamicStatusList.value.findIndex(s => s.key === options.status)
+    if (statusIndex !== -1) {
+      activeStatus.value = statusIndex
     }
   }
   
@@ -513,7 +527,7 @@ const fetchOrderList = () => {
   // 模拟网络延迟
   setTimeout(() => {
     const currentType = mainTabs[activeMainTab.value].key
-    const currentStatus = statusList[activeStatus.value].key
+    const currentStatus = dynamicStatusList[activeStatus.value].key
 
     // 筛选逻辑
     const result = MOCK_DB.filter(item => {
@@ -545,7 +559,7 @@ const fetchOrderList = () => {
 .order-navbar {
   width: 100%;
   background-color: var(--c-bg-primary, #ffffff);
-  border-bottom: 1px solid var(--c-border-light, #f2f3f5);
+  // border-bottom: 1px solid var(--c-border-light, #f2f3f5);
 }
 
 .order-navbar-inner {

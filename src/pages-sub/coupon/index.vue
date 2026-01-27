@@ -234,7 +234,7 @@ const getTagClass = (category) => {
 }
 
 .coupon-navbar {
-  background-color: #ffffff;
+  background-color: var(--c-bg-primary, #ffffff);
   width: 100%;
   position: fixed;
   top: 0;
@@ -246,9 +246,10 @@ const getTagClass = (category) => {
 .coupon-navbar-inner {
   display: flex;
   align-items: center;
-  height: 44px; /* 标准导航栏高度 */
+  height: 56px; /* 标准导航栏高度 */
   padding: 0 32rpx;
   position: relative;
+  justify-content: space-between;
 }
 
 .coupon-navbar-back {
@@ -270,11 +271,13 @@ const getTagClass = (category) => {
 }
 
 .coupon-navbar-title {
-  flex: 1;
-  text-align: center;
-  font-size: 18px;
-  font-weight: 500;
-  color: #333333;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--fs-lg, 18px);
+  font-weight: var(--fw-bold, 700);
+  color: var(--c-text-primary, #323233);
+  white-space: nowrap;
 }
 
 .coupon-navbar-placeholder {

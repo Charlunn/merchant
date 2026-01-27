@@ -411,25 +411,31 @@ onMounted(() => {
   initSystemInfo()
   initRecorder()
   
-  // 监听键盘高度
-  uni.onKeyboardHeightChange((res) => {
-    if (res.height > 0) {
-      keyboardHeight.value = res.height
-      uni.setStorage({ key: 'chat_keyboard_height', data: res.height })
-      
-      // 键盘弹起，自动关闭面板，切回文本模式
-      panelOpen.value = false
-      if (inputMode.value === 'voice') {
-        inputMode.value = 'text'
+  // 监听键盘高度（仅在非 H5 环境下）
+  const systemInfo = uni.getSystemInfoSync()
+  if (systemInfo.platform !== 'h5' && uni.onKeyboardHeightChange) {
+    uni.onKeyboardHeightChange((res) => {
+      if (res.height > 0) {
+        keyboardHeight.value = res.height
+        uni.setStorage({ key: 'chat_keyboard_height', data: res.height })
+        
+        // 键盘弹起，自动关闭面板，切回文本模式
+        panelOpen.value = false
+        if (inputMode.value === 'voice') {
+          inputMode.value = 'text'
+        }
+      } else {
+        // 键盘收起
+        if (!panelOpen.value && inputMode.value === 'text') {
+          inputFocus.value = false
+        }
       }
-    } else {
-      // 键盘收起
-      if (!panelOpen.value && inputMode.value === 'text') {
-        inputFocus.value = false
-      }
-    }
-    scrollToBottom()
-  })
+      scrollToBottom()
+    })
+  } else {
+    // H5 环境下的处理逻辑
+    // 可以根据需要添加 H5 端的键盘处理逻辑
+  }
 
   // 读取缓存键盘高度
   try {
