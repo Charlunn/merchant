@@ -74,7 +74,7 @@ const handleCancelDelete = () => {
 
 const handleConfirmDelete = () => {
   // TODO: 调用注销账号API
-  console.log('确认注销账号')
+  // console.log('确认注销账号')
   showDeleteModal.value = false
   
   uni.showToast({

@@ -16,9 +16,9 @@ export function getDataMode() {
     console.warn('当前为生产环境，但 VITE_DATA_MODE=mock，存在风险！')
   }
   
-  if (import.meta.env.DEV) {
-    console.log(`[dataMode] 最终模式: ${mode} (环境: DEV, 显式配置: ${explicitMode || '无'})`)
-  }
+  // if (import.meta.env.DEV) {
+  //   console.log(`[dataMode] 最终模式: ${mode} (环境: DEV, 显式配置: ${explicitMode || '无'})`)
+  // }
   
   return mode
 }
