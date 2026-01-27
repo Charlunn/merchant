@@ -345,17 +345,17 @@ const handleBack = () => {
   navigateBack();
 };
 
-const handleImageError = (e) => {
-  console.error("图片加载失败:", e);
-};
+// const handleImageError = (e) => {
+//   console.error("图片加载失败:", e);
+// };
 
-const handleSwiperImageError = (e) => {
-  console.error("轮播图加载失败:", e);
-};
+// const handleSwiperImageError = (e) => {
+//   console.error("轮播图加载失败:", e);
+// };
 
-const handleSwiperImageLoad = (e) => {
-  console.log("轮播图加载成功");
-};
+// const handleSwiperImageLoad = (e) => {
+//   console.log("轮播图加载成功");
+// };
 
 const handleSelectClick = () => {
   showSelector.value = true;
@@ -363,7 +363,7 @@ const handleSelectClick = () => {
 
 const handleSelectorConfirm = (result) => {
   selectedOptions.value = result;
-  console.log("选择结果:", result);
+  // console.log("选择结果:", result);
   
   // 持久化保存选择结果（按 productId）
   if (productId.value) {
@@ -394,7 +394,7 @@ const handleFollowClick = async () => {
 
 // 底部导航栏点击事件
 const handleNavHomeClick = () => {
-  console.log('点击首页')
+  // console.log('点击首页')
   // 首页是 tabBar 页面，需要使用 switchTab
   uni.switchTab({
     url: '/pages/home/index'
@@ -402,7 +402,7 @@ const handleNavHomeClick = () => {
 }
 
 const handleNavServiceClick = () => {
-  console.log('点击客服')
+  // console.log('点击客服')
   // 跳转到消息页的客服聊天页
   navigateTo('/pages-sub/chat/index', {
     shopName: '客服',
@@ -411,7 +411,7 @@ const handleNavServiceClick = () => {
 }
 
 const handleNavFavoriteClick = () => {
-  console.log('点击收藏，当前状态:', isProductFavorited.value)
+  // console.log('点击收藏，当前状态:', isProductFavorited.value)
   // 切换商品收藏状态
   isProductFavorited.value = !isProductFavorited.value
   uni.showToast({

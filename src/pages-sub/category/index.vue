@@ -822,7 +822,7 @@ const handleBrandClick = (brand) => {
 
 // 处理搜索
 const handleSearch = () => {
-  console.log("搜索关键词", searchKeyword.value);
+  // console.log("搜索关键词", searchKeyword.value);
   // TODO: 根据关键词搜索商品
 };
 

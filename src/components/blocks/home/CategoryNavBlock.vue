@@ -297,7 +297,7 @@ const handleCategoryClick = (category) => {
     navigateTo(category.path);
   } else {
     // TODO: 根据分类ID跳转到对应分类页面
-    console.log("点击分类", category);
+    // console.log("点击分类", category);
   }
 };
 

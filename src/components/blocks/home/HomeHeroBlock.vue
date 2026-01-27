@@ -418,9 +418,9 @@ const handleScan = async () => {
   try {
     const result = await scanCodeSafe();
     // TODO: 根据扫码结果处理（跳转商品详情、打开链接等）
-    console.log("扫码结果", result);
+    // console.log("扫码结果", result);
   } catch (error) {
-    console.error("扫码失败", error);
+    // console.error("扫码失败", error);
   }
 };
 

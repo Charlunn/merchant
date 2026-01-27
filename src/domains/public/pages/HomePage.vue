@@ -23,10 +23,10 @@ const blocks = ref([]);
 const loadBlocks = async () => {
   if (DATA_MODE === "mock") {
     blocks.value = await getHomeBlocks();
-    console.log(
-      "[HomePage] MOCK 模式，blocks类型:",
-      blocks.value.map((b) => b.type)
-    );
+    // console.log(
+    //   "[HomePage] MOCK 模式，blocks类型:",
+    //   blocks.value.map((b) => b.type)
+    // );
     return;
   }
 
@@ -64,10 +64,10 @@ const loadBlocks = async () => {
           const orderB = orderMap[b.type] || 999;
           return orderA - orderB;
         });
-      console.log(
-        "[HomePage] API 模式，blocks类型:",
-        blocks.value.map((b) => b.type)
-      );
+      // console.log(
+      //   "[HomePage] API 模式，blocks类型:",
+      //   blocks.value.map((b) => b.type)
+      // );
       const hasCategoryNav = blocks.value.some(
         (b) => b.type === "category-nav"
       );

@@ -185,7 +185,7 @@ const handleLoadMore = () => {
 };
 
 const handleCarouselClick = (poster) => {
-  console.log("点击轮播图", poster);
+  // console.log("点击轮播图", poster);
   // TODO: 处理轮播图点击事件
   if (poster.link) {
     // navigateTo(poster.link)

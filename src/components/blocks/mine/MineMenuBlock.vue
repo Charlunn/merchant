@@ -37,7 +37,7 @@ const handleMenuClick = (item) => {
     navigateTo(item.path)
     // 轻量级验证：记录设置页跳转
     if (item.key === 'settings') {
-      console.log('[MineMenuBlock] 跳转到设置页:', item.path)
+      // console.log('[MineMenuBlock] 跳转到设置页:', item.path)
     }
   } catch (error) {
     console.error('[MineMenuBlock] 跳转失败:', item.path, error)

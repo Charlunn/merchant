@@ -33,7 +33,7 @@ const handleClick = () => {
       image: props.product.image || "",
     });
   } else {
-    console.log("点击商品", props.product);
+    // console.log("点击商品", props.product);
   }
 };
 </script>

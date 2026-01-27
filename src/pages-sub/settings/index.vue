@@ -80,25 +80,25 @@ const handleAccountSecurity = () => {
   navigateTo('/pages-sub/settings/account-security')
 }
 
-const handlePrivacyPolicy = () => {
-  // TODO: 跳转到隐私协议页面
-  console.log('跳转到隐私协议')
-}
+// const handlePrivacyPolicy = () => {
+//   // TODO: 跳转到隐私协议页面
+//   console.log('跳转到隐私协议')
+// }
 
-const handleUserAgreement = () => {
-  // TODO: 跳转到用户协议页面
-  console.log('跳转到用户协议')
-}
+// const handleUserAgreement = () => {
+//   // TODO: 跳转到用户协议页面
+//   console.log('跳转到用户协议')
+// }
 
-const handleRentalAgreement = () => {
-  // TODO: 跳转到租用服务协议页面
-  console.log('跳转到租用服务协议')
-}
+// const handleRentalAgreement = () => {
+//   // TODO: 跳转到租用服务协议页面
+//   console.log('跳转到租用服务协议')
+// }
 
-const handleAbout = () => {
-  // TODO: 跳转到关于租赁页面
-  console.log('跳转到关于租赁')
-}
+// const handleAbout = () => {
+//   // TODO: 跳转到关于租赁页面
+//   console.log('跳转到关于租赁')
+// }
 
 const handleLogout = async () => {
   try {

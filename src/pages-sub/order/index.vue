@@ -494,7 +494,7 @@ const handleAction = (btn, item) => {
     })
   } else {
     // 处理其他按钮点击，例如去支付、查看物流等
-    console.log('点击了按钮:', btn.text, '订单ID:', item.id)
+    // console.log('点击了按钮:', btn.text, '订单ID:', item.id)
   }
 }
 
@@ -536,7 +536,7 @@ const fetchOrderList = () => {
     orderList.value = result
     isLoading.value = false
     
-    console.log(`查询条件: 类型=${currentType}, 状态=${currentStatus}, 结果数量=${result.length}`)
+    // console.log(`查询条件: 类型=${currentType}, 状态=${currentStatus}, 结果数量=${result.length}`)
   }, 300)
 }
 </script>
