@@ -52,7 +52,10 @@
         <view v-for="item in orderList" :key="item.id" class="order-card">
           <!-- 1. 店铺头部 -->
           <view class="card-header">
-            <text class="shop-name">{{ item.shopName }} ></text>
+            <view class="shop-name-wrapper" @click="handleShopClick(item)">
+              <text class="shop-name">{{ item.shopName }}</text>
+              <text class="shop-arrow">›</text>
+            </view>
           </view>
           
           <!-- 2. 商品信息 -->
@@ -136,7 +139,7 @@
 
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { navigateBack } from '@/utils/router'
+import { navigateBack, navigateTo } from '@/utils/router'
 import { onLoad } from '@dcloudio/uni-app'
 
 const statusBarHeight = ref(0)
@@ -499,14 +502,35 @@ const handleAction = (btn, item) => {
         }
       }
     })
+  } else if (btn.text === '去支付') {
+    // 跳转到待付款详情页
+    navigateTo(`/pages-sub/order/pending-pay?orderId=${item.id}`)
+  } else if (btn.text === '查看物流' && item.status === 'pending_receive') {
+    // 待收货状态下的查看物流
+    navigateTo(`/pages-sub/order/pending-receive?orderId=${item.id}`)
+  } else if (btn.text === '查看物流' && item.status === 'returning') {
+    // 归还中状态下的查看物流
+    navigateTo(`/pages-sub/order/returning?orderId=${item.id}`)
+  } else if (btn.text === '去归还') {
+    // 跳转到待归还详情页
+    navigateTo(`/pages-sub/order/pending-return?orderId=${item.id}`)
+  } else if (btn.text === '查看进度') {
+    // 跳转到售后详情页
+    navigateTo(`/pages-sub/order/after-sale?orderId=${item.id}`)
   } else {
-    // 处理其他按钮点击，例如去支付、查看物流等
+    // 处理其他按钮点击
     console.log('点击了按钮:', btn.text, '订单ID:', item.id)
   }
 }
 
 const handleBack = () => {
   navigateBack()
+}
+
+// 点击店铺
+const handleShopClick = (item) => {
+  const shopId = item.shopId || '1' // TODO: 从订单数据中获取真实的 shopId
+  navigateTo(`/pages-sub/shop/index?id=${shopId}`)
 }
 
 const handleMainTabChange = (index) => {
@@ -720,11 +744,24 @@ const fetchOrderList = () => {
   margin-bottom: 12px;
 }
 
+.shop-name-wrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-xs, 4px);
+  cursor: pointer;
+}
+
 .shop-name {
   font-size: 14px;
   font-weight: 500;
   color: #333;
-  font-weight: bold;  
+  font-weight: bold;
+}
+
+.shop-arrow {
+  font-size: 18px;
+  color: var(--c-text-tertiary, #c8c9cc);
+  flex-shrink: 0;
 }
 
 .order-status-text-right {

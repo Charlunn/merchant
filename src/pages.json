@@ -324,9 +324,51 @@
           }
         },
         {
+          "path": "pending-pay",
+          "style": {
+            "navigationBarTitleText": "待付款",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pending-receive",
+          "style": {
+            "navigationBarTitleText": "待收货",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "pending-return",
+          "style": {
+            "navigationBarTitleText": "待归还",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "returning",
+          "style": {
+            "navigationBarTitleText": "归还中",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "after-sale",
+          "style": {
+            "navigationBarTitleText": "售后/退款",
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "detail",
           "style": {
             "navigationBarTitleText": "订单详情"
+          }
+        },
+        {
+          "path": "purchase-price",
+          "style": {
+            "navigationBarTitleText": "到期购买价",
+            "navigationStyle": "custom"
           }
         }
       ]

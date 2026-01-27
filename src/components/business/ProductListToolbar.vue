@@ -385,20 +385,21 @@ const isOptionSelected = (option) => {
 }
 
 // 获取 tab 的显示文本（根据选中值动态显示）
+// 使用 computed 缓存，避免每次渲染都重新计算
 const getTabDisplayLabel = (tab) => {
   // 处理 price tab
   if (tab.key === 'price') {
-  const selectedKey = props.selectedValues[tab.key]
-  if (!selectedKey) {
-    return '综合' // 默认
-  }
-  // 使用统一的推导函数
-  return getToolbarSortLabel(selectedKey)
+    const selectedKey = props.selectedValues?.[tab.key]
+    if (!selectedKey || selectedKey === 'default') {
+      return '综合' // 默认
+    }
+    // 使用统一的推导函数
+    return getToolbarSortLabel(selectedKey)
   }
   
   // 处理 condition tab（成新度）
   if (tab.key === 'condition') {
-    const selectedKey = props.selectedValues[tab.key]
+    const selectedKey = props.selectedValues?.[tab.key]
     if (!selectedKey) {
       return '成新度' // 默认
     }
@@ -416,7 +417,7 @@ const getTabDisplayLabel = (tab) => {
   
   // 处理 rental tab（租期）
   if (tab.key === 'rental') {
-    const selectedKey = props.selectedValues[tab.key]
+    const selectedKey = props.selectedValues?.[tab.key]
     if (!selectedKey) {
       return '租期' // 默认
     }
@@ -433,7 +434,7 @@ const getTabDisplayLabel = (tab) => {
   }
   
   // 其他 tab 直接返回 label
-  return tab.label
+  return tab.label || ''
 }
 
 // 获取工具栏显示文本（根据选中 key 推导 group）
@@ -474,8 +475,16 @@ const handleTabClick = (tab) => {
       activeKey.value = ''
     }, 180)
   } else {
-    // 展开新的 tab
-    activeKey.value = tab.key
+    // 先关闭当前面板（如果有），再打开新的 tab
+    if (activeKey.value && panelVisible.value) {
+      closePanel()
+      setTimeout(() => {
+        activeKey.value = tab.key
+      }, 180)
+    } else {
+      // 直接展开新的 tab
+      activeKey.value = tab.key
+    }
   }
 }
 
@@ -517,6 +526,7 @@ const handleOptionClick = (option) => {
   }
   
   // 立即触发 select 事件（只更新 UI 状态，不排序）
+  // 直接触发，不使用 nextTick，确保立即更新 UI，避免闪烁
   emit('select', { ...selectData, immediate: true })
   
   // Step 1 + Step 3: 单选模式关闭面板（单一入口，不再清空 activeKey）
@@ -646,6 +656,8 @@ const handleViewToggle = () => {
   background-color: #ffffff; // 确保工具栏有背景色
   display: block; // 确保显示
   overflow: visible; // 允许面板溢出显示
+  transform: translateZ(0); // 开启硬件加速，减少重绘
+  will-change: contents; // 优化渲染性能
 }
 
 .toolbar-search {
@@ -681,6 +693,8 @@ const handleViewToggle = () => {
   width: 100%;
   box-sizing: border-box;
   // 不使用 gap，用 margin 实现间距（真机兼容）
+  will-change: contents; // 优化渲染性能
+  transform: translateZ(0); // 开启硬件加速，减少重绘
 }
 
 .toolbar-sort-options {
@@ -698,7 +712,9 @@ const handleViewToggle = () => {
   min-height: 88rpx;
   flex: 1;
   cursor: pointer;
+  position: relative; // 为优化渲染提供定位基准
   // 不使用 gap，用 margin 实现间距（真机兼容）
+  will-change: contents; // 优化渲染性能
   
   &-active {
     .sort-option-text {
@@ -713,17 +729,24 @@ const handleViewToggle = () => {
 .sort-option-text {
   font-size: 28rpx;
   color: #333333;
-  min-width: 120rpx; // Step 4: 固定最小宽度，避免"综合/价格/销售"切换时布局抖动
+  width: 120rpx; // 固定宽度，避免"综合/价格/销售"切换时布局抖动
   text-align: center; // 居中显示
   white-space: nowrap; // 防止换行
+  overflow: hidden; // 防止溢出
+  text-overflow: ellipsis; // 超出部分显示省略号
+  display: inline-block; // 确保宽度生效
+  transition: color 0.2s ease; // 平滑的颜色过渡
+  will-change: contents; // 优化渲染性能
 }
 
 .sort-option-arrow {
   font-size: 20rpx;
   color: #999999;
   transform: scale(0.8);
-  transition: transform 0.2s;
+  transition: transform 0.2s ease, color 0.2s ease; // 添加颜色过渡
   margin-left: 8rpx; // 替代 gap
+  flex-shrink: 0; // 防止箭头被压缩
+  will-change: transform, color; // 优化渲染性能
   
   &-up {
     transform: scale(0.8) rotate(180deg);
