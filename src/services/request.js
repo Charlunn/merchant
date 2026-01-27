@@ -32,7 +32,7 @@ export function request(options) {
         try {
           // 模拟网络延迟
           await mockDelay(300)
-          console.log(`[mock] 命中: ${options.url}`, mockData)
+          // console.log(`[mock] 命中: ${options.url}`, mockData)
           resolve(mockData)
           return
         } catch (error) {
