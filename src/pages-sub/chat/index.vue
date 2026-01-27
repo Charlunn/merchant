@@ -1,15 +1,12 @@
 <template>
   <view class="page-container">
     <!-- 自定义导航栏 -->
-    <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="nav-bar-inner">
-        <view class="nav-bar-back" @click="handleBack">
-          <text class="nav-bar-back-icon">‹</text>
-        </view>
-        <text class="nav-bar-title">{{ shopName }}</text>
-        <view class="nav-bar-placeholder"></view>
-      </view>
-    </view>
+    <CustomNavBar 
+      :title="shopName"
+      backgroundColor="transparent"
+      titleColor="#333333"
+      backIconColor="#333333"
+    />
     
     <!-- 消息列表区域 (Flex: 1) -->
     <scroll-view
@@ -299,6 +296,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick, getCurrentInstance } f
 import { navigateBack } from '@/utils/router'
 import { useAuthStore } from '@/store/auth'
 import { onHide } from '@dcloudio/uni-app'
+import CustomNavBar from '@/components/common/CustomNavBar.vue'
 
 const authStore = useAuthStore()
 const instance = getCurrentInstance()
@@ -307,7 +305,6 @@ let destroyed = false
 const isReady = ref(false)
 
 // 系统信息
-const statusBarHeight = ref(0)
 const safeAreaBottom = ref(0)
 const keyboardHeight = ref(0)
 const panelHeightPx = uni.upx2px(450) // 固定的面板高度 450rpx，刚好放下两排功能图标
@@ -465,10 +462,8 @@ onHide(() => {
 const initSystemInfo = () => {
   try {
     const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
     safeAreaBottom.value = systemInfo.safeAreaInsets?.bottom || 0
   } catch (e) {
-    statusBarHeight.value = 0
     safeAreaBottom.value = 0
   }
   
@@ -540,7 +535,6 @@ const initRecorder = () => {
   // #endif
 }
 
-const handleBack = () => navigateBack()
 
 const scrollToBottom = () => {
   if (destroyed) return
@@ -967,24 +961,6 @@ const handleMessageAreaClick = () => {
   overflow: hidden;
 }
 
-/* 导航栏 */
-.nav-bar {
-  background-color: #fff;
-  border-bottom: 1px solid #f2f3f5;
-  flex-shrink: 0;
-}
-.nav-bar-inner {
-  height: 44px; /* 标准导航栏高度 */
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  position: relative;
-}
-.nav-bar-back { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-bar-back-icon { font-size: 32px; font-weight: 300; line-height: 1; }
-.nav-bar-title { font-size: 17px; font-weight: 700; }
-.nav-bar-placeholder { width: 44px; }
 
 /* 消息列表：Flex 1，占据剩余空间 */
 .chat-list {

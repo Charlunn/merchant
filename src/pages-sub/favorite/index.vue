@@ -1,5 +1,8 @@
 <template>
   <view class="favorite-page">
+    <!-- 自定义导航栏 -->
+    <CustomNavBar title="收藏夹" backgroundColor="#ffffff" />
+    
     <!-- 筛选条 -->
     <view class="filter-bar">
       <view
@@ -85,6 +88,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import CustomNavBar from '@/components/common/CustomNavBar.vue'
 import SwipeCell from '@/components/common/SwipeCell.vue'
 
 // 筛选
@@ -222,16 +226,20 @@ const handleGoShop = (item) => {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 24rpx 0;
+  padding: 32rpx 0;
   background-color: #ffffff;
-  border-bottom: 1rpx solid #f0f0f0;
+  border-bottom: none;
 }
 
 .filter-tab {
-  padding: 8rpx 24rpx;
-  font-size: 28rpx;
-  color: #999999;
-  transition: color 0.2s;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 30rpx;
+  color: #666666;
+  transition: color 0.3s;
   position: relative;
   
   &.filter-tab-active {
@@ -241,7 +249,7 @@ const handleGoShop = (item) => {
     &::after {
       content: '';
       position: absolute;
-      bottom: -24rpx;
+      bottom: 0;
       left: 50%;
       transform: translateX(-50%);
       width: 60rpx;

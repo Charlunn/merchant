@@ -10,14 +10,16 @@
         <view class="withdraw-destination" @click="handleSelectBank">
           <text class="destination-label">提现至</text>
           <view class="destination-right">
-            <view class="destination-info">
-              <image 
-                class="bank-icon" 
-                :src="selectedBank.iconSrc" 
-                mode="aspectFit"
-              />
-              <text class="bank-name">{{ selectedBank.bankName }}({{ selectedBank.last4 }})</text>
-            </view>
+          <view class="destination-info">
+            <image 
+              class="bank-icon" 
+              :src="selectedMethod.type === 'wechat' ? '/static/wallet/wechat.png' : (selectedMethod.iconSrc || selectedBank.iconSrc)" 
+              mode="aspectFit"
+            />
+            <text class="bank-name">
+              {{ selectedMethod.type === 'wechat' ? '微信余额' : (selectedMethod.bankName || selectedBank.bankName) + '(' + (selectedMethod.last4 || selectedBank.last4) + ')' }}
+            </text>
+          </view>
             <text class="destination-arrow">›</text>
           </view>
         </view>
@@ -49,6 +51,59 @@
     
     <!-- 立即提现按钮 -->
     <button class="withdraw-submit-btn" @click="handleWithdraw">立即提现</button>
+    
+    <!-- 选择提现方式弹窗 -->
+    <view v-if="showWithdrawMethodModal" class="modal-overlay" @click="closeWithdrawMethodModal">
+      <view class="modal-content" @click.stop>
+        <view class="modal-title">
+          <text>请选择提现方式</text>
+        </view>
+        <view class="method-list">
+          <!-- 银行卡列表 -->
+          <view
+            v-for="bank in banks"
+            :key="bank.id"
+            class="method-item"
+            :class="{ 'method-item-selected': selectedMethod.type === 'bank' && selectedMethod.id === bank.id }"
+            @click="selectMethod({ type: 'bank', ...bank })"
+          >
+            <image class="method-icon" :src="bank.iconSrc" mode="aspectFit" />
+            <text class="method-name">{{ bank.bankName }}({{ bank.last4 }})</text>
+            <image
+              v-if="selectedMethod.type === 'bank' && selectedMethod.id === bank.id"
+              class="method-check"
+              src="/static/icons/check.png"
+              mode="aspectFit"
+            />
+          </view>
+          
+          <!-- 微信余额 -->
+          <view
+            class="method-item"
+            :class="{ 'method-item-selected': selectedMethod.type === 'wechat' }"
+            @click="selectMethod({ type: 'wechat', name: '微信余额', iconSrc: '/static/wallet/wechat.png' })"
+          >
+            <image class="method-icon" src="/static/wallet/wechat.png" mode="aspectFit" />
+            <text class="method-name">微信余额</text>
+            <image
+              v-if="selectedMethod.type === 'wechat'"
+              class="method-check"
+              src="/static/icons/check.png"
+              mode="aspectFit"
+            />
+          </view>
+          
+          <!-- 添加银行卡 -->
+          <view class="method-item method-item-add" @click="handleAddBank">
+            <view class="method-icon method-icon-bank-card">
+              <text class="bank-card-icon-text">卡</text>
+            </view>
+            <text class="method-name">添加银行卡提现</text>
+            <text class="method-arrow">›</text>
+          </view>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -68,6 +123,18 @@ const withdrawAmount = ref('852.00')
 
 // 当前选中的银行（默认中国银行）
 const selectedBank = ref(banks.find(bank => bank.id === 'boc') || banks[0])
+
+// 提现方式弹窗
+const showWithdrawMethodModal = ref(false)
+
+// 选中的提现方式
+const selectedMethod = ref({
+  type: 'bank', // 'bank' 或 'wechat'
+  id: 'boc',
+  bankName: '中国银行',
+  last4: '8888',
+  iconSrc: '/static/wallet/bank-china.png'
+})
 
 // 选择银行
 const handleSelectBank = () => {
@@ -120,6 +187,60 @@ const handleWithdrawAll = () => {
   withdrawAmount.value = availableAmount.value.toFixed(2)
 }
 
+// 选择提现方式
+const selectMethod = (method) => {
+  selectedMethod.value = method
+  if (method.type === 'bank') {
+    selectedBank.value = banks.find(bank => bank.id === method.id) || banks[0]
+  }
+  closeWithdrawMethodModal()
+  // 更新提现至显示
+  updateWithdrawDestination()
+  // 执行提现操作
+  executeWithdraw()
+}
+
+// 更新提现至显示
+const updateWithdrawDestination = () => {
+  if (selectedMethod.value.type === 'bank') {
+    selectedBank.value = banks.find(bank => bank.id === selectedMethod.value.id) || banks[0]
+  }
+}
+
+// 添加银行卡
+const handleAddBank = () => {
+  closeWithdrawMethodModal()
+  uni.navigateTo({
+    url: '/pages-sub/bank/index?from=withdraw'
+  })
+}
+
+// 关闭提现方式弹窗
+const closeWithdrawMethodModal = () => {
+  showWithdrawMethodModal.value = false
+}
+
+// 执行提现操作
+const executeWithdraw = () => {
+  const amount = parseFloat(withdrawAmount.value)
+  
+  // 更新余额（减少提现金额）
+  authStore.updateBalance(-amount)
+  
+  // 显示成功提示
+  const methodName = selectedMethod.value.type === 'wechat' ? '微信余额' : (selectedMethod.value.bankName || selectedBank.value.bankName)
+  uni.showToast({
+    title: `提现申请已提交至${methodName}`,
+    icon: 'none',
+    duration: 2000
+  })
+  
+  // 延迟返回
+  setTimeout(() => {
+    uni.navigateBack()
+  }, 2000)
+}
+
 // 提现提交
 const handleWithdraw = () => {
   const amount = parseFloat(withdrawAmount.value)
@@ -150,33 +271,25 @@ const handleWithdraw = () => {
     return
   }
   
-  if (!selectedBank.value) {
-    uni.showToast({
-      title: '请选择银行卡',
-      icon: 'none'
-    })
-    return
-  }
-  
-  // 更新余额（减少提现金额）
-  authStore.updateBalance(-amount)
-  
-  // 显示成功提示
-  uni.showToast({
-    title: '提现申请已提交',
-    icon: 'none'
-  })
-  
-  // 延迟返回
-  setTimeout(() => {
-    uni.navigateBack()
-  }, 2000)
+  // 先显示选择提现方式弹窗
+  showWithdrawMethodModal.value = true
 }
 
 onMounted(() => {
   // 确保用户信息存在
   if (!authStore.userInfo) {
     authStore.setUserInfo({ balance: 0 })
+  }
+  
+  // 初始化选中的提现方式
+  if (selectedBank.value) {
+    selectedMethod.value = {
+      type: 'bank',
+      id: selectedBank.value.id,
+      bankName: selectedBank.value.bankName,
+      last4: selectedBank.value.last4,
+      iconSrc: selectedBank.value.iconSrc
+    }
   }
 })
 </script>
@@ -346,5 +459,103 @@ onMounted(() => {
   justify-content: center;
   border: none;
   line-height: 1;
+}
+
+/* 选择提现方式弹窗 */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal-content {
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.modal-title {
+  padding: 32rpx;
+  text-align: center;
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333333;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.method-list {
+  padding: 0;
+}
+
+.method-item {
+  display: flex;
+  align-items: center;
+  padding: 32rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+  position: relative;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &.method-item-selected {
+    background-color: #fafafa;
+  }
+  
+  &.method-item-add {
+    cursor: pointer;
+  }
+}
+
+.method-icon {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  margin-right: 24rpx;
+  flex-shrink: 0;
+  background-color: #f5f5f5;
+  
+  &.method-icon-bank-card {
+    background-color: #c8c9cc;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+.bank-card-icon-text {
+  font-size: 24rpx;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.method-name {
+  flex: 1;
+  font-size: 30rpx;
+  color: #333333;
+}
+
+.method-check {
+  width: 32rpx;
+  height: 32rpx;
+  flex-shrink: 0;
+  margin-left: 16rpx;
+}
+
+.method-arrow {
+  font-size: 40rpx;
+  color: #c8c9cc;
+  flex-shrink: 0;
+  margin-left: 16rpx;
 }
 </style>
