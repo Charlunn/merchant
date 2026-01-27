@@ -52,10 +52,7 @@
         <view v-for="item in orderList" :key="item.id" class="order-card">
           <!-- 1. 店铺头部 -->
           <view class="card-header">
-            <view class="shop-name-wrapper" @click="handleShopClick(item)">
-              <text class="shop-name">{{ item.shopName }}</text>
-              <text class="shop-arrow">›</text>
-            </view>
+            <text class="shop-name">{{ item.shopName }} ></text>
           </view>
           
           <!-- 2. 商品信息 -->
@@ -138,8 +135,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed } from 'vue'
-import { navigateBack, navigateTo } from '@/utils/router'
+import { ref, onMounted,computed } from 'vue'
+import { navigateBack } from '@/utils/router'
 import { onLoad } from '@dcloudio/uni-app'
 
 const statusBarHeight = ref(0)
@@ -153,7 +150,6 @@ const mainTabs = [
   { key: 'non-lease', label: '非租赁订单' }
 ]
 
-// 基础状态列表
 const statusList = [
   { key: 'all', label: '全部' },
   { key: 'pending_pay', label: '待付款' },
@@ -165,17 +161,11 @@ const statusList = [
   { key: 'canceled', label: '已取消' },
   { key: 'after_sale', label: '售后/退款' }
 ]
-
-// 动态状态列表计算属性，根据订单类型过滤状态
 const dynamicStatusList = computed(() => {
   const currentType = mainTabs[activeMainTab.value].key
-  if (currentType === 'non-lease') {
-    // 非租赁订单：过滤掉待归还和归还中状态
-    return statusList.filter(item => 
-      item.key !== 'pending_return' && item.key !== 'returning'
-    )
+  if (currentType === 'non-lease'){
+    return statusList.filter(item => item.key !== 'returning' && item.key !== 'pending_return')
   }
-  // 租赁订单：显示所有状态
   return statusList
 })
 
@@ -393,19 +383,19 @@ const MOCK_DB = [
 
 // 接收页面参数
 onLoad((options) => {
+  // 处理状态参数
+  if (options.status) {
+    const statusIndex = statusList.findIndex(s => s.key === options.status)
+    if (statusIndex !== -1) {
+      activeStatus.value = statusIndex
+    }
+  }
+  
   // 处理订单类型参数（lease 或 non-lease）
   if (options.type) {
     const typeIndex = mainTabs.findIndex(t => t.key === options.type)
     if (typeIndex !== -1) {
       activeMainTab.value = typeIndex
-    }
-  }
-  
-  // 处理状态参数
-  if (options.status) {
-    const statusIndex = dynamicStatusList.value.findIndex(s => s.key === options.status)
-    if (statusIndex !== -1) {
-      activeStatus.value = statusIndex
     }
   }
   
@@ -502,35 +492,14 @@ const handleAction = (btn, item) => {
         }
       }
     })
-  } else if (btn.text === '去支付') {
-    // 跳转到待付款详情页
-    navigateTo(`/pages-sub/order/pending-pay?orderId=${item.id}`)
-  } else if (btn.text === '查看物流' && item.status === 'pending_receive') {
-    // 待收货状态下的查看物流
-    navigateTo(`/pages-sub/order/pending-receive?orderId=${item.id}`)
-  } else if (btn.text === '查看物流' && item.status === 'returning') {
-    // 归还中状态下的查看物流
-    navigateTo(`/pages-sub/order/returning?orderId=${item.id}`)
-  } else if (btn.text === '去归还') {
-    // 跳转到待归还详情页
-    navigateTo(`/pages-sub/order/pending-return?orderId=${item.id}`)
-  } else if (btn.text === '查看进度') {
-    // 跳转到售后详情页
-    navigateTo(`/pages-sub/order/after-sale?orderId=${item.id}`)
   } else {
-    // 处理其他按钮点击
+    // 处理其他按钮点击，例如去支付、查看物流等
     console.log('点击了按钮:', btn.text, '订单ID:', item.id)
   }
 }
 
 const handleBack = () => {
   navigateBack()
-}
-
-// 点击店铺
-const handleShopClick = (item) => {
-  const shopId = item.shopId || '1' // TODO: 从订单数据中获取真实的 shopId
-  navigateTo(`/pages-sub/shop/index?id=${shopId}`)
 }
 
 const handleMainTabChange = (index) => {
@@ -551,7 +520,7 @@ const fetchOrderList = () => {
   // 模拟网络延迟
   setTimeout(() => {
     const currentType = mainTabs[activeMainTab.value].key
-    const currentStatus = dynamicStatusList[activeStatus.value].key
+    const currentStatus = dynamicStatusList.value[activeStatus.value].key
 
     // 筛选逻辑
     const result = MOCK_DB.filter(item => {
@@ -744,24 +713,11 @@ const fetchOrderList = () => {
   margin-bottom: 12px;
 }
 
-.shop-name-wrapper {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-xs, 4px);
-  cursor: pointer;
-}
-
 .shop-name {
   font-size: 14px;
   font-weight: 500;
   color: #333;
-  font-weight: bold;
-}
-
-.shop-arrow {
-  font-size: 18px;
-  color: var(--c-text-tertiary, #c8c9cc);
-  flex-shrink: 0;
+  font-weight: bold;  
 }
 
 .order-status-text-right {
