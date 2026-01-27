@@ -26,6 +26,7 @@ import { ref } from 'vue'
 import { navigateTo } from '@/utils/router'
 
 const menuItems = ref([
+  { key: 'merchant-entry', label: '商家入驻', icon: '/static/mine/merchant-entry.png', path: '/pages-sub/merchant-entry/index' },
   { key: 'address', label: '收货地址', icon: '/static/mine/address.png', path: '/pages-sub/address/index' },
   { key: 'review', label: '我的评价', icon: '/static/mine/review.png', path: '/pages-sub/review/mine' },
   { key: 'feedback', label: '投诉建议', icon: '/static/mine/feedback.png', path: '/pages-sub/customer-service/index' },
@@ -37,7 +38,7 @@ const handleMenuClick = (item) => {
     navigateTo(item.path)
     // 轻量级验证：记录设置页跳转
     if (item.key === 'settings') {
-      console.log('[MineMenuBlock] 跳转到设置页:', item.path)
+      // console.log('[MineMenuBlock] 跳转到设置页:', item.path)
     }
   } catch (error) {
     console.error('[MineMenuBlock] 跳转失败:', item.path, error)

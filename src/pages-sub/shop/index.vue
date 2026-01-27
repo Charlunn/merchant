@@ -393,7 +393,7 @@ const handleToolbarSelect = (data) => {
   // Step 3: 父组件不得修改 activeToolbarKey，只更新 selectedToolbarValues 和排序
   
   // TODO: 根据选择的值排序商品列表
-  console.log('工具栏选择（排序）:', key, value, label, 'group:', group)
+  // console.log('工具栏选择（排序）:', key, value, label, 'group:', group)
   
   // 示例：根据 key 排序商品列表（延迟执行，避免闪烁）
   if (key === 'price') {
@@ -403,20 +403,20 @@ const handleToolbarSelect = (data) => {
       productList.value.sort((a, b) => parseFloat(b.price) - parseFloat(a.price))
     } else if (value === 'sales_asc' || value === '销量升序') {
       // TODO: 按销量升序排序
-      console.log('按销量升序排序')
+      // console.log('按销量升序排序')
     } else if (value === 'sales_desc' || value === '销量降序') {
       // TODO: 按销量降序排序
-      console.log('按销量降序排序')
+      // console.log('按销量降序排序')
     } else if (value === 'default' || value === '综合排序') {
       // TODO: 恢复默认排序
-      console.log('恢复默认排序')
+      // console.log('恢复默认排序')
     }
   } else if (key === 'condition') {
     // TODO: 根据成新度筛选商品列表
-    console.log('按成新度筛选:', value, label)
+    // console.log('按成新度筛选:', value, label)
   } else if (key === 'rental') {
     // TODO: 根据租期筛选商品列表
-    console.log('按租期筛选:', value, label)
+    // console.log('按租期筛选:', value, label)
   }
 }
 
@@ -437,10 +437,10 @@ const handleToolbarReset = (data) => {
       depositMin: '',
       depositMax: ''
     }
-    console.log('重置所有筛选条件')
+    // console.log('重置所有筛选条件')
   } else {
     selectedToolbarValues.value[key] = ''
-    console.log('重置筛选:', key)
+    // console.log('重置筛选:', key)
   }
 }
 
@@ -450,11 +450,11 @@ const handleToolbarConfirm = (data) => {
   
   if (key === 'filter') {
     // 筛选面板确定
-    console.log('确定筛选:', values)
+    // console.log('确定筛选:', values)
     // TODO: 根据筛选条件更新商品列表
   } else {
     // 其他面板确定
-    console.log('确定筛选:', key, value)
+    // console.log('确定筛选:', key, value)
   }
 }
 

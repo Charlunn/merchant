@@ -170,13 +170,21 @@
     {
       "path": "pages-sub/favorite/index",
       "style": {
-        "navigationBarTitleText": "收藏夹"
+        "navigationBarTitleText": "收藏夹",
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages-sub/recharge/index",
       "style": {
         "navigationBarTitleText": "充值",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages-sub/recharge/records",
+      "style": {
+        "navigationBarTitleText": "充值记录",
         "navigationStyle": "custom"
       }
     },
@@ -233,6 +241,13 @@
       "path": "pages-sub/webview/index",
       "style": {
         "navigationBarTitleText": ""
+      }
+    },
+    {
+      "path": "pages-sub/merchant-entry/index",
+      "style": {
+        "navigationBarTitleText": "商家入驻",
+        "navigationStyle": "custom"
       }
     },
     {

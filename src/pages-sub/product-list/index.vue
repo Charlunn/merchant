@@ -1,15 +1,12 @@
 <template>
   <view class="product-list-page">
     <!-- 自定义导航栏 -->
-    <view class="product-list-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="product-list-navbar-inner">
-        <view class="product-list-navbar-back" @click="handleBack">
-          <text class="product-list-navbar-back-icon">‹</text>
-        </view>
-        <text class="product-list-navbar-title">{{ pageTitle }}</text>
-        <view class="product-list-navbar-placeholder"></view>
-      </view>
-    </view>
+    <CustomNavBar 
+      :title="pageTitle"
+      backgroundColor="transparent"
+      titleColor="#333333"
+      backIconColor="#333333"
+    />
     
     <!-- 搜索栏 -->
     <view class="product-list-search-bar">
@@ -95,11 +92,8 @@ import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigateTo } from '@/utils/router'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
-import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
-import { useSmartBack } from '@/composables/useSmartBack'
+import CustomNavBar from '@/components/common/CustomNavBar.vue'
 import { useListToolbarState } from '@/composables/useListToolbarState'
-
-const statusBarHeight = useStatusBarHeight()
 const categoryId = ref('')
 const categoryName = ref('')
 const brandId = ref('')
@@ -275,8 +269,6 @@ const generateMockProductList = () => {
   productList.value = [...mockList]
 }
 
-const handleBack = useSmartBack()
-
 const handleSearchInput = (event) => {
   keyword.value = event.detail.value || ''
   
@@ -391,50 +383,6 @@ const handleProductClick = (product) => {
   background: linear-gradient(180deg, #fbece0 0%, #f9f9f9 var(--gradient-height));
 }
 
-.product-list-navbar {
-  background-color: transparent; // 透明背景，让渐变穿透
-  width: 100%;
-}
-
-.product-list-navbar-inner {
-  display: flex;
-  align-items: center;
-  height: 88rpx;
-  padding: 0 32rpx;
-}
-
-.product-list-navbar-back {
-  width: 88rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-.product-list-navbar-back-icon {
-  font-size: 48rpx;
-  color: #333333;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.product-list-navbar-title {
-  flex: 1;
-  font-size: 36rpx;
-  font-weight: 600;
-  color: #333333;
-  text-align: center;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.product-list-navbar-placeholder {
-  width: 88rpx;
-  flex-shrink: 0;
-}
 
 .product-list-search-bar {
   padding: 16rpx 32rpx;

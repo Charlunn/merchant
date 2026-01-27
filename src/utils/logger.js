@@ -17,10 +17,10 @@ export function logEnvOnce(envConfig) {
   
   envLogged = true
   
-  console.log('========== 环境配置 ==========')
-  console.log('平台:', envConfig.platform)
-  console.log('环境:', envConfig.isDev ? '开发' : '生产')
-  console.log('BaseURL:', envConfig.baseURL || '(未配置)')
-  console.log('Mock:', envConfig.mock ? '启用' : '禁用')
-  console.log('============================')
+  // console.log('========== 环境配置 ==========')
+  // console.log('平台:', envConfig.platform)
+  // console.log('环境:', envConfig.isDev ? '开发' : '生产')
+  // console.log('BaseURL:', envConfig.baseURL || '(未配置)')
+  // console.log('Mock:', envConfig.mock ? '启用' : '禁用')
+  // console.log('============================')
 }
