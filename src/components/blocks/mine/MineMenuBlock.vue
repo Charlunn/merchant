@@ -26,6 +26,7 @@ import { ref } from 'vue'
 import { navigateTo } from '@/utils/router'
 
 const menuItems = ref([
+  { key: 'merchant-entry', label: '商家入驻', icon: '/static/mine/merchant-entry.png', path: '/pages-sub/merchant-entry/index' },
   { key: 'address', label: '收货地址', icon: '/static/mine/address.png', path: '/pages-sub/address/index' },
   { key: 'review', label: '我的评价', icon: '/static/mine/review.png', path: '/pages-sub/review/mine' },
   { key: 'feedback', label: '投诉建议', icon: '/static/mine/feedback.png', path: '/pages-sub/customer-service/index' },

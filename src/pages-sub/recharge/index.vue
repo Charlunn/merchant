@@ -138,11 +138,11 @@ const handleWithdraw = () => {
 }
 
 const handleRechargeRecord = () => {
-  // TODO: 跳转到充值记录页面
+  navigateTo('/pages-sub/recharge/records?tab=record')
 }
 
 const handleBalanceDetail = () => {
-  // TODO: 跳转到余额明细页面
+  navigateTo('/pages-sub/recharge/records?tab=detail')
 }
 
 const handleRecharge = async () => {

@@ -1,15 +1,12 @@
 <template>
   <view class="category-page">
     <!-- 自定义导航栏（占位，非 fixed） -->
-    <view class="category-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="category-navbar-inner">
-        <view class="category-navbar-back" @click="handleBack">
-          <text class="category-navbar-back-icon">‹</text>
-        </view>
-        <text class="category-navbar-title">{{ pageTitle }}</text>
-        <view class="category-navbar-placeholder"></view>
-      </view>
-    </view>
+    <CustomNavBar 
+      :title="pageTitle"
+      backgroundColor="transparent"
+      titleColor="#333333"
+      backIconColor="#333333"
+    />
 
     <!-- 品牌选择区域 -->
     <view class="category-brands-block">
@@ -126,15 +123,13 @@ import { navigateTo } from "@/utils/router";
 import NewArrivalsBlock from "@/components/blocks/category/NewArrivalsBlock.vue";
 import HotRentBlock from "@/components/blocks/category/HotRentBlock.vue";
 import MoreRecommendBlock from "@/components/blocks/category/MoreRecommendBlock.vue";
+import CustomNavBar from "@/components/common/CustomNavBar.vue";
 import { getProductList } from "@/services/product";
-import { useSmartBack } from "@/composables/useSmartBack";
 
 // 从路由参数获取分类类型
 const categoryType = ref("mobile");
 const pageTitle = ref("手机数码");
 
-// 状态栏高度
-const statusBarHeight = ref(0);
 // 导航栏内容高度（可配置）
 const navH = 56;
 
@@ -500,11 +495,6 @@ const hotRentRow3Products = ref([
 
 
 
-// 处理返回逻辑（自动判断 tabBar / 非 tabBar）
-const handleBack = useSmartBack({
-  fallbackUrl: '/pages/home/index',
-  fallbackType: 'reLaunch'
-})
 
 // 更多推荐区块数据
 const moreRecoList = ref([]);
@@ -763,14 +753,6 @@ onPageScroll(() => {
 
 // 初始化页面
 onMounted(() => {
-  // 获取状态栏高度
-  try {
-    const systemInfo = uni.getSystemInfoSync();
-    statusBarHeight.value = systemInfo.statusBarHeight || 0;
-  } catch (error) {
-    statusBarHeight.value = 0;
-  }
-
   // 获取路由参数
   try {
     const pages = getCurrentPages();
@@ -850,53 +832,6 @@ const handleProductClick = (product) => {
   padding-top: var(--page-top-shift);
 }
 
-// 自定义导航栏（占位，非 fixed）
-.category-navbar {
-  width: 100%;
-  background: transparent; // 透明背景，让渐变穿透
-  // 总高度 = statusBarHeight + navH（通过 padding-top + inner 高度实现）
-}
-
-.category-navbar-inner {
-  height: 56px; // navH = 56（可配置）
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
-  position: relative;
-}
-
-.category-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.category-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.category-navbar-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.category-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
 
 // 品牌选择区域（复用首页分类导航的样式和逻辑）
 .category-brands-block {
