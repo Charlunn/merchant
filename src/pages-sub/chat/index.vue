@@ -254,7 +254,7 @@
         </view>
 
         <!-- 语音面板内容 -->
-        <view v-if="inputMode === 'voice'" class="panel-content voice-panel">
+        <view v-if="panelOpen && panelType === 'voice'" class="panel-content voice-panel">
           <view class="voice-wave-container">
             <view class="voice-wave-bars left">
               <view v-for="(height, index) in leftWaveHeights" :key="'l-' + index" class="wave-bar" :style="{ height: height + '%', opacity: isRecording ? 1 : 0.3 }"></view>
@@ -385,8 +385,8 @@ const footerPanelHeight = computed(() => {
   if (inputFocus.value) {
     return keyboardHeight.value > 0 ? keyboardHeight.value : 0
   }
-  // 2. 面板打开 (功能面板 或 语音模式 或 表情面板)
-  if (panelOpen.value || inputMode.value === 'voice') {
+  // 2. 面板打开 (功能面板 或 语音面板 或 表情面板)
+  if (panelOpen.value) {
     return panelHeightPx
   }
   // 3. 收起状态，仅保留安全区
@@ -394,7 +394,7 @@ const footerPanelHeight = computed(() => {
 })
 
 const shouldShowSafeArea = computed(() => {
-  return !panelOpen.value && inputMode.value !== 'voice' && !inputFocus.value
+  return !panelOpen.value && !inputFocus.value
 })
 
 // 模拟消息数据
@@ -430,7 +430,6 @@ onMounted(() => {
           inputFocus.value = false
         }
       }
-      scrollToBottom()
     })
   } else {
     // H5 环境下的处理逻辑
@@ -449,7 +448,7 @@ onMounted(() => {
     nextTick(() => {
       scrollToBottom()
     })
-  }, 200)
+  })
 })
 
 onUnmounted(() => {
@@ -558,24 +557,37 @@ const scrollToBottom = () => {
           scrollTop.value = res.height + 10000 // 确保滚动到底部
         }
       }).exec()
-    }, 50) // 缩短延时，提高响应速度
+    }) // 缩短延时，提高响应速度
   })
 }
 
 const handleScrollToUpper = () => { /* TODO: Load history */ }
 
-const handleVoiceToggle = () => {
+const handleVoiceToggle = async() => {
   if (inputMode.value === 'text') {
+    // 先关闭其他面板，再切换到语音面板
+    panelOpen.value = true
+    panelType.value = 'voice'
+    // 如果输入框有焦点，先强制失去焦点
+    if (inputFocus.value) {
+      inputFocus.value = false
+      // 确保键盘完全收起
+      uni.hideKeyboard()
+      
+      // 重要：添加延迟，等待键盘动画完成
+      await new Promise(resolve => setTimeout(resolve, 150))
+    }
     inputMode.value = 'voice'
-    inputFocus.value = false
-    panelOpen.value = false
-    uni.hideKeyboard()
   } else {
-    inputMode.value = 'text'
-    inputFocus.value = true
+    // 切换到文本模式
     panelOpen.value = false
+    inputMode.value = 'text'
+    // 获取输入焦点
+    inputFocus.value = true
   }
-  scrollToBottom()
+  nextTick(() => {
+    scrollToBottom()
+  })
 }
 
 const handlePlusClick = () => {
@@ -597,6 +609,9 @@ const handleInputFocus = () => {
   inputFocus.value = true
   panelOpen.value = false
   if (inputMode.value === 'voice') inputMode.value = 'text'
+  nextTick(() => {
+    scrollToBottom()
+  })
 }
 
 const handleInputBlur = () => {
