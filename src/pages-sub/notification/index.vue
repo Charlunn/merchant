@@ -1,15 +1,7 @@
 <template>
   <view class="notification-detail">
-    <!-- 自定义导航栏 -->
-    <view class="nav-bar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="nav-bar-inner">
-        <view class="nav-bar-back" @click="handleBack">
-          <text class="nav-bar-back-icon">‹</text>
-        </view>
-        <text class="nav-bar-title">通知详情</text>
-        <view class="nav-bar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="通知详情" :withSpacer="true" />
 
     <!-- 内容区域 -->
     <scroll-view scroll-y class="content-area">
@@ -65,21 +57,11 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-
-const statusBarHeight = ref(0)
-
-const handleBack = () => {
-  uni.navigateBack()
-}
+import { onMounted } from 'vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 
 onMounted(() => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
+  // 导航栏已由 OverlayNavBar 组件处理
 })
 </script>
 
@@ -91,31 +73,7 @@ onMounted(() => {
   flex-direction: column;
 }
 
-/* 导航栏 */
-.nav-bar {
-  background-color: #fff;
-  border-bottom: 1px solid #f2f3f5;
-  flex-shrink: 0;
-}
-.nav-bar-inner {
-  height: 44px; /* 标准导航栏高度 */
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  position: relative;
-}
-.nav-bar-back { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; }
-.nav-bar-back-icon { font-size: 32px; font-weight: 300; line-height: 1; }
-.back-arrow {
-  width: 12px;
-  height: 12px;
-  border-left: 2px solid #333333;
-  border-bottom: 2px solid #333333;
-  transform: rotate(45deg);
-}
-.nav-bar-title { font-size: 17px; font-weight: 700; }
-.nav-bar-placeholder { width: 44px; }
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 .content-area {
   background-color: #ffffff;

@@ -5,19 +5,8 @@
  */
 <template>
   <view class="pending-return-page">
-    <!-- 自定义导航栏 -->
-    <view class="order-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="order-navbar-inner">
-        <view class="order-navbar-back" @click="handleBack">
-          <text class="order-navbar-back-icon">‹</text>
-        </view>
-        <view class="order-navbar-title-wrapper">
-          <image class="order-navbar-icon" src="/static/mine/order-pending-return.png" mode="aspectFit" />
-          <text class="order-navbar-title">待归还</text>
-        </view>
-        <view class="order-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="待归还" :withSpacer="true" />
 
     <!-- 剩余天数显示 -->
     <view v-if="remainDays !== null" class="order-return-remain-days">
@@ -215,15 +204,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
-import { useSmartBack } from '@/composables/useSmartBack'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useRemainDays } from '@/composables/useRemainDays'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigateTo } from '@/utils/router'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 
-const statusBarHeight = useStatusBarHeight()
-const handleBack = useSmartBack({ fallbackUrl: '/pages-sub/order/index' })
+// 导航栏已由 OverlayNavBar 组件处理
 
 const orderId = ref('')
 
@@ -393,82 +380,26 @@ onLoad((options) => {
   flex-direction: column;
 }
 
-.order-navbar {
-  width: 100%;
-  background-color: var(--c-bg-primary, #ffffff);
-  border-bottom: 1px solid var(--c-border-light, #f2f3f5);
-  flex-shrink: 0;
-}
-
-.order-navbar-inner {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
-  position: relative;
-}
-
-.order-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.order-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.order-navbar-title-wrapper {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.order-navbar-icon {
-  width: 20px;
-  height: 20px;
-}
-
-.order-navbar-title {
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.order-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 .order-return-remain-days {
   width: 100%;
-  background-color: var(--c-bg-primary, #ffffff);
+  background-color: var(--c-bg-primary, #f9f9f9);
   padding: var(--sp-sm, 12px) var(--sp-md, 16px);
   text-align: center;
   flex-shrink: 0;
 }
 
 .order-return-remain-days-text {
-  font-size: var(--fs-base, 14px);
-  color: var(--c-text-secondary, #999999);
+  font-size: var(--fs-base, 18px);
+  color: var(--c-text-secondary, #333);
   line-height: 1.5;
 }
 
 .order-return-remain-days-number {
-  font-size: var(--fs-base, 14px);
-  color: #ff6b35;
-  font-weight: var(--fw-semibold, 600);
+  font-size: var(--fs-base, 22px);
+  color: #ff6b19;
+  font-weight: var(--fw-semibold, 700);
   margin: 0 2px;
 }
 

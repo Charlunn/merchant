@@ -121,9 +121,6 @@ const tabs = ref([
   { key: "popular", label: "爆款人气榜" },
   { key: "phone", label: "手机热租榜" },
   { key: "computer", label: "电脑热租榜" },
-  { key: "computer", label: "电脑热租榜" },
-  { key: "computer", label: "电脑热租榜" },
-  { key: "computer", label: "电脑热租榜" },
 ]);
 
 const activeIndex = ref(0);

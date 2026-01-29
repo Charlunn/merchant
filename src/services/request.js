@@ -27,12 +27,12 @@ export function request(options) {
     if (envConfig.mock) {
       // 从编译期静态导入的 mock 映射中获取数据
       const mockData = getMockData(options.url)
-      
+
       if (mockData) {
         try {
           // 模拟网络延迟
           await mockDelay(300)
-          // console.log(`[mock] 命中: ${options.url}`, mockData)
+          console.log(`[mock] 命中: ${options.url}`, mockData)
           resolve(mockData)
           return
         } catch (error) {
@@ -48,9 +48,9 @@ export function request(options) {
         return
       }
     }
-    
+
     const authStore = useAuthStore()
-    
+
     // 构建完整 URL
     let url = options.url
     if (url.startsWith('http')) {
@@ -66,18 +66,18 @@ export function request(options) {
       }
       url = BASE_URL + options.url
     }
-    
+
     // 构建请求头
     const header = {
       'Content-Type': 'application/json',
       ...options.header
     }
-    
+
     // 添加 token
     if (authStore.token) {
       header['Authorization'] = `Bearer ${authStore.token}`
     }
-    
+
     uni.request({
       url,
       method: options.method || 'GET',
@@ -99,7 +99,19 @@ export function request(options) {
         }
       },
       fail: (err) => {
-        reject(err)
+        // 保留原始错误信息，特别是域名配置错误
+        const error = new Error(err.errMsg || err.message || '请求失败')
+        error.errMsg = err.errMsg || err.message || 'unknown error'
+        error.originalError = err
+        // 检查是否是域名配置问题
+        if (err.errMsg && (
+          err.errMsg.includes('url not in domain list') ||
+          err.errMsg.includes('不在以下 request 合法域名列表中') ||
+          err.errMsg.includes('request:fail')
+        )) {
+          error.isDomainError = true
+        }
+        reject(error)
       }
     })
   })

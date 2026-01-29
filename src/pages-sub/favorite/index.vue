@@ -1,7 +1,7 @@
 <template>
   <view class="favorite-page">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar title="收藏夹" backgroundColor="#ffffff" />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="收藏夹" :withSpacer="true" />
     
     <!-- 筛选条 -->
     <view class="filter-bar">
@@ -88,7 +88,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import SwipeCell from '@/components/common/SwipeCell.vue'
 
 // 筛选

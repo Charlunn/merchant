@@ -5,19 +5,8 @@
  */
 <template>
   <view class="pending-receive-page">
-    <!-- 自定义导航栏 -->
-    <view class="order-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="order-navbar-inner">
-        <view class="order-navbar-back" @click="handleBack">
-          <text class="order-navbar-back-icon">‹</text>
-        </view>
-        <view class="order-navbar-title-wrapper">
-          <image class="order-navbar-icon" src="/static/mine/order-pending-receipt.png" mode="aspectFit" />
-          <text class="order-navbar-title">待收货</text>
-        </view>
-        <view class="order-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="待收货" :withSpacer="true" />
 
     <!-- 内容区域 -->
     <view class="order-content">
@@ -235,14 +224,12 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
-import { useSmartBack } from '@/composables/useSmartBack'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { navigateTo } from '@/utils/router'
 import { onLoad } from '@dcloudio/uni-app'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 
-const statusBarHeight = useStatusBarHeight()
-const handleBack = useSmartBack({ fallbackUrl: '/pages-sub/order/index' })
+// 导航栏已由 OverlayNavBar 组件处理
 
 const orderId = ref('')
 
@@ -414,7 +401,8 @@ const handleConfirmReceipt = () => {
           icon: 'success'
         })
         setTimeout(() => {
-          handleBack()
+          const { navigateBack } = require('@/utils/router')
+          navigateBack()
         }, 1500)
       }
     }
@@ -436,65 +424,8 @@ onLoad((options) => {
   flex-direction: column;
 }
 
-.order-navbar {
-  width: 100%;
-  background-color: var(--c-bg-primary, #ffffff);
-  flex-shrink: 0;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
-.order-navbar-inner {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
-  position: relative;
-}
-
-.order-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  position: relative;
-  z-index: 1;
-}
-
-.order-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.order-navbar-title-wrapper {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.order-navbar-icon {
-  width: 20px;
-  height: 20px;
-}
-
-.order-navbar-title {
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.order-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
 
 .order-content {
   flex: 1;

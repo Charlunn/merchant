@@ -1,12 +1,7 @@
 <template>
   <view class="product-list-page">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar 
-      :title="pageTitle"
-      backgroundColor="transparent"
-      titleColor="#333333"
-      backIconColor="#333333"
-    />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar :title="pageTitle" :withSpacer="true" />
     
     <!-- 搜索栏 -->
     <view class="product-list-search-bar">
@@ -92,7 +87,7 @@ import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigateTo } from '@/utils/router'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useListToolbarState } from '@/composables/useListToolbarState'
 const categoryId = ref('')
 const categoryName = ref('')

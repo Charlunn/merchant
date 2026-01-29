@@ -1,7 +1,15 @@
 <template>
   <view class="recharge-page">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar title="充值" />
+    <!-- 透明叠加导航栏（随滚动从透明过渡到实色） -->
+    <OverlayNavBar
+      title="充值"
+      :withSpacer="true"
+      :scrollTop="scrollTop"
+      threshold="50"
+      mode="fade"
+      :fadeRange="20"
+      solidColor="#F7ECE7"
+    />
     
     <!-- 余额卡片区域 -->
     <view class="balance-card">
@@ -82,11 +90,19 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import { onPageScroll } from '@dcloudio/uni-app'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useAuthStore } from '@/store/auth'
 import { navigateTo } from '@/utils/router'
 
 const authStore = useAuthStore()
+
+// 页面滚动位置（用于控制导航栏透明度）
+const scrollTop = ref(0)
+
+onPageScroll((e) => {
+  scrollTop.value = e?.scrollTop || 0
+})
 
 const selectedAmount = ref(50)
 const customAmount = ref('')

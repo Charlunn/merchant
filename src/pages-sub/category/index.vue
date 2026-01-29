@@ -1,12 +1,7 @@
 <template>
   <view class="category-page">
-    <!-- 自定义导航栏（占位，非 fixed） -->
-    <CustomNavBar 
-      :title="pageTitle"
-      backgroundColor="transparent"
-      titleColor="#333333"
-      backIconColor="#333333"
-    />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar :title="pageTitle" :withSpacer="true" />
 
     <!-- 品牌选择区域 -->
     <view class="category-brands-block">
@@ -123,7 +118,7 @@ import { navigateTo } from "@/utils/router";
 import NewArrivalsBlock from "@/components/blocks/category/NewArrivalsBlock.vue";
 import HotRentBlock from "@/components/blocks/category/HotRentBlock.vue";
 import MoreRecommendBlock from "@/components/blocks/category/MoreRecommendBlock.vue";
-import CustomNavBar from "@/components/common/CustomNavBar.vue";
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { getProductList } from "@/services/product";
 
 // 从路由参数获取分类类型

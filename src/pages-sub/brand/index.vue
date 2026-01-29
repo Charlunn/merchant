@@ -1,12 +1,7 @@
 <template>
   <view class="brand-page">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar 
-      :title="brandName || '品牌'"
-      backgroundColor="transparent"
-      titleColor="#333333"
-      backIconColor="#333333"
-    />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar :title="brandName || '品牌'" :withSpacer="true" />
     
     <!-- 搜索栏 -->
     <view class="brand-search-bar">
@@ -92,7 +87,7 @@ import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigateTo } from '@/utils/router'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useListToolbarState } from '@/composables/useListToolbarState'
 
 const brandId = ref('')

@@ -1,7 +1,7 @@
 <template>
   <view class="bank-page">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar title="银行卡" />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="银行卡" :withSpacer="true" />
     
     <!-- 银行卡列表 -->
     <view class="bank-list">
@@ -41,7 +41,7 @@
 <script setup>
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { banks } from '@/mock/banks.js'
 
 let eventChannel = null

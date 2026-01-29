@@ -1,13 +1,13 @@
 export function getDataMode() {
   const explicitMode = import.meta.env.VITE_DATA_MODE
   let mode
-  
+
   if (explicitMode === 'mock' || explicitMode === 'api') {
     mode = explicitMode
   } else {
     mode = import.meta.env.DEV ? 'mock' : 'api'
   }
-  
+
   if (import.meta.env.PROD && mode === 'mock') {
     console.warn(
       '%c⚠️ 生产环境使用 MOCK 模式！',
@@ -15,11 +15,11 @@ export function getDataMode() {
     )
     console.warn('当前为生产环境，但 VITE_DATA_MODE=mock，存在风险！')
   }
-  
-  // if (import.meta.env.DEV) {
-  //   console.log(`[dataMode] 最终模式: ${mode} (环境: DEV, 显式配置: ${explicitMode || '无'})`)
-  // }
-  
+
+  if (import.meta.env.DEV) {
+    console.log(`[dataMode] 最终模式: ${mode} (环境: DEV, 显式配置: ${explicitMode || '无'})`)
+  }
+
   return mode
 }
 

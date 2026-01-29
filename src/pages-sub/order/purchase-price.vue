@@ -4,16 +4,8 @@
  */
 <template>
   <view class="purchase-price-page">
-    <!-- 自定义导航栏 -->
-    <view class="purchase-price-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="purchase-price-navbar-inner">
-        <view class="purchase-price-navbar-back" @click="handleBack">
-          <text class="purchase-price-navbar-back-icon">‹</text>
-        </view>
-        <text class="purchase-price-navbar-title">到期购买价</text>
-        <view class="purchase-price-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="到期购买价" :withSpacer="true" />
 
     <!-- 内容区域 -->
     <view class="purchase-price-content">
@@ -62,10 +54,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { navigateBack } from '@/utils/router'
-
-const statusBarHeight = ref(0)
+import { ref } from 'vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 
 // 购买价数据（根据图片中的信息）
 const purchasePriceList = ref([
@@ -82,19 +72,6 @@ const purchasePriceList = ref([
   { period: '第十一期', price: '1718.13', dateRange: '2026.01.21—2026.02.21' },
   { period: '第十二期', price: '1394.00', dateRange: '2026.01.21—2026.02.21' },
 ])
-
-onMounted(() => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
-})
-
-const handleBack = () => {
-  navigateBack()
-}
 </script>
 
 <style lang="scss" scoped>
@@ -103,56 +80,7 @@ const handleBack = () => {
   background-color: #F8F8F8;
 }
 
-.purchase-price-navbar {
-  width: 100%;
-  background: #ffffff;
-  position: sticky;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 100;
-  border-bottom: 1rpx solid #F0F0F0;
-}
-
-.purchase-price-navbar-inner {
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  position: relative;
-}
-
-.purchase-price-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.purchase-price-navbar-back-icon {
-  font-size: 32px;
-  color: #333333;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.purchase-price-navbar-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: 18px;
-  font-weight: 600;
-  color: #333333;
-  white-space: nowrap;
-}
-
-.purchase-price-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 .purchase-price-content {
   padding: 0 24rpx 24rpx 24rpx;

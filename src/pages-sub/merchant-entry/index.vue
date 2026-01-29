@@ -3,19 +3,13 @@
     <!-- 背景渐变层 -->
     <view class="merchant-entry-bg-gradient"></view>
     
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="商家入驻" :withSpacer="true" />
+    
     <!-- 顶部渐变Header -->
     <view class="merchant-entry-hero">
-      <view class="merchant-entry-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-        <view class="merchant-entry-navbar-inner">
-          <view class="merchant-entry-navbar-back" @click="handleBack">
-            <text class="merchant-entry-navbar-back-icon">‹</text>
-          </view>
-          <text class="merchant-entry-navbar-title">商家入驻</text>
-          <view class="merchant-entry-navbar-placeholder"></view>
-        </view>
-        <view class="merchant-entry-navbar-subtitle-wrapper">
-          <text class="merchant-entry-navbar-subtitle">完成一下资质认证,入驻即启盈利新通道</text>
-        </view>
+      <view class="merchant-entry-navbar-subtitle-wrapper">
+        <text class="merchant-entry-navbar-subtitle">完成一下资质认证,入驻即启盈利新通道</text>
       </view>
     </view>
 
@@ -172,11 +166,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
-import { useSmartBack } from '@/composables/useSmartBack'
-
-const statusBarHeight = useStatusBarHeight()
-const handleBack = useSmartBack()
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 
 const formData = ref({
   companyName: '',
@@ -236,15 +226,16 @@ const handleSubmit = () => {
   position: relative;
 }
 
-/* 背景渐变层 */
+/* 背景渐变层（独立背景层，从屏幕顶开始） */
 .merchant-entry-bg-gradient {
-  position: absolute;
+  position: fixed;
   top: 0;
   left: 0;
   right: 0;
   height: 600rpx;
   background: linear-gradient(180deg, #387EF8 0%, #F4F8FF 80%);
   z-index: 0;
+  pointer-events: none;
   
   &::after {
     content: '';
@@ -265,49 +256,7 @@ const handleSubmit = () => {
   z-index: 1;
 }
 
-.merchant-entry-navbar {
-  width: 100%;
-  background: transparent;
-}
-
-.merchant-entry-navbar-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 32rpx;
-  min-height: 88rpx;
-  position: relative;
-}
-
-.merchant-entry-navbar-back {
-  width: 88rpx;
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.merchant-entry-navbar-back-icon {
-  font-size: 48rpx;
-  color: #ffffff;
-  font-weight: 300;
-  line-height: 1;
-}
-
-.merchant-entry-navbar-title {
-  flex: 1;
-  font-size: 40rpx;
-  font-weight: 700;
-  color: #ffffff;
-  text-align: center;
-  white-space: nowrap;
-}
-
-.merchant-entry-navbar-placeholder {
-  width: 88rpx;
-  flex-shrink: 0;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 .merchant-entry-navbar-subtitle-wrapper {
   padding: 0 32rpx;

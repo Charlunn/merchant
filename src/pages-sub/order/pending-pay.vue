@@ -5,19 +5,8 @@
  */
 <template>
   <view class="pending-pay-page">
-    <!-- 自定义导航栏 -->
-    <view class="order-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="order-navbar-inner">
-        <view class="order-navbar-back" @click="handleBack">
-          <text class="order-navbar-back-icon">‹</text>
-        </view>
-        <view class="order-navbar-title-wrapper">
-          <image class="order-navbar-icon" src="/static/mine/order-pending-payment.png" mode="aspectFit" />
-          <text class="order-navbar-title">待付款</text>
-        </view>
-        <view class="order-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="待付款" :withSpacer="true" />
 
     <!-- 倒计时区域 -->
     <view v-if="countdown.isVisible" class="order-pay-detail-countdown">
@@ -304,15 +293,11 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
-import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
-import { useSmartBack } from '@/composables/useSmartBack'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useCountdown } from '@/composables/useCountdown'
 import { navigateTo } from '@/utils/router'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
-
-const statusBarHeight = useStatusBarHeight()
-const handleBack = useSmartBack({ fallbackUrl: '/pages-sub/order/index' })
 
 const orderId = ref('')
 
@@ -588,74 +573,16 @@ onLoad((options) => {
 <style lang="scss" scoped>
 .pending-pay-page {
   min-height: 100vh;
-  background-color: var(--c-bg-secondary, #f7f8fa);
+  background-color: var(--c-bg-secondary, #f9f9f9);
   display: flex;
   flex-direction: column;
 }
 
-.order-navbar {
-  width: 100%;
-  background-color: var(--c-bg-primary, #ffffff);
-  flex-shrink: 0;
-}
-
-.order-navbar-inner {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
-  position: relative;
-}
-
-.order-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  position: relative;
-  z-index: 1;
-}
-
-.order-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.order-navbar-title-wrapper {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.order-navbar-icon {
-  width: 20px;
-  height: 20px;
-}
-
-.order-navbar-title {
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.order-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 .order-pay-detail-countdown {
   width: 100%;
-  background-color: var(--c-bg-primary, #ffffff);
+  background-color: var(--c-bg-primary, #f9f9f9);
   padding: var(--sp-sm, 8px) var(--sp-md, 16px);
   text-align: center;
   flex-shrink: 0;
@@ -688,7 +615,7 @@ onLoad((options) => {
   margin-bottom: var(--sp-md, 16px);
   display: flex;
   align-items: flex-start;
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  
 }
 
 .order-pay-detail-address-icon {
@@ -762,7 +689,7 @@ onLoad((options) => {
   margin-bottom: var(--sp-md, 16px);
   display: flex;
   align-items: center;
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  
   cursor: pointer;
 }
 
@@ -791,7 +718,7 @@ onLoad((options) => {
   border-radius: var(--radius-md, 8px);
   padding: var(--sp-md, 16px);
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  
 }
 
 .order-pay-detail-shop-header {
@@ -948,7 +875,7 @@ onLoad((options) => {
   padding: var(--sp-md, 16px);
   padding-bottom: 0;
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+ 
   overflow: hidden;
 }
 
@@ -1012,24 +939,24 @@ onLoad((options) => {
   align-items: flex-start;
   padding: var(--sp-sm, 8px) var(--sp-md, 16px);
   margin: 0 calc(-1 * var(--sp-md, 16px));
-  background-color: #fff0eb;
+  background-color: #fff6f1;
   border-radius: 0;
   border-bottom-left-radius: var(--radius-md, 8px);
   border-bottom-right-radius: var(--radius-md, 8px);
 }
 
 .order-pay-detail-rental-tip-icon {
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   margin-right: var(--sp-xs, 4px);
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 2.5px;
 }
 
 .order-pay-detail-rental-tip-text {
   flex: 1;
   font-size: var(--fs-sm, 12px);
-  color: var(--c-text-secondary, #969799);
+  color: var(--c-text-secondary, #fb6e19);
   line-height: 1.5;
 }
 
@@ -1038,7 +965,7 @@ onLoad((options) => {
   border-radius: var(--radius-md, 8px);
   padding: var(--sp-md, 16px);
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+ 
 }
 
 
@@ -1136,7 +1063,7 @@ onLoad((options) => {
   border-radius: var(--radius-md, 8px);
   padding: var(--sp-md, 16px);
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  
 }
 
 .order-pay-detail-coupon-item {
@@ -1182,7 +1109,7 @@ onLoad((options) => {
   border-radius: var(--radius-md, 8px);
   padding: var(--sp-md, 16px);
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  
 }
 
 .order-pay-detail-info-title {
@@ -1250,7 +1177,7 @@ onLoad((options) => {
   border-radius: var(--radius-md, 8px);
   padding: var(--sp-md, 16px);
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+ 
 }
 
 .order-pay-detail-purchase-header {
@@ -1309,7 +1236,7 @@ onLoad((options) => {
   border-radius: var(--radius-md, 8px);
   padding: var(--sp-md, 16px);
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
+  
 }
 
 .order-pay-detail-note-header {
@@ -1363,7 +1290,7 @@ onLoad((options) => {
   background-color: var(--c-bg-primary, #ffffff);
   border-top: 1px solid var(--c-border-light, #f2f3f5);
   z-index: 100;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+  
 }
 
 .order-pay-detail-bottom-btn {
@@ -1436,7 +1363,7 @@ onLoad((options) => {
   display: flex;
   flex-direction: column;
   animation: slideUp 0.3s ease-out;
-  box-shadow: 0 -4rpx 20rpx rgba(0, 0, 0, 0.1);
+  
 }
 
 @keyframes slideUp {

@@ -1,15 +1,7 @@
 <template>
   <view class="account-security-page">
-    <!-- 自定义导航栏 -->
-    <view class="account-security-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="account-security-navbar-inner">
-        <view class="account-security-navbar-back" @click="handleBack">
-          <text class="account-security-navbar-back-icon">‹</text>
-        </view>
-        <text class="account-security-navbar-title">账号与安全</text>
-        <view class="account-security-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="账号与安全" :withSpacer="true" />
 
     <!-- 内容区域 -->
     <view class="account-security-content">
@@ -46,23 +38,13 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { navigateBack } from '@/utils/router'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 
-const statusBarHeight = ref(0)
 const showDeleteModal = ref(false)
 
 onMounted(() => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
+  // 导航栏已由 OverlayNavBar 组件处理
 })
-
-const handleBack = () => {
-  navigateBack()
-}
 
 const handleDeleteAccount = () => {
   showDeleteModal.value = true
@@ -90,53 +72,7 @@ const handleConfirmDelete = () => {
   background-color: #F9F9F9;
 }
 
-// 自定义导航栏
-.account-security-navbar {
-  width: 100%;
-  background: #ffffff;
-}
-
-.account-security-navbar-inner {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
-  position: relative;
-  border-bottom: 1rpx solid #f3f4f6;
-}
-
-.account-security-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.account-security-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.account-security-navbar-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.account-security-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 // 内容区域
 .account-security-content {

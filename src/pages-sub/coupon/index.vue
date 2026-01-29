@@ -1,18 +1,10 @@
 <template>
   <view class="coupon-page">
-    <!-- 自定义导航栏 -->
-    <view class="coupon-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="coupon-navbar-inner">
-        <view class="coupon-navbar-back" @click="handleBack">
-          <text class="coupon-navbar-back-icon">‹</text>
-        </view>
-        <text class="coupon-navbar-title">优惠券</text>
-        <view class="coupon-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="优惠券" :withSpacer="true" />
     
     <!-- 标签导航 -->
-    <view class="coupon-tabs-container" :style="{ top: (statusBarHeight + 44) + 'px' }">
+    <view class="coupon-tabs-container">
         <view class="coupon-tabs">
           <view
             v-for="(tab, index) in tabs"
@@ -27,8 +19,8 @@
         </view>
     </view>
     
-    <!-- 占位，防止内容被fixed元素遮挡 -->
-    <view :style="{ height: (statusBarHeight + 44 + 44) + 'px' }"></view>
+    <!-- 占位，防止内容被fixed元素遮挡（tabs高度44px） -->
+    <view class="coupon-tabs-spacer"></view>
 
     <!-- 优惠券列表 -->
     <view class="coupon-list">
@@ -89,9 +81,8 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { navigateBack } from '@/utils/router'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 
-const statusBarHeight = ref(0)
 const activeTab = ref('all')
 
 const tabs = ref([
@@ -197,17 +188,8 @@ const filteredCoupons = computed(() => {
 })
 
 onMounted(() => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
+  // 导航栏已由 OverlayNavBar 组件处理
 })
-
-const handleBack = () => {
-  navigateBack()
-}
 
 const handleTabClick = (tab) => {
   activeTab.value = tab.key
@@ -233,64 +215,20 @@ const getTagClass = (category) => {
   padding-bottom: 40rpx;
 }
 
-.coupon-navbar {
-  background-color: var(--c-bg-primary, #ffffff);
-  width: 100%;
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 100;
-  transform: translateZ(0); /* 防止页面滚动或内容变化时抖动 */
-}
-
-.coupon-navbar-inner {
-  display: flex;
-  align-items: center;
-  height: 56px; /* 标准导航栏高度 */
-  padding: 0 32rpx;
-  position: relative;
-  justify-content: space-between;
-}
-
-.coupon-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  flex-shrink: 0;
-  cursor: pointer;
-  position: absolute;
-  left: 16px;
-}
-
-.coupon-navbar-back-icon {
-  font-size: 32px;
-  color: #333333;
-  line-height: 1;
-}
-
-.coupon-navbar-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.coupon-navbar-placeholder {
-    width: 44px;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 .coupon-tabs-container {
-    position: fixed;
+    position: sticky;
+    top: 0;
     left: 0;
     width: 100%;
     z-index: 99;
     background-color: #ffffff;
     transform: translateZ(0); /* 防止页面滚动或内容变化时抖动 */
+}
+
+.coupon-tabs-spacer {
+    height: 44px; /* tabs高度 */
 }
 
 .coupon-tabs {

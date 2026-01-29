@@ -95,7 +95,7 @@ const handleItemClick = () => {
   border-radius: var(--radius-lg, 20rpx);
   padding: var(--sp-md, 22rpx);
   margin-bottom: var(--sp-md, 16px);
-  box-shadow: 0 8rpx 24rpx rgba(0, 0, 0, 0.06);
+  
 }
 
 .spc-shop {

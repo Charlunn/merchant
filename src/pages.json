@@ -404,6 +404,30 @@
           }
         }
       ]
+    },
+    {
+      "root": "pages-sub/address-select",
+      "pages": [
+        {
+          "path": "index",
+          "style": {
+            "navigationBarTitleText": "选择收货地址",
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "pages-sub/region-select",
+      "pages": [
+        {
+          "path": "index",
+          "style": {
+            "navigationBarTitleText": "选择地区",
+            "navigationStyle": "custom"
+          }
+        }
+      ]
     }
   ],
   "globalStyle": {

@@ -22,12 +22,16 @@
             class="address-default-option"
             @click="handleSetDefault(item.id)"
           >
-            <view
+            <image
+              v-if="item.id === addressStore.defaultAddressId"
+              src="/static/icons/check.png"
               class="address-checkbox"
-              :class="{ 'address-checkbox-checked': item.isDefault }"
-            >
-              <text v-if="item.isDefault" class="address-checkmark">✓</text>
-            </view>
+              mode="aspectFit"
+            />
+            <view
+              v-else
+              class="address-checkbox"
+            ></view>
             <text class="address-default-text">默认地址</text>
           </view>
           <view class="address-actions">
@@ -113,21 +117,83 @@ onLoad((options) => {
 onShow(async () => {
   // 每次显示页面时重新加载地址列表
   await addressStore.loadAddresses();
+  
+  // Phase 3 修复：确保 selectedAddress 与默认地址同步（如果 selectedAddress 不存在或与默认不一致）
+  const defaultAddr = addressStore.defaultAddress
+  if (defaultAddr && (!addressStore.selectedAddress || addressStore.selectedAddress.id !== defaultAddr.id)) {
+    // 如果默认地址存在，但 selectedAddress 不存在或不匹配，则同步
+    await addressStore.setSelectedAddress(defaultAddr)
+  }
+  
+  // [address-default] Phase 1 日志：页面显示时状态
+  const list = addressStore.sortedAddresses
+  const defaultAddressId = addressStore.defaultAddressId
+  const defaultFromList = list.find(x => x.isDefault)
+  const defaultCount = list.filter(x => x.isDefault).length
+  console.log('[address-default] onShow', {
+    defaultAddressId,
+    selectedAddressId: addressStore.selectedAddress?.id || null,
+    len: list.length,
+    defaultFromList: defaultFromList?.id || null,
+    defaultCount,
+    allIds: list.map(x => ({ id: x.id, isDefault: x.isDefault }))
+  })
 });
 
+// Phase 3 修复：防连点
+const isSavingDefault = ref(false)
+
 const handleSetDefault = async (id) => {
+  // Phase 3 修复：防连点
+  if (isSavingDefault.value) {
+    console.log('[address-default] handleSetDefault 保存中，忽略重复点击')
+    return
+  }
+  
+  // [address-default] Phase 1 日志：点击前状态
+  const listBefore = addressStore.sortedAddresses
+  const defaultIdBefore = addressStore.defaultAddressId
+  const clickItem = listBefore.find(x => x.id === id)
+  const defaultCountBefore = listBefore.filter(x => x.isDefault).length
+  console.log('[address-default] handleSetDefault 点击前', {
+    clickId: id,
+    clickItemIsDefault: clickItem?.isDefault || false,
+    defaultIdBefore,
+    defaultCountBefore,
+    allDefaults: listBefore.filter(x => x.isDefault).map(x => x.id)
+  })
+  
+  isSavingDefault.value = true
+  
   try {
+    // Phase 3 修复：必须 await，确保保存完成
     await addressStore.setDefault(id);
+    
+    // [address-default] Phase 1 日志：设置完成后状态
+    const listAfter = addressStore.sortedAddresses
+    const defaultIdAfter = addressStore.defaultAddressId
+    const defaultCountAfter = listAfter.filter(x => x.isDefault).length
+    const defaultFromListAfter = listAfter.find(x => x.isDefault)
+    console.log('[address-default] handleSetDefault 设置后', {
+      defaultIdAfter,
+      defaultCountAfter,
+      defaultFromListAfter: defaultFromListAfter?.id || null,
+      allDefaults: listAfter.filter(x => x.isDefault).map(x => x.id),
+      allIds: listAfter.map(x => ({ id: x.id, isDefault: x.isDefault }))
+    })
+    
     uni.showToast({
       title: "设置成功",
       icon: "success",
     });
   } catch (error) {
-    console.error("设置默认地址失败", error);
+    console.error('[address-default] handleSetDefault 失败', error);
     uni.showToast({
       title: "设置失败",
       icon: "none",
     });
+  } finally {
+    isSavingDefault.value = false
   }
 };
 
@@ -294,22 +360,7 @@ onMounted(() => {
 .address-checkbox {
   width: 20px;
   height: 20px;
-  border: 2px solid #c8c9cc;
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.address-checkbox-checked {
-  background-color: #ff6b35;
-  border-color: #ff6b35;
-}
-
-.address-checkmark {
-  color: #ffffff;
-  font-size: 12px;
-  font-weight: bold;
+  flex-shrink: 0;
 }
 
 .address-default-text {

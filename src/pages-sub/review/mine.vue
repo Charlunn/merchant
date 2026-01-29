@@ -1,16 +1,13 @@
 <template>
   <view class="page">
-    <!-- 自定义导航栏（仿照我的页面，带返回键） -->
-    <view class="review-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="review-navbar-inner">
-        <view class="review-navbar-back" @click="handleBack">
-          <text class="review-navbar-back-icon">‹</text>
-        </view>
-        <text class="review-navbar-title">我的评价</text>
-        <view class="review-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 独立背景层（fixed，承载渐变，从屏幕顶开始） -->
+    <view class="page-bg"></view>
     
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="我的评价" :withSpacer="true" />
+    
+    <!-- 页面内容（原结构不变） -->
+    <view class="page-content">
     <!-- header：头像/用户名/统计 -->
     <view class="page-header">
       <image
@@ -123,6 +120,7 @@
         <view v-if="reviewedList.length === 0" class="empty-state">
           <text>暂无评价记录</text>
         </view>
+        </view>
       </view>
     </view>
   </view>
@@ -132,26 +130,13 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import RatingStars from '@/components/ui/RatingStars.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { getPendingReviews, getMyReviews, deleteReview } from '@/services/review'
-import { navigateTo, navigateBack } from '@/utils/router'
-
-const statusBarHeight = ref(0)
+import { navigateTo } from '@/utils/router'
 
 onMounted(() => {
-  // 获取状态栏高度
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
-  
   loadData()
 })
-
-const handleBack = () => {
-  navigateBack()
-}
 
 const authStore = useAuthStore()
 const activeTab = ref(0)
@@ -235,56 +220,30 @@ const deleteReviewItem = async (item) => {
 <style lang="scss" scoped>
 .page {
   min-height: 100vh;
-  background: linear-gradient(120deg, #FFECE4 0%, #FFFFFF 100%);
   display: flex;
   flex-direction: column;
-}
-
-// 自定义导航栏（仿照我的页面，带返回键）
-.review-navbar {
-  width: 100%;
-  background: transparent; // 透明背景，让渐变穿透
-}
-
-.review-navbar-inner {
-  height: 56px; // navH = 56（与我的页面保持一致）
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
   position: relative;
 }
 
-.review-navbar-back {
-  width: 44px;
-  height: 44px;
+// 独立背景层（fixed，承载渐变，从屏幕顶开始）
+.page-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 520rpx; // 根据设计需要调整高度
+  background: linear-gradient(120deg, #FFECE4 0%, #FFFFFF 100%); // 保持原渐变色值与方向
+  z-index: 0;
+  pointer-events: none; // 不拦截点击
+}
+
+// 页面内容（原结构不变）
+.page-content {
+  position: relative;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.review-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.review-navbar-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.review-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
+  flex-direction: column;
+  flex: 1;
 }
 
 .page-header {

@@ -1,12 +1,7 @@
 <template>
   <view class="page-container">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar 
-      :title="shopName"
-      backgroundColor="transparent"
-      titleColor="#333333"
-      backIconColor="#333333"
-    />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar :title="shopName" :withSpacer="true" />
     
     <!-- 消息列表区域 (Flex: 1) -->
     <scroll-view
@@ -296,7 +291,7 @@ import { ref, computed, onMounted, onUnmounted, nextTick, getCurrentInstance } f
 import { navigateBack } from '@/utils/router'
 import { useAuthStore } from '@/store/auth'
 import { onHide } from '@dcloudio/uni-app'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 
 const authStore = useAuthStore()
 const instance = getCurrentInstance()

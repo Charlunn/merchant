@@ -136,7 +136,7 @@
 
 <script setup>
 import { ref, onMounted,computed } from 'vue'
-import { navigateBack } from '@/utils/router'
+import { navigateBack, navigateTo } from '@/utils/router'
 import { onLoad } from '@dcloudio/uni-app'
 
 const statusBarHeight = ref(0)
@@ -492,9 +492,27 @@ const handleAction = (btn, item) => {
         }
       }
     })
+  } else if (btn.text === '去支付') {
+    // 跳转到待付款页面
+    navigateTo(`/pages-sub/order/pending-pay?orderId=${item.id}`)
+  } else if (btn.text === '查看物流') {
+    // 根据订单状态判断跳转到哪个页面
+    if (item.status === 'pending_receive') {
+      // 待收货状态，跳转到待收货页面
+      navigateTo(`/pages-sub/order/pending-receive?orderId=${item.id}`)
+    } else if (item.status === 'returning') {
+      // 归还中状态，跳转到归还中页面
+      navigateTo(`/pages-sub/order/returning?orderId=${item.id}`)
+    }
+  } else if (btn.text === '去归还') {
+    // 跳转到待归还页面
+    navigateTo(`/pages-sub/order/pending-return?orderId=${item.id}`)
+  } else if (btn.text === '查看进度') {
+    // 跳转到售后页面
+    navigateTo(`/pages-sub/order/after-sale?orderId=${item.id}`)
   } else {
-    // 处理其他按钮点击，例如去支付、查看物流等
-    // console.log('点击了按钮:', btn.text, '订单ID:', item.id)
+    // 其他按钮点击处理
+    console.log('点击了按钮:', btn.text, '订单ID:', item.id)
   }
 }
 

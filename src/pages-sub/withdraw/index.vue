@@ -1,7 +1,7 @@
 <template>
   <view class="withdraw-page">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar title="提现" />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="提现" :withSpacer="true" />
     
     <!-- 提现内容区域 -->
     <view class="withdraw-content">
@@ -109,7 +109,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useAuthStore } from '@/store/auth'
 import { banks } from '@/mock/banks.js'
 

@@ -1,7 +1,7 @@
 <template>
   <view class="records-page">
-    <!-- 自定义导航栏 -->
-    <CustomNavBar :title="activeTabIndex === 0 ? '充值记录' : '余额明细'" backgroundColor="#ffffff" />
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar :title="activeTabIndex === 0 ? '充值记录' : '余额明细'" :withSpacer="true" />
     
     <!-- Tab切换 -->
     <view class="records-tabs">
@@ -88,7 +88,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useAuthStore } from '@/store/auth'
 
 const authStore = useAuthStore()

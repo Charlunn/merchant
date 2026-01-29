@@ -65,10 +65,12 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from "vue";
+import { ref, computed, onMounted, onUnmounted, watch } from "vue";
+import { onShow } from "@dcloudio/uni-app";
 import { navigateTo } from "@/utils/router";
 import { getLocationSafe } from "@/utils/native/location";
 import { scanCodeSafe } from "@/utils/native/scan";
+import { useAddressStore } from "@/store/address";
 import homeHeroBg from "@/static/home/hero-bg.png";
 const props = defineProps({
   // 背景图（支持本地路径或网络URL，由接口配置）
@@ -88,6 +90,7 @@ const props = defineProps({
   },
 });
 
+const addressStore = useAddressStore();
 const locationText = ref("定位");
 const searchPlaceholder = ref("iphone17 por");
 const topOffset = ref(0); // 安全区高度
@@ -384,24 +387,10 @@ const handleWindowResize = () => {
 
 /**
  * 处理定位点击
+ * 跳转到地址选择页
  */
-const handleLocation = async () => {
-  try {
-    const location = await getLocationSafe();
-    if (!isMounted.value) return;
-    if (location) {
-      // TODO: 根据位置获取城市名称，调用接口获取城市名
-      // 暂时使用示例城市名，后续对接接口
-      locationText.value = "宜宾";
-    } else {
-      uni.showToast({
-        title: "定位失败",
-        icon: "none",
-      });
-    }
-  } catch (error) {
-    console.error("定位失败", error);
-  }
+const handleLocation = () => {
+  navigateTo("/pages-sub/address-select/index");
 };
 
 /**
@@ -424,10 +413,43 @@ const handleScan = async () => {
   }
 };
 
-onMounted(() => {
+// 更新定位文本
+function updateLocationText() {
+  // 从 store 获取显示的地址文本
+  const displayText = addressStore.displayAddressText;
+  if (displayText && displayText !== '请选择收货地址') {
+    // 如果地址文本太长，截取前几个字符（例如只显示城市）
+    if (displayText.length > 6) {
+      // 尝试提取城市名
+      const cityMatch = displayText.match(/(.+?省)?(.+?市)/);
+      if (cityMatch && cityMatch[2]) {
+        locationText.value = cityMatch[2];
+      } else {
+        locationText.value = displayText.substring(0, 6) + '...';
+      }
+    } else {
+      locationText.value = displayText;
+    }
+  } else {
+    locationText.value = '定位';
+  }
+}
+
+onMounted(async () => {
   isMounted.value = true;
-  // 初始化时获取定位
-  handleLocation();
+  
+  // 加载地址和选择状态
+  await addressStore.loadAddresses();
+  await addressStore.loadSelectionState();
+  
+  // 更新定位文本
+  updateLocationText();
+  
+  // 监听 store 变化
+  watch(() => addressStore.displayAddressText, () => {
+    updateLocationText();
+  });
+  
   // 计算顶部安全区偏移量（高度）
   calculateTopOffset();
   // 计算安全区上下移动偏移（位置）

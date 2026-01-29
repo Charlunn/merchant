@@ -1,7 +1,10 @@
 <template>
   <view class="shop-page">
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="店铺详情" :showBack="false" :withSpacer="true" />
+    
     <!-- 导航栏 + 搜索框 + 店铺信息（灰色背景区域） -->
-    <view class="shop-header-section" :style="{ paddingTop: statusBarHeight + 'px' }">
+    <view class="shop-header-section">
       <!-- 导航栏 + 搜索框 -->
       <view class="shop-navbar">
         <view class="shop-navbar-inner">
@@ -101,6 +104,7 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
 import { navigateTo, navigateBack } from '@/utils/router'
 import { useShopStore } from '@/store/shop'
@@ -109,7 +113,6 @@ const shopStore = useShopStore()
 const shopId = ref('')
 const viewMode = ref('grid') // 默认双列排列
 const searchKeyword = ref('')
-const statusBarHeight = ref(0)
 const activeToolbarKey = ref('')
 
 // 使用 shop store 的收藏状态（响应式）
@@ -229,13 +232,7 @@ const filteredProductCount = computed(() => {
 })
 
 onMounted(async () => {
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
-  
+  // 导航栏已由 OverlayNavBar 组件处理
   // 加载店铺收藏状态
   await shopStore.loadFavoriteShops()
 })

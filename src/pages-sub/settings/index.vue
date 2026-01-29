@@ -1,15 +1,7 @@
 <template>
   <view class="settings-page">
-    <!-- 自定义导航栏 -->
-    <view class="settings-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
-      <view class="settings-navbar-inner">
-        <view class="settings-navbar-back" @click="handleBack">
-          <text class="settings-navbar-back-icon">‹</text>
-        </view>
-        <text class="settings-navbar-title">设置</text>
-        <view class="settings-navbar-placeholder"></view>
-      </view>
-    </view>
+    <!-- 透明叠加导航栏 -->
+    <OverlayNavBar title="设置" :withSpacer="true" />
 
     <!-- 内容区域 -->
     <view class="settings-content">
@@ -54,27 +46,13 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import { useAuthStore } from '@/store/auth'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { logout as logoutApi } from '@/services/auth'
-import { navigateBack, navigateTo } from '@/utils/router'
+import { navigateTo } from '@/utils/router'
 
-const statusBarHeight = ref(0)
 const authStore = useAuthStore()
-
-onMounted(() => {
-  // 获取状态栏高度
-  try {
-    const systemInfo = uni.getSystemInfoSync()
-    statusBarHeight.value = systemInfo.statusBarHeight || 0
-  } catch (error) {
-    statusBarHeight.value = 0
-  }
-})
-
-const handleBack = () => {
-  navigateBack()
-}
 
 const handleAccountSecurity = () => {
   navigateTo('/pages-sub/settings/account-security')
@@ -141,53 +119,7 @@ const handleLogout = async () => {
   background-color: #F9F9F9;
 }
 
-// 自定义导航栏
-.settings-navbar {
-  width: 100%;
-  background: #ffffff;
-}
-
-.settings-navbar-inner {
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--sp-md, 16px);
-  position: relative;
-  border-bottom: 1rpx solid #f3f4f6;
-}
-
-.settings-navbar-back {
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.settings-navbar-back-icon {
-  font-size: 36px;
-  color: var(--c-text-primary, #323233);
-  line-height: 1;
-  font-weight: 300;
-}
-
-.settings-navbar-title {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: var(--fs-lg, 18px);
-  font-weight: var(--fw-bold, 700);
-  color: var(--c-text-primary, #323233);
-  white-space: nowrap;
-}
-
-.settings-navbar-placeholder {
-  width: 44px;
-  flex-shrink: 0;
-}
+// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
 
 // 内容区域
 .settings-content {
