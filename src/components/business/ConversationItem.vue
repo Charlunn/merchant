@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 会话列表项组件
  * 职责：展示会话列表中的一项
  * 使用者：消息列表页面
@@ -29,7 +29,7 @@ const props = defineProps({
 })
 
 const handleClick = () => {
-  navigateTo('/pages-sub/chat/index', { conversationId: props.conversation.id })
+  navigateTo('/pages-sub/user/chat/index', { conversationId: props.conversation.id })
 }
 </script>
 

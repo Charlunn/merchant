@@ -19,24 +19,14 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import ProductCard from '@/components/business/ProductCard.vue'
-import { getProductList } from '@/services/product'
+import { useProductList } from '@/domains/product/useProductList'
 
-const products = ref([])
-
-const loadProducts = async () => {
-  try {
-    // TODO: 替换为真实 API 调用
-    // const data = await getProductList({ page: 1, pageSize: 6 })
-    products.value = []
-  } catch (error) {
-    console.error('加载猜你喜欢失败', error)
-  }
-}
+const { products, loadProducts } = useProductList()
 
 onMounted(() => {
-  loadProducts()
+  loadProducts({ page: 1, pageSize: 6 })
 })
 </script>
 

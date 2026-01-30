@@ -30,7 +30,7 @@ interface LinkSchema {
 - `type: "category"`：分类页
   - `value`：分类 ID 或 key
 - `type: "page"`：内部页面 path
-  - `value`：小程序内部 path，例如 `/src/pages-sub/order/list`
+  - `value`：小程序内部 path，例如 `/pages-sub/trade/order/list`
 - `type: "webview"`：H5 页面
   - `value`：完整 URL
 

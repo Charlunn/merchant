@@ -16,7 +16,7 @@ export function navigateWithAuth(
   const auth = useAuthStore();
 
   if (options.requireLogin && !auth.isLoggedIn) {
-    navigateTo("/src/pages-sub/auth/index");
+    navigateTo("/pages-sub/user/auth/index");
     return;
   }
 

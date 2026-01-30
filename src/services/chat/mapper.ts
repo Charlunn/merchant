@@ -3,7 +3,7 @@
  * 职责：将 API 字段映射为领域模型，统一接口差异
  * 使用者：chat service
  */
-import type { Conversation, ChatMessage } from '@/domains/chat/models'
+import type { Conversation, ChatMessage } from '@/shared/models/chat'
 import type { ApiConversation, ApiMessage } from './types'
 
 /**

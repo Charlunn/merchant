@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 我的页面资产卡片区块组件
  * 职责：展示余额、优惠券、收藏夹等信息
  * 使用者：我的页面
@@ -53,19 +53,19 @@ const formatNumber = (num) => {
 }
 
 const handleBalanceClick = () => {
-  navigateTo('/pages-sub/recharge/index')
+  navigateTo('/pages-sub/trade/recharge/index')
 }
 
 const handleRecharge = () => {
-  navigateTo('/pages-sub/recharge/index')
+  navigateTo('/pages-sub/trade/recharge/index')
 }
 
 const handleCouponsClick = () => {
-  navigateTo('/pages-sub/coupon/index')
+  navigateTo('/pages-sub/user/coupon/index')
 }
 
 const handleFavoritesClick = () => {
-  navigateTo('/pages-sub/favorite/index')
+  navigateTo('/pages-sub/user/favorite/index')
 }
 </script>
 

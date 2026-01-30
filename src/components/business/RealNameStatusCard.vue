@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 实名认证状态卡片组件
  * 职责：展示实名认证状态
  * 使用者：我的页面、设置页面
@@ -50,7 +50,7 @@ const statusIcon = computed(() => {
 
 const handleClick = () => {
   if (props.status === 'verified') return
-  navigateTo('/pages-sub/verify/index')
+  navigateTo('/pages-sub/user/verify/index')
 }
 </script>
 

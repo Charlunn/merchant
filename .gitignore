@@ -21,10 +21,13 @@ selenium-debug.log
 *.sln
 *.local
 
-package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
 # 编译生成的文件
 auto-imports.d.ts
 components.d.ts
+
+# local backups
+_backup/
+

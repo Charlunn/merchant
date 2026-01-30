@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="message-page">
     <!-- 自定义导航栏 -->
     <view class="message-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -168,11 +168,11 @@ const handleTabClick = (index) => {
 const handleItemClick = (item) => {
   item.unreadCount = 0
   if (item.type === 'system') {
-    navigateTo('/pages-sub/notification/index')
+    navigateTo('/pages-sub/common/notification/index')
     return
   }
   
-  navigateTo('/pages-sub/chat/index', { 
+  navigateTo('/pages-sub/user/chat/index', { 
     conversationId: item.id,
     shopName: item.title || '客服',
     shopId: item.id

@@ -67,3 +67,21 @@
 /* 显示/隐藏 */
 .hidden { display: none; }
 .visible { display: block; }
+
+/* ============================================
+   NEW (r- prefixed) - Use these for new code
+   LEGACY (do not use for new code) - Above
+   ============================================ */
+
+/* 常用工具类 (r- prefixed) - 仅最常用的一小组 */
+.r-mt-md {
+  margin-top: var(--sp-md, 16px);
+}
+
+.r-p-md {
+  padding: var(--sp-md, 16px);
+}
+
+.r-fs-md {
+  font-size: var(--fs-md, 16px);
+}

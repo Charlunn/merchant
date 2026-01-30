@@ -1,0 +1,31 @@
+/**
+ * 导航栏样式令牌（Navbar Design Tokens）
+ * 职责：集中管理透明导航栏的所有样式参数
+ * 来源：从"我的订单页"提取的母版样式
+ * 使用者：OverlayNavBar 组件
+ */
+
+:root {
+    /* 导航栏基础尺寸 */
+    --nav-bar-height: 56px; // 导航栏内容高度（不含状态栏）
+    --nav-back-size: 44px; // 返回键尺寸
+    --nav-back-icon-size: 36px; // 返回键图标字体大小
+    --nav-padding-h: 16px; // 导航栏左右内边距
+
+    /* 导航栏颜色 */
+    --nav-bg: transparent; // 导航栏背景（透明，让页面背景/渐变穿透）
+    --nav-title-color: #323233; // 标题文字颜色
+    --nav-back-color: #323233; // 返回键图标颜色
+    --nav-back-bg: transparent; // 返回键背景（透明，无胶囊背景）
+
+    /* 导航栏字体 */
+    --nav-title-size: 18px; // 标题字体大小
+    --nav-title-weight: 700; // 标题字体粗细
+    --nav-back-weight: 300; // 返回键字体粗细
+
+    /* 导航栏层级 */
+    --nav-z-index: 1000; // 导航栏 z-index（确保在页面内容之上）
+
+    /* 点击态 */
+    --nav-back-active-opacity: 0.6; // 返回键点击态透明度
+}

@@ -1,4 +1,4 @@
-/** * 热租榜单区块组件 * 职责：展示热租榜单头部 + 横向滑动的商品卡片列表 *
+﻿/** * 热租榜单区块组件 * 职责：展示热租榜单头部 + 横向滑动的商品卡片列表 *
 使用者：首页 */
 <template>
   <view class="hot-rank-tabs-block">
@@ -384,7 +384,7 @@ const handleTabClick = (index) => {
 
 // 处理商品卡片点击
 const handleCardClick = (card) => {
-  navigateTo("/pages-sub/product/detail", {
+  navigateTo("/pages-sub/trade/product/detail", {
     id: card.id,
     image: card.image || "",
   });

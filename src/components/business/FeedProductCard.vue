@@ -1,4 +1,4 @@
-/** * 商品流商品卡片组件 * 职责：展示商品信息卡片（165*250） * 使用者：商品流 */
+﻿/** * 商品流商品卡片组件 * 职责：展示商品信息卡片（165*250） * 使用者：商品流 */
 <template>
   <view class="feed-product-card" @click="handleClick">
     <image
@@ -28,7 +28,7 @@ const props = defineProps({
 
 const handleClick = () => {
   if (props.product.id) {
-    navigateTo("/pages-sub/product/detail", {
+    navigateTo("/pages-sub/trade/product/detail", {
       id: props.product.id,
       image: props.product.image || "",
     });

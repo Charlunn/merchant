@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 我的页面订单状态区块组件
  * 职责：展示订单状态快捷入口（待付款、待发货、待收货、待归还、归还中、售后）
  * 使用者：我的页面
@@ -46,11 +46,11 @@ const orderStatusItems = ref([
 const handleStatusClick = (item) => {
   // 使用订单状态 key，跳转到订单页面并自动选中对应状态，默认显示租赁订单
   const orderStatusKey = item.orderStatusKey || 'all'
-  navigateTo(`/pages-sub/order/index?status=${orderStatusKey}&type=lease`)
+  navigateTo(`/pages-sub/trade/order/index?status=${orderStatusKey}&type=lease`)
 }
 
 const handleViewAll = () => {
-  navigateTo('/pages-sub/order/index')
+  navigateTo('/pages-sub/trade/order/index')
 }
 </script>
 

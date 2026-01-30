@@ -12,7 +12,7 @@ import ProductFeedBlock from '@/components/blocks/home/ProductFeedBlock.vue'
 
 const homeBlockRegistry: Record<string, Component> = {
   'home-hero': HomeHeroBlock,
-  'category-nav': CategoryNavBlock, // 暂时保持原组件，后续可重命名为 IconNavBlock
+  'category-nav': CategoryNavBlock,
   'hot-rank-tabs': HotRankTabsBlock,
   'product-feed': ProductFeedBlock,
 }

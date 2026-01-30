@@ -139,7 +139,7 @@ const selectedMethod = ref({
 // 选择银行
 const handleSelectBank = () => {
   uni.navigateTo({
-    url: '/pages-sub/bank/index?from=withdraw&selected=' + selectedBank.value.id,
+    url: '/pages-sub/user/bank/index?from=withdraw&selected=' + selectedBank.value.id,
     success: (res) => {
       // 监听银行卡选择事件
       res.eventChannel.on('selectBank', (bank) => {
@@ -211,7 +211,7 @@ const updateWithdrawDestination = () => {
 const handleAddBank = () => {
   closeWithdrawMethodModal()
   uni.navigateTo({
-    url: '/pages-sub/bank/index?from=withdraw'
+    url: '/pages-sub/user/bank/index?from=withdraw'
   })
 }
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 我的页面入口区块组件
  * 职责：展示我的页面的功能入口（订单、发布、购买等）
  * 使用者：我的页面
@@ -28,10 +28,10 @@ import Badge from '@/components/ui/Badge.vue'
 import { navigateTo } from '@/utils/router'
 
 const entries = ref([
-  { key: 'listings', label: '我的发布', icon: '📝', path: '/pages-sub/mine/listings' },
-  { key: 'sold', label: '已售出', icon: '✅', path: '/pages-sub/mine/sold' },
-  { key: 'bought', label: '已购买', icon: '🛒', path: '/pages-sub/mine/bought' },
-  { key: 'orders', label: '订单', icon: '📦', path: '/pages-sub/order/list' }
+  { key: 'listings', label: '我的发布', icon: '📝', path: '/pages-sub/user/mine/listings' },
+  { key: 'sold', label: '已售出', icon: '✅', path: '/pages-sub/user/mine/sold' },
+  { key: 'bought', label: '已购买', icon: '🛒', path: '/pages-sub/user/mine/bought' },
+  { key: 'orders', label: '订单', icon: '📦', path: '/pages-sub/trade/order/list' }
 ])
 
 const handleEntryClick = (entry) => {

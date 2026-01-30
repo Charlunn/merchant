@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 待归还详情页
  * 职责：展示待归还订单详情，支持归还操作
  * 使用者：订单列表页「去归还」按钮
@@ -345,7 +345,7 @@ const handleNoteClick = () => {
 
 // 跳转到到期购买价页面
 const handlePurchasePriceClick = () => {
-  navigateTo('/pages-sub/order/purchase-price')
+  navigateTo('/pages-sub/trade/order/purchase-price')
 }
 
 // 申请售后

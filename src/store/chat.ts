@@ -6,7 +6,7 @@
 import { defineStore } from 'pinia'
 import type { Conversation, ChatMessage } from '@/domains/chat/models'
 import * as chatService from '@/services/chat'
-import { useAuthStore } from './auth'
+import { useAuthStore } from '@/store/auth'
 
 export const useChatStore = defineStore('chat', {
   state: () => ({

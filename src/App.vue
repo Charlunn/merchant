@@ -10,6 +10,7 @@
 
 <script setup>
 import { ref, onMounted, computed } from "vue";
+import { onLaunch, onUnload } from "@dcloudio/uni-app";
 import { usePreferencesStore } from "@/store/preferences";
 import { useAppStore } from "@/store/app";
 import { initAdapt } from "@/utils/adapt";
@@ -18,6 +19,7 @@ import { applyTheme } from "@/utils/theme";
 import { applyFont } from "@/utils/font";
 import { getAppUiConfig } from "@/services/config";
 import LoginBanner from "@/components/global/LoginBanner.vue";
+import { handleAuthError } from "@/domains/auth/errorHandler";
 
 const preferencesStore = usePreferencesStore();
 const appStore = useAppStore();
@@ -111,6 +113,29 @@ const shouldShowLoginBanner = async () => {
   const dismissed = await getWithTTL("login_banner_dismissed");
   return !dismissed;
 };
+
+// 认证错误处理（全局监听）
+const onAuthError = (err) => {
+  handleAuthError(err);
+};
+
+onLaunch(() => {
+  // 注册全局认证错误监听
+  try {
+    uni.$on && uni.$on("AUTH_ERROR", onAuthError);
+  } catch (e) {
+    console.warn("注册 AUTH_ERROR 监听失败", e);
+  }
+});
+
+onUnload(() => {
+  // 取消全局认证错误监听
+  try {
+    uni.$off && uni.$off("AUTH_ERROR", onAuthError);
+  } catch (e) {
+    console.warn("取消 AUTH_ERROR 监听失败", e);
+  }
+});
 
 onMounted(async () => {
   await initApp();

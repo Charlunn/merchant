@@ -24,7 +24,7 @@ const STORAGE_KEY = "login_banner_dismissed";
  * 处理登录点击
  */
 const handleLogin = () => {
-  navigateTo("/pages-sub/auth/index");
+  navigateTo("/pages-sub/user/auth/index");
 };
 
 /**

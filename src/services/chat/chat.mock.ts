@@ -2,7 +2,7 @@
  * 聊天服务 Mock 实现
  * 职责：提供 mock 数据，用于开发和测试
  */
-import type { Conversation, ChatMessage } from '@/domains/chat/models'
+import type { Conversation, ChatMessage } from '@/shared/models/chat'
 import { mapConversation, mapMessage } from './mapper'
 import type { ApiConversation, ApiMessage } from './types'
 

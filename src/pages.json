@@ -30,243 +30,11 @@
         "navigationBarTitleText": "我的",
         "navigationStyle": "custom"
       }
-    },
-    {
-      "path": "pages-sub/auth/index",
-      "style": {
-        "navigationBarTitleText": "登录"
-      }
-    },
-    {
-      "path": "pages-sub/profile/index",
-      "style": {
-        "navigationBarTitleText": "个人资料"
-      }
-    },
-    {
-      "path": "pages-sub/profile/edit-field",
-      "style": {
-        "navigationBarTitleText": "编辑资料"
-      }
-    },
-    {
-      "path": "pages-sub/verify/index",
-      "style": {
-        "navigationBarTitleText": "实名认证"
-      }
-    },
-    {
-      "path": "pages-sub/verify/submit",
-      "style": {
-        "navigationBarTitleText": "提交认证"
-      }
-    },
-    {
-      "path": "pages-sub/settings/index",
-      "style": {
-        "navigationBarTitleText": "设置",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/settings/appearance",
-      "style": {
-        "navigationBarTitleText": "外观设置"
-      }
-    },
-    {
-      "path": "pages-sub/settings/font-size",
-      "style": {
-        "navigationBarTitleText": "字体大小"
-      }
-    },
-    {
-      "path": "pages-sub/settings/account-security",
-      "style": {
-        "navigationBarTitleText": "账号与安全",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/customer-service/index",
-      "style": {
-        "navigationBarTitleText": "投诉建议"
-      }
-    },
-    {
-      "path": "pages-sub/customer-service/faq",
-      "style": {
-        "navigationBarTitleText": "常见问题"
-      }
-    },
-    {
-      "path": "pages-sub/search/index",
-      "style": {
-        "navigationBarTitleText": "搜索"
-      }
-    },
-    {
-      "path": "pages-sub/city/index",
-      "style": {
-        "navigationBarTitleText": "选择城市"
-      }
-    },
-    {
-      "path": "pages-sub/chat/index",
-      "style": {
-        "navigationBarTitleText": "聊天",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/mine/listings",
-      "style": {
-        "navigationBarTitleText": "我的发布"
-      }
-    },
-    {
-      "path": "pages-sub/mine/sold",
-      "style": {
-        "navigationBarTitleText": "已售出"
-      }
-    },
-    {
-      "path": "pages-sub/mine/bought",
-      "style": {
-        "navigationBarTitleText": "已购买"
-      }
-    },
-    {
-      "path": "pages-sub/report/create",
-      "style": {
-        "navigationBarTitleText": "举报"
-      }
-    },
-    {
-      "path": "pages-sub/report/result",
-      "style": {
-        "navigationBarTitleText": "举报结果"
-      }
-    },
-    {
-      "path": "pages-sub/review/pending",
-      "style": {
-        "navigationBarTitleText": "待评价"
-      }
-    },
-    {
-      "path": "pages-sub/review/create",
-      "style": {
-        "navigationBarTitleText": "发表评价"
-      }
-    },
-    {
-      "path": "pages-sub/review/mine",
-      "style": {
-        "navigationBarTitleText": "我的评价",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/favorite/index",
-      "style": {
-        "navigationBarTitleText": "收藏夹",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/recharge/index",
-      "style": {
-        "navigationBarTitleText": "充值",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/recharge/records",
-      "style": {
-        "navigationBarTitleText": "充值记录",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/withdraw/index",
-      "style": {
-        "navigationBarTitleText": "提现",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/bank/index",
-      "style": {
-        "navigationBarTitleText": "银行卡",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/coupon/index",
-      "style": {
-        "navigationBarTitleText": "优惠券",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/product-list/index",
-      "style": {
-        "navigationBarTitleText": "商品列表",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/shop/index",
-      "style": {
-        "navigationBarTitleText": "店铺详情",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/category/index",
-      "style": {
-        "navigationBarTitleText": "分类",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/brand/index",
-      "style": {
-        "navigationBarTitleText": "品牌",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/webview/index",
-      "style": {
-        "navigationBarTitleText": ""
-      }
-    },
-    {
-      "path": "pages-sub/merchant-entry/index",
-      "style": {
-        "navigationBarTitleText": "商家入驻",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/notification/index",
-      "style": {
-        "navigationBarTitleText": "通知详情",
-        "navigationStyle": "custom"
-      }
-    },
-    {
-      "path": "pages-sub/logistics/index",
-      "style": {
-        "navigationBarTitleText": "物流消息"
-      }
     }
   ],
   "tabBar": {
     "color": "#7A7E83",
-    "selectedColor": "#3cc51f",
+    "selectedColor": "#ff6b35",
     "borderStyle": "black",
     "backgroundColor": "#ffffff",
     "list": [
@@ -298,132 +66,358 @@
   },
   "subPackages": [
     {
-      "root": "pages-sub/product",
+      "root": "pages-sub/trade",
       "pages": [
         {
-          "path": "list",
+          "path": "product/list",
           "style": {
             "navigationBarTitleText": "商品列表"
           }
         },
         {
-          "path": "detail",
+          "path": "product/detail",
           "style": {
-            "navigationBarTitleText": "custom",
             "navigationStyle": "custom",
             "usingComponents": {}
           }
         },
         {
-          "path": "reviews",
+          "path": "product/reviews",
           "style": {
             "navigationBarTitleText": "评价"
           }
-        }
-      ]
-    },
-    {
-      "root": "pages-sub/order",
-      "pages": [
+        },
         {
-          "path": "index",
+          "path": "order/index",
           "style": {
             "navigationBarTitleText": "我的订单",
             "navigationStyle": "custom"
           }
         },
         {
-          "path": "list",
+          "path": "order/list",
           "style": {
             "navigationBarTitleText": "订单列表"
           }
         },
         {
-          "path": "pending-pay",
+          "path": "order/pending-pay",
           "style": {
             "navigationBarTitleText": "待付款",
             "navigationStyle": "custom"
           }
         },
         {
-          "path": "pending-receive",
+          "path": "order/pending-receive",
           "style": {
             "navigationBarTitleText": "待收货",
             "navigationStyle": "custom"
           }
         },
         {
-          "path": "pending-return",
+          "path": "order/pending-return",
           "style": {
             "navigationBarTitleText": "待归还",
             "navigationStyle": "custom"
           }
         },
         {
-          "path": "returning",
+          "path": "order/returning",
           "style": {
             "navigationBarTitleText": "归还中",
             "navigationStyle": "custom"
           }
         },
         {
-          "path": "after-sale",
+          "path": "order/after-sale",
           "style": {
             "navigationBarTitleText": "售后/退款",
             "navigationStyle": "custom"
           }
         },
         {
-          "path": "detail",
+          "path": "order/detail",
           "style": {
             "navigationBarTitleText": "订单详情"
           }
         },
         {
-          "path": "purchase-price",
+          "path": "order/purchase-price",
           "style": {
             "navigationBarTitleText": "到期购买价",
             "navigationStyle": "custom"
           }
-        }
-      ]
-    },
-    {
-      "root": "pages-sub/address",
-      "pages": [
+        },
         {
-          "path": "index",
+          "path": "address/index",
           "style": {
             "navigationBarTitleText": "收货地址"
           }
         },
         {
-          "path": "edit",
+          "path": "address/edit",
           "style": {
             "navigationBarTitleText": "编辑地址"
           }
-        }
-      ]
-    },
-    {
-      "root": "pages-sub/address-select",
-      "pages": [
+        },
         {
-          "path": "index",
+          "path": "address-select/index",
           "style": {
             "navigationBarTitleText": "选择收货地址",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "region-select/index",
+          "style": {
+            "navigationBarTitleText": "选择地区",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "recharge/index",
+          "style": {
+            "navigationBarTitleText": "充值",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "recharge/records",
+          "style": {
+            "navigationBarTitleText": "充值记录",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "withdraw/index",
+          "style": {
+            "navigationBarTitleText": "提现",
             "navigationStyle": "custom"
           }
         }
       ]
     },
     {
-      "root": "pages-sub/region-select",
+      "root": "pages-sub/user",
       "pages": [
         {
-          "path": "index",
+          "path": "auth/index",
           "style": {
-            "navigationBarTitleText": "选择地区",
+            "navigationBarTitleText": "登录"
+          }
+        },
+        {
+          "path": "profile/index",
+          "style": {
+            "navigationBarTitleText": "个人资料"
+          }
+        },
+        {
+          "path": "profile/edit-field",
+          "style": {
+            "navigationBarTitleText": "编辑资料"
+          }
+        },
+        {
+          "path": "verify/index",
+          "style": {
+            "navigationBarTitleText": "实名认证"
+          }
+        },
+        {
+          "path": "verify/submit",
+          "style": {
+            "navigationBarTitleText": "提交认证"
+          }
+        },
+        {
+          "path": "settings/index",
+          "style": {
+            "navigationBarTitleText": "设置",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "settings/appearance",
+          "style": {
+            "navigationBarTitleText": "外观设置"
+          }
+        },
+        {
+          "path": "settings/font-size",
+          "style": {
+            "navigationBarTitleText": "字体大小"
+          }
+        },
+        {
+          "path": "settings/account-security",
+          "style": {
+            "navigationBarTitleText": "账号与安全",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "chat/index",
+          "style": {
+            "navigationBarTitleText": "聊天",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "mine/listings",
+          "style": {
+            "navigationBarTitleText": "我的发布"
+          }
+        },
+        {
+          "path": "mine/sold",
+          "style": {
+            "navigationBarTitleText": "已售出"
+          }
+        },
+        {
+          "path": "mine/bought",
+          "style": {
+            "navigationBarTitleText": "已购买"
+          }
+        },
+        {
+          "path": "favorite/index",
+          "style": {
+            "navigationBarTitleText": "收藏夹",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "bank/index",
+          "style": {
+            "navigationBarTitleText": "银行卡",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "coupon/index",
+          "style": {
+            "navigationBarTitleText": "优惠券",
+            "navigationStyle": "custom"
+          }
+        }
+      ]
+    },
+    {
+      "root": "pages-sub/common",
+      "pages": [
+        {
+          "path": "customer-service/index",
+          "style": {
+            "navigationBarTitleText": "投诉建议"
+          }
+        },
+        {
+          "path": "customer-service/faq",
+          "style": {
+            "navigationBarTitleText": "常见问题"
+          }
+        },
+        {
+          "path": "search/index",
+          "style": {
+            "navigationBarTitleText": "搜索"
+          }
+        },
+        {
+          "path": "city/index",
+          "style": {
+            "navigationBarTitleText": "选择城市"
+          }
+        },
+        {
+          "path": "webview/index",
+          "style": {
+            "navigationBarTitleText": ""
+          }
+        },
+        {
+          "path": "notification/index",
+          "style": {
+            "navigationBarTitleText": "通知详情",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "logistics/index",
+          "style": {
+            "navigationBarTitleText": "物流消息"
+          }
+        }
+      ]
+    },
+    {
+      "root": "pages-sub/ops",
+      "pages": [
+        {
+          "path": "report/create",
+          "style": {
+            "navigationBarTitleText": "举报"
+          }
+        },
+        {
+          "path": "report/result",
+          "style": {
+            "navigationBarTitleText": "举报结果"
+          }
+        },
+        {
+          "path": "review/pending",
+          "style": {
+            "navigationBarTitleText": "待评价"
+          }
+        },
+        {
+          "path": "review/create",
+          "style": {
+            "navigationBarTitleText": "发表评价"
+          }
+        },
+        {
+          "path": "review/mine",
+          "style": {
+            "navigationBarTitleText": "我的评价",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "brand/index",
+          "style": {
+            "navigationBarTitleText": "品牌",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "category/index",
+          "style": {
+            "navigationBarTitleText": "分类",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "product-list/index",
+          "style": {
+            "navigationBarTitleText": "商品列表",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "shop/index",
+          "style": {
+            "navigationBarTitleText": "店铺详情",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "merchant-entry/index",
+          "style": {
+            "navigationBarTitleText": "商家入驻",
             "navigationStyle": "custom"
           }
         }

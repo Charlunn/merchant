@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="category-page">
     <!-- 透明叠加导航栏 -->
     <OverlayNavBar :title="pageTitle" :withSpacer="true" />
@@ -673,7 +673,7 @@ const handleMoreRecoItemClick = (item) => {
   const categoryName = pageTitle.value || '商品列表'
   const categoryId = categoryType.value || ''
   
-  let url = '/pages-sub/product-list/index'
+  let url = '/pages-sub/ops/product-list/index'
   if (categoryId || categoryName) {
     const params = []
     if (categoryId) {
@@ -791,7 +791,7 @@ const handleBrandClick = (brand) => {
   const brandName = brand.nameCn || brand.name || ''
   // 确保正确编码，避免乱码
   const encodedBrandName = brandName ? encodeURIComponent(brandName) : ''
-  navigateTo('/pages-sub/brand/index', {
+  navigateTo('/pages-sub/ops/brand/index', {
     brandId: brand.id,
     brandName: encodedBrandName
   })
@@ -805,7 +805,7 @@ const handleSearch = () => {
 
 // 处理商品点击
 const handleProductClick = (product) => {
-  navigateTo("/pages-sub/product/detail", {
+  navigateTo("/pages-sub/trade/product/detail", {
     id: product.id,
     image: product.image || "",
   });

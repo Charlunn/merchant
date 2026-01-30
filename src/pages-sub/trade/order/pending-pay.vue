@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 待付款详情页
  * 职责：展示待付款订单详情，支持支付操作
  * 使用者：订单列表页「去支付」按钮
@@ -369,12 +369,12 @@ const totalDiscount = computed(() => {
 
 // 修改地址
 const handleEditAddress = () => {
-  navigateTo('/pages-sub/address/index?from=order-pending-pay')
+  navigateTo('/pages-sub/trade/address/index?from=order-pending-pay')
 }
 
 // 选择地址（无地址时）
 const handleSelectAddress = () => {
-  navigateTo('/pages-sub/address/index?from=order-pending-pay')
+  navigateTo('/pages-sub/trade/address/index?from=order-pending-pay')
 }
 
 // 监听地址选择事件
@@ -404,13 +404,13 @@ onUnmounted(() => {
 // 点击店铺
 const handleShopClick = () => {
   const shopId = orderDetail.value.shopId || '1' // TODO: 从订单数据中获取真实的 shopId
-  navigateTo(`/pages-sub/shop/index?id=${shopId}`)
+  navigateTo(`/pages-sub/ops/shop/index?id=${shopId}`)
 }
 
 // 点击商品
 const handleProductClick = () => {
   if (orderDetail.value.productId) {
-    navigateTo(`/pages-sub/product/detail?id=${orderDetail.value.productId}`)
+    navigateTo(`/pages-sub/trade/product/detail?id=${orderDetail.value.productId}`)
   }
 }
 
@@ -505,12 +505,12 @@ const handleNoteClick = () => {
 // 联系客服
 const handleContactService = () => {
   // TODO: 跳转到客服聊天页面
-  navigateTo('/pages-sub/chat/index')
+  navigateTo('/pages-sub/user/chat/index')
 }
 
 // 跳转到到期购买价页面
 const handlePurchasePriceClick = () => {
-  navigateTo('/pages-sub/order/purchase-price')
+  navigateTo('/pages-sub/trade/order/purchase-price')
 }
 
 // 取消订单

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="shop-page">
     <!-- 透明叠加导航栏 -->
     <OverlayNavBar title="店铺详情" :showBack="false" :withSpacer="true" />
@@ -370,7 +370,7 @@ const handleFilterClick = () => {
 }
 
 const handleProductClick = (product) => {
-  navigateTo('/pages-sub/product/detail', { id: product.id })
+  navigateTo('/pages-sub/trade/product/detail', { id: product.id })
 }
 
 // 工具栏选择回调

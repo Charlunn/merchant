@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 待收货详情页
  * 职责：展示待收货订单详情，支持查看物流
  * 使用者：订单列表页「查看物流」按钮（待收货状态）
@@ -302,13 +302,13 @@ const totalDiscount = computed(() => {
 // 点击店铺
 const handleShopClick = () => {
   const shopId = orderDetail.value.shopId || '1'
-  navigateTo(`/pages-sub/shop/index?id=${shopId}`)
+  navigateTo(`/pages-sub/ops/shop/index?id=${shopId}`)
 }
 
 // 点击商品
 const handleProductClick = () => {
   if (orderDetail.value.productId) {
-    navigateTo(`/pages-sub/product/detail?id=${orderDetail.value.productId}`)
+    navigateTo(`/pages-sub/trade/product/detail?id=${orderDetail.value.productId}`)
   }
 }
 
@@ -378,7 +378,7 @@ const handleNoteClick = () => {
 // 联系商家
 const handleContactSeller = () => {
   // TODO: 跳转到商家聊天页面
-  navigateTo('/pages-sub/chat/index')
+  navigateTo('/pages-sub/user/chat/index')
 }
 
 // 查看物流

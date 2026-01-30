@@ -1,5 +1,5 @@
-<template>
-  <view class="recharge-page">
+﻿<template>
+  <view class="recharge-page r-page">
     <!-- 透明叠加导航栏（随滚动从透明过渡到实色） -->
     <OverlayNavBar
       title="充值"
@@ -16,11 +16,11 @@
       <image class="balance-bg" src="/static/wallet/decor.png" mode="aspectFill" />
       <view class="balance-content">
         <view class="balance-label">账户余额(元)</view>
-        <view class="balance-amount-row">
+        <view class="balance-amount-row r-flex-between">
           <view class="balance-amount">{{ formatBalance }}</view>
           <view class="balance-withdraw-btn" @click="handleWithdraw">提现</view>
         </view>
-        <view class="balance-tabs">
+        <view class="balance-tabs r-flex">
           <view class="balance-tab" @click="handleRechargeRecord">
             <text>充值记录</text>
           </view>
@@ -35,7 +35,7 @@
     <!-- 充值金额选择 -->
     <view class="recharge-section-wrapper">
       <view class="recharge-section">
-        <view class="recharge-section-header">
+        <view class="recharge-section-header r-flex">
           <view class="recharge-section-indicator"></view>
           <text class="recharge-section-title">充值</text>
         </view>
@@ -150,15 +150,15 @@ const handleCustomInputBlur = () => {
 }
 
 const handleWithdraw = () => {
-  navigateTo('/pages-sub/withdraw/index')
+  navigateTo('/pages-sub/trade/withdraw/index')
 }
 
 const handleRechargeRecord = () => {
-  navigateTo('/pages-sub/recharge/records?tab=record')
+  navigateTo('/pages-sub/trade/recharge/records?tab=record')
 }
 
 const handleBalanceDetail = () => {
-  navigateTo('/pages-sub/recharge/records?tab=detail')
+  navigateTo('/pages-sub/trade/recharge/records?tab=detail')
 }
 
 const handleRecharge = async () => {

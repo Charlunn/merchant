@@ -15,26 +15,12 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted } from 'vue'
 import ConversationItem from '@/components/business/ConversationItem.vue'
 import Empty from '@/components/ui/Empty.vue'
-import { getConversationList } from '@/services/chat'
+import { useConversationList } from '@/domains/chat/useConversationList'
 
-const conversations = ref([])
-const loading = ref(false)
-
-const loadConversations = async () => {
-  loading.value = true
-  try {
-    // TODO: 替换为真实 API 调用
-    // const data = await getConversationList()
-    conversations.value = []
-  } catch (error) {
-    console.error('加载会话列表失败', error)
-  } finally {
-    loading.value = false
-  }
-}
+const { conversations, loading, loadConversations } = useConversationList()
 
 onMounted(() => {
   loadConversations()

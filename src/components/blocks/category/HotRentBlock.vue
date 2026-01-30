@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="hot-rent-block-wrap" :style="wrapStyle">
     <view class="hot-rent-panel" :style="panelStyle">
       <!-- 标题贴图 -->
@@ -387,7 +387,7 @@ const updateWindowWidth = () => {
 
 // 处理商品点击
 const handleProductClick = (product) => {
-  navigateTo("/pages-sub/product/detail", {
+  navigateTo("/pages-sub/trade/product/detail", {
     id: product.id,
     image: product.image || "",
   });

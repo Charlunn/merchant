@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="category-page">
     <!-- 自定义导航栏 -->
     <view class="category-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
@@ -63,6 +63,7 @@
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { navigateTo } from "@/utils/router";
 
 // 状态栏高度
 const statusBarHeight = ref(0);
@@ -369,30 +370,21 @@ const handleItemClick = (item, category) => {
   const brandId = item?.id || ''
   const brandName = item?.name || item?.title || ''
   
-  let url = '/pages-sub/product-list/index'
-  const params = []
+  const params = {}
   if (categoryId) {
-    params.push(`categoryId=${encodeURIComponent(categoryId)}`)
+    params.categoryId = categoryId
   }
   if (categoryName) {
-    params.push(`categoryName=${encodeURIComponent(categoryName)}`)
+    params.categoryName = categoryName
   }
   if (brandId) {
-    params.push(`brandId=${encodeURIComponent(brandId)}`)
+    params.brandId = brandId
   }
   if (brandName) {
-    params.push(`brandName=${encodeURIComponent(brandName)}`)
-  }
-  if (params.length > 0) {
-    url += '?' + params.join('&')
+    params.brandName = brandName
   }
   
-  uni.navigateTo({
-    url,
-    fail() {
-      uni.showToast({ title: '页面跳转失败', icon: 'none' })
-    }
-  })
+  navigateTo('/pages-sub/ops/product-list/index', params, 'navigate')
 };
 
 // 初始化

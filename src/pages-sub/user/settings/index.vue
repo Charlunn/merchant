@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="settings-page">
     <!-- 透明叠加导航栏 -->
     <OverlayNavBar title="设置" :withSpacer="true" />
@@ -55,7 +55,7 @@ import { navigateTo } from '@/utils/router'
 const authStore = useAuthStore()
 
 const handleAccountSecurity = () => {
-  navigateTo('/pages-sub/settings/account-security')
+  navigateTo('/pages-sub/user/settings/account-security')
 }
 
 // const handlePrivacyPolicy = () => {

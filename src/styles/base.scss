@@ -71,3 +71,29 @@
 .flex-1 {
   flex: 1;
 }
+
+/* ============================================
+   NEW (r- prefixed) - Use these for new code
+   LEGACY (do not use for new code) - Above
+   ============================================ */
+
+/* 通用工具类 (r- prefixed) */
+.r-text-center {
+  text-align: center;
+}
+
+.r-flex {
+  display: flex;
+}
+
+.r-flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.r-flex-between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}

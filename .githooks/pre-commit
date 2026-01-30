@@ -1,0 +1,21 @@
+#!/bin/sh
+#
+# Git pre-commit hook
+# 在提交前自动执行 npm run check:pages
+# 如果检查失败则阻止提交
+#
+
+echo "Running check:pages..."
+
+# 执行 check:pages 检查
+# -s 参数用于静默模式（减少 npm 输出）
+npm run -s check:pages
+
+# 检查返回码
+if [ $? -ne 0 ]; then
+    echo ""
+    echo "check:pages failed, abort commit."
+    exit 1
+fi
+
+exit 0

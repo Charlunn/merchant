@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="product-review-preview-card" @click="handleClick">
     <view class="product-review-preview-header">
       <text class="product-review-preview-title">评价{{ formatCount(reviewData.totalCount) }}</text>
@@ -34,9 +34,9 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { onMounted } from "vue";
 import { navigateTo } from "@/utils/router";
-import { getProductReviews } from "@/services/review";
+import { useProductReviews } from "@/domains/product/useProductReviews";
 
 const props = defineProps({
   productId: {
@@ -45,10 +45,7 @@ const props = defineProps({
   },
 });
 
-const reviewData = ref({
-  totalCount: 0,
-  list: [],
-});
+const { reviewData, loadPreview } = useProductReviews(() => props.productId);
 
 const formatCount = (count) => {
   if (count >= 10000) {
@@ -61,50 +58,14 @@ const formatCount = (count) => {
   return count.toString();
 };
 
-const loadPreview = async () => {
-  if (!props.productId) return;
-  
-  try {
-    // 优先显示5星评价
-    const result = await getProductReviews(props.productId, {
-      tab: "good", // 好评（4-5星）
-      page: 1,
-      limit: 3,
-    });
-    
-    // 如果好评不足3条，补充全部评价
-    if (result.list.length < 3) {
-      const allResult = await getProductReviews(props.productId, {
-        tab: "all",
-        page: 1,
-        limit: 3,
-      });
-      // 合并去重，优先显示5星
-      const goodReviews = result.list.filter(r => r.rating === 5);
-      const otherReviews = allResult.list.filter(r => !goodReviews.find(gr => gr.id === r.id));
-      reviewData.value = {
-        totalCount: allResult.totalCount,
-        list: [...goodReviews, ...otherReviews].slice(0, 3),
-      };
-    } else {
-      reviewData.value = {
-        totalCount: result.totalCount,
-        list: result.list.slice(0, 3),
-      };
-    }
-  } catch (error) {
-    // 静默处理错误
-  }
-};
-
 const handleClick = () => {
   if (props.productId) {
-    navigateTo("/pages-sub/product/reviews", { id: props.productId });
+    navigateTo("/pages-sub/trade/product/reviews", { id: props.productId });
   }
 };
 
 onMounted(() => {
-  loadPreview();
+  loadPreview(3);
 });
 </script>
 

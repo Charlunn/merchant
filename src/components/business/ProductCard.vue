@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 商品卡片组件
  * 职责：展示商品信息卡片
  * 使用者：商品列表、商品流
@@ -27,7 +27,7 @@ const props = defineProps({
 })
 
 const handleClick = () => {
-  navigateTo('/pages-sub/product/detail', { id: props.product.id })
+  navigateTo('/pages-sub/trade/product/detail', { id: props.product.id })
 }
 </script>
 

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 我的页面头部区块组件
  * 职责：展示用户头像、昵称等信息（登录/未登录状态）
  * 使用者：我的页面
@@ -34,11 +34,11 @@ const isLoggedIn = computed(() => authStore.isLoggedIn)
 const userInfo = computed(() => authStore.userInfo || {})
 
 const handleAvatarClick = () => {
-  navigateTo('/pages-sub/profile/index')
+  navigateTo('/pages-sub/user/profile/index')
 }
 
 const handleLogin = () => {
-  navigateTo('/pages-sub/auth/index')
+  navigateTo('/pages-sub/user/auth/index')
 }
 
 </script>

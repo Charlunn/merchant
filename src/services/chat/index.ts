@@ -5,7 +5,7 @@
 import { DATA_MODE } from '@/config/dataMode'
 import * as chatMock from './chat.mock'
 import * as chatApi from './chat.api'
-import type { Conversation, ChatMessage } from '@/domains/chat/models'
+import type { Conversation, ChatMessage } from '@/shared/models/chat'
 
 const chatService = DATA_MODE === 'mock' ? chatMock : chatApi
 

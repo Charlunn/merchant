@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 路由守卫工具
  * 职责：提供路由拦截、登录检查等功能
  * 使用者：需要权限控制的页面
@@ -23,6 +23,6 @@ export function requireAuth(callback) {
   if (isLoggedIn()) {
     callback && callback()
   } else {
-    navigateTo('/pages-sub/auth/index', {}, 'navigate')
+    navigateTo('/pages-sub/user/auth/index', {}, 'navigate')
   }
 }

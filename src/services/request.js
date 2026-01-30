@@ -87,13 +87,21 @@ export function request(options) {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data)
         } else if (res.statusCode === 401) {
-          // token 过期，清除登录状态
+          // token 过期：清理登录态（保留）
           authStore.logout()
-          uni.showToast({
-            title: '登录已过期',
-            icon: 'none'
-          })
-          reject(new Error('未授权'))
+
+          // 抛结构化错误（给上层统一处理）
+          const err = new Error('登录已过期')
+          err.code = 'UNAUTHORIZED'
+          err.statusCode = 401
+
+          // 通知上层（不属于 UI 操作，只是事件）
+          // 如果你担心 uni.$emit 不可用：保留 try/catch，不影响主流程
+          try {
+            uni.$emit && uni.$emit('AUTH_ERROR', err)
+          } catch (e) { }
+
+          reject(err)
         } else {
           reject(new Error(res.data?.message || '请求失败'))
         }

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view
     class="product-detail-page"
     :class="{ 'product-detail-page-locked': showSelector || showParamsModal }"
@@ -373,7 +373,7 @@ const handleSelectorConfirm = (result) => {
 };
 
 const handleDeliveryClick = () => {
-  navigateTo("/pages-sub/address/index", { from: "product-detail" });
+  navigateTo("/pages-sub/trade/address/index", { from: "product-detail" });
 };
 
 const handleParamsClick = () => {
@@ -381,7 +381,7 @@ const handleParamsClick = () => {
 };
 
 const handleShopClick = () => {
-  navigateTo('/pages-sub/shop/index', { shopId: shopId.value })
+  navigateTo('/pages-sub/ops/shop/index', { shopId: shopId.value })
 }
 
 const handleFollowClick = async () => {
@@ -404,7 +404,7 @@ const handleNavHomeClick = () => {
 const handleNavServiceClick = () => {
   // console.log('点击客服')
   // 跳转到消息页的客服聊天页
-  navigateTo('/pages-sub/chat/index', {
+  navigateTo('/pages-sub/user/chat/index', {
     shopName: '客服',
     shopId: shopId.value
   })
@@ -456,7 +456,7 @@ const productParams = computed(() => {
 
 // ProductSelector 内地址点击跳转
 const goAddressPage = () => {
-  navigateTo("/pages-sub/address/index", { from: "product-detail" });
+  navigateTo("/pages-sub/trade/address/index", { from: "product-detail" });
 };
 
 // 监听地址选择事件（本单选择地址，不影响默认地址）

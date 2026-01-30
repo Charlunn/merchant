@@ -20,13 +20,13 @@ export function resolveLink(link: LinkSchema): ResolvedLink {
     case "product":
       return {
         kind: "page",
-        url: "/src/pages-sub/product/detail",
+        url: "/pages-sub/trade/product/detail",
         params: { id: link.value },
       };
     case "category":
       return {
         kind: "page",
-        url: "/src/pages/category/index",
+        url: "/pages/category/index",
         params: { type: link.value },
       };
     case "page":
@@ -38,19 +38,19 @@ export function resolveLink(link: LinkSchema): ResolvedLink {
     case "webview":
       return {
         kind: "page",
-        url: "/src/pages-sub/webview/index",
+        url: "/pages-sub/common/webview/index",
         params: { url: link.value },
       };
     case "rank":
       return {
         kind: "page",
-        url: "/src/pages-sub/product/list",
+        url: "/pages-sub/trade/product/list",
         params: { rankId: link.value },
       };
     default:
       return {
         kind: "tab",
-        url: "/src/pages/home/index",
+        url: "/pages/home/index",
       };
   }
 }

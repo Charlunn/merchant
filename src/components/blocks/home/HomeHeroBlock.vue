@@ -1,4 +1,4 @@
-/** * 首页 Hero 区块组件 *
+﻿/** * 首页 Hero 区块组件 *
 职责：展示首页顶部区域（背景图、定位、搜索、扫码入口） * 使用者：首页 */
 <template>
   <view class="home-hero">
@@ -390,14 +390,14 @@ const handleWindowResize = () => {
  * 跳转到地址选择页
  */
 const handleLocation = () => {
-  navigateTo("/pages-sub/address-select/index");
+  navigateTo("/pages-sub/trade/address-select/index");
 };
 
 /**
  * 处理搜索点击
  */
 const handleSearch = () => {
-  navigateTo("/pages-sub/search/index");
+  navigateTo("/pages-sub/common/search/index");
 };
 
 /**

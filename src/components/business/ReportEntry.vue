@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 举报入口组件
  * 职责：提供举报功能的入口
  * 使用者：商品详情、用户资料等页面
@@ -24,7 +24,7 @@ const props = defineProps({
 })
 
 const handleClick = () => {
-  navigateTo('/pages-sub/report/create', {
+  navigateTo('/pages-sub/ops/report/create', {
     targetType: props.targetType,
     targetId: props.targetId
   })

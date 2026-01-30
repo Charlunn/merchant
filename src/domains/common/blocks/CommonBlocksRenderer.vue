@@ -3,6 +3,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import UnknownBlock from '@/shared/ui/UnknownBlock.vue'
 
 const props = defineProps({
@@ -12,7 +13,8 @@ const props = defineProps({
   }
 })
 
-const blockType = props.block.type
+const blockType = computed(() => props.block.type)
+const blockProps = computed(() => props.block.props || props.block.data || {})
 </script>
 
 <style lang="scss" scoped>

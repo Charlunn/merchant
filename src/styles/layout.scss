@@ -52,3 +52,33 @@
 .page-content {
   padding: var(--sp-md, 16px);
 }
+
+/* ============================================
+   NEW (r- prefixed) - Use these for new code
+   LEGACY (do not use for new code) - Above
+   ============================================ */
+
+/* 页面容器 (r- prefixed) */
+.r-page {
+  min-height: 100vh;
+  background-color: var(--c-bg-secondary, #f7f8fa);
+}
+
+/* 带 TabBar 的页面容器 (r- prefixed) */
+.r-with-tabbar {
+  padding-bottom: calc(var(--safe-bottom, 0px) + 50px); /* TabBar 高度约 50px */
+}
+
+/* 内容容器 (r- prefixed) */
+.r-container {
+  width: 100%;
+  max-width: 750px; /* 设计稿基准宽度 */
+  margin: 0 auto;
+  padding-left: var(--sp-md, 16px);
+  padding-right: var(--sp-md, 16px);
+}
+
+/* 页面内容区域 (r- prefixed) */
+.r-page-content {
+  padding: var(--sp-md, 16px);
+}

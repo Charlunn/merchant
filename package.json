@@ -4,10 +4,13 @@
   "description": "租赁 uni-app 项目",
   "main": "main.js",
   "scripts": {
+    "check:renderers": "node scripts/checkRenderers.mjs",
     "dev:h5": "uni -p h5",
     "dev:mp-weixin": "uni -p mp-weixin",
     "build:h5": "uni build -p h5",
-    "build:mp-weixin": "uni build -p mp-weixin"
+    "build:mp-weixin": "uni build -p mp-weixin",
+    "check:pages": "node scripts/check-pages.mjs",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@dcloudio/uni-app": "3.0.0-4080720251210001",

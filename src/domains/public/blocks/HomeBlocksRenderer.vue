@@ -19,6 +19,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import HomeHeroBlock from '@/components/blocks/home/HomeHeroBlock.vue'
 import CategoryNavBlock from '@/components/blocks/home/CategoryNavBlock.vue'
 import HotRankTabsBlock from '@/components/blocks/home/HotRankTabsBlock.vue'
@@ -32,8 +33,8 @@ const props = defineProps({
   }
 })
 
-const blockType = props.block.type
-const blockProps = props.block.props || props.block.data || {}
+const blockType = computed(() => props.block.type)
+const blockProps = computed(() => props.block.props || props.block.data || {})
 </script>
 
 <style lang="scss" scoped>

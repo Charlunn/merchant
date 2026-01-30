@@ -4,7 +4,7 @@
  * 注意：先占位，后续接真接口时只需改此文件和 mapper.ts
  */
 import { get, post } from '../request'
-import type { Conversation, ChatMessage } from '@/domains/chat/models'
+import type { Conversation, ChatMessage } from '@/shared/models/chat'
 import { mapConversation, mapMessage } from './mapper'
 import type { ApiConversation, ApiMessage } from './types'
 

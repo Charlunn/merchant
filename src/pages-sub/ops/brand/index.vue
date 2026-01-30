@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="brand-page">
     <!-- 透明叠加导航栏 -->
     <OverlayNavBar :title="brandName || '品牌'" :withSpacer="true" />
@@ -349,7 +349,7 @@ const applySorting = () => {
 
 // 商品点击跳转
 const handleProductClick = (product) => {
-  navigateTo('/pages-sub/product/detail', { id: product.id })
+  navigateTo('/pages-sub/trade/product/detail', { id: product.id })
 }
 </script>
 

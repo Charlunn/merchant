@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="address-page">
     <view class="address-list">
       <view
@@ -235,7 +235,7 @@ const handleSelectAddress = (item) => {
 
 const handleEdit = (item) => {
   // 跳转到编辑页面，传递地址ID
-  navigateTo("/pages-sub/address/edit", { id: item.id });
+  navigateTo("/pages-sub/trade/address/edit", { id: item.id });
 };
 
 const handleDelete = (id) => {
@@ -264,7 +264,7 @@ const handleDelete = (id) => {
 
 const handleAdd = () => {
   // 跳转到编辑页面，不传递ID表示新增
-  navigateTo("/pages-sub/address/edit");
+  navigateTo("/pages-sub/trade/address/edit");
 };
 
 onMounted(() => {

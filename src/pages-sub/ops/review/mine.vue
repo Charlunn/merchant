@@ -1,61 +1,69 @@
 <template>
   <view class="page">
-    <!-- 独立背景层（fixed，承载渐变，从屏幕顶开始） -->
-    <view class="page-bg"></view>
-    
-    <!-- 透明叠加导航栏 -->
-    <OverlayNavBar title="我的评价" :withSpacer="true" />
-    
-    <!-- 页面内容（原结构不变） -->
-    <view class="page-content">
-    <!-- header：头像/用户名/统计 -->
-    <view class="page-header">
-      <image
-        :src="userInfo.avatar || '/static/icons/default-avatar.png'"
-        class="user-avatar"
-        mode="aspectFill"
-      />
-      <view class="header-info">
-        <text class="user-name">{{ userInfo.nickname || userInfo.username || '用户' }}</text>
-        <view class="user-stats">
-          <view class="stat-item">
-            <text class="stat-value">{{ stats.reviewedCount || 0 }}</text>
-            <text class="stat-label">已评价</text>
+    <!-- hero-wrap：导航栏和头像区，带背景渐变 -->
+    <view class="hero-wrap">
+      <!-- 自定义导航栏（占位，非 fixed，有返回键） -->
+      <view class="review-navbar" :style="{ paddingTop: statusBarHeight + 'px' }">
+        <view class="review-navbar-inner">
+          <view class="review-navbar-back" @click="handleBack">
+            <text class="review-navbar-back-icon">‹</text>
           </view>
-          <view class="stat-item">
-            <text class="stat-value">{{ stats.likesCount || 0 }}</text>
-            <text class="stat-label">获赞数</text>
-          </view>
-          <view class="stat-item">
-            <text class="stat-value">{{ stats.viewsCount || 0 }}</text>
-            <text class="stat-label">浏览数</text>
+          <text class="review-navbar-title">我的评价</text>
+          <view class="review-navbar-placeholder"></view>
+        </view>
+      </view>
+      
+      <!-- header：头像/用户名/统计 -->
+      <view class="page-header">
+        <image
+          :src="userInfo.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg'"
+          class="user-avatar"
+          mode="aspectFill"
+        />
+        <view class="header-info">
+          <text class="user-name">{{ userInfo.nickname || userInfo.username || '用户' }}</text>
+          <view class="user-stats">
+            <view class="stat-item">
+              <text class="stat-value">{{ stats.reviewedCount || 0 }}</text>
+              <text class="stat-label">已评价</text>
+            </view>
+            <view class="stat-item">
+              <text class="stat-value">{{ stats.likesCount || 0 }}</text>
+              <text class="stat-label">获赞数</text>
+            </view>
+            <view class="stat-item">
+              <text class="stat-value">{{ stats.viewsCount || 0 }}</text>
+              <text class="stat-label">浏览数</text>
+            </view>
           </view>
         </view>
       </view>
     </view>
     
-    <!-- tabs-sticky：吸顶容器 -->
-    <view class="tabs-sticky">
-      <view class="segment-tabs-container">
-        <view 
-          class="segment-tab" 
-          :class="{ 'segment-tab-active': activeTab === 0 }"
-          @click="handleTabChange(0)"
-        >
-          <text class="segment-tab-text">待评价</text>
-        </view>
-        <view 
-          class="segment-tab" 
-          :class="{ 'segment-tab-active': activeTab === 1 }"
-          @click="handleTabChange(1)"
-        >
-          <text class="segment-tab-text">已评价</text>
+    <!-- content-wrap：tabs 和列表内容 -->
+    <view class="content-wrap">
+      <!-- tabs-sticky：吸顶容器 -->
+      <view class="tabs-sticky">
+        <view class="segment-tabs-container">
+          <view 
+            class="segment-tab" 
+            :class="{ 'segment-tab-active': activeTab === 0 }"
+            @click="handleTabChange(0)"
+          >
+            <text class="segment-tab-text">待评价</text>
+          </view>
+          <view 
+            class="segment-tab" 
+            :class="{ 'segment-tab-active': activeTab === 1 }"
+            @click="handleTabChange(1)"
+          >
+            <text class="segment-tab-text">已评价</text>
+          </view>
         </view>
       </view>
-    </view>
-    
-    <!-- content：列表滚动区域 -->
-    <view class="page-content">
+      
+      <!-- content：列表滚动区域 -->
+      <view class="page-content">
       <!-- 待评价列表 -->
       <view v-if="activeTab === 0" class="review-list">
         <view
@@ -130,15 +138,18 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import RatingStars from '@/components/ui/RatingStars.vue'
-import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { getPendingReviews, getMyReviews, deleteReview } from '@/services/review'
 import { navigateTo } from '@/utils/router'
+import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
+import { useSmartBack } from '@/composables/useSmartBack'
 
 onMounted(() => {
   loadData()
 })
 
 const authStore = useAuthStore()
+const statusBarHeight = useStatusBarHeight()
+const handleBack = useSmartBack()
 const activeTab = ref(0)
 const pendingList = ref([])
 const reviewedList = ref([])
@@ -176,7 +187,7 @@ const handleQuickRate = (item) => {
 }
 
 const handleGoReview = (item) => {
-  navigateTo('/pages-sub/review/create', { productId: item.productId })
+  navigateTo('/pages-sub/ops/review/create', { productId: item.productId })
 }
 
 const handleShowActions = (item) => {
@@ -223,27 +234,61 @@ const deleteReviewItem = async (item) => {
   display: flex;
   flex-direction: column;
   position: relative;
+  background-color: #F9F9F9;
 }
 
-// 独立背景层（fixed，承载渐变，从屏幕顶开始）
-.page-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 520rpx; // 根据设计需要调整高度
-  background: linear-gradient(120deg, #FFECE4 0%, #FFFFFF 100%); // 保持原渐变色值与方向
-  z-index: 0;
-  pointer-events: none; // 不拦截点击
+// hero-wrap：导航栏和头像区，带背景渐变
+.hero-wrap {
+  background: linear-gradient(180deg, #FBDFD6 0%, #F9F9F9 85%);
+  padding-bottom: 50rpx; // 延伸渐变区域
+  padding-left: 18rpx;
+  padding-right: 18rpx;
 }
 
-// 页面内容（原结构不变）
-.page-content {
-  position: relative;
-  z-index: 1;
+// 自定义导航栏（占位，非 fixed，有返回键）
+.review-navbar {
+  width: 100%;
+  background: transparent; // 透明背景，让渐变穿透
+}
+
+.review-navbar-inner {
+  height: 56px; // navH = 56（与分类页保持一致）
   display: flex;
-  flex-direction: column;
-  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--sp-md, 16px);
+  position: relative;
+}
+
+.review-navbar-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--fs-lg, 18px);
+  font-weight: var(--fw-bold, 700);
+  color: var(--c-text-primary, #323233);
+  white-space: nowrap;
+}
+
+.review-navbar-back {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.review-navbar-back-icon {
+  font-size: 32px;
+  color: var(--c-text-primary, #323233);
+  line-height: 1;
+}
+
+.review-navbar-placeholder {
+  width: 44px;
+  flex-shrink: 0;
 }
 
 .page-header {
@@ -251,7 +296,7 @@ const deleteReviewItem = async (item) => {
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
-  padding: var(--sp-md, 16px);
+  padding: 44rpx 14rpx 0;
   background: transparent; // 透明背景，让渐变穿透
   gap: var(--sp-md, 16px);
   
@@ -297,6 +342,11 @@ const deleteReviewItem = async (item) => {
       }
     }
   }
+}
+
+.content-wrap {
+  padding: 0;
+  margin-top: 0; // 内容区贴边，紧贴hero-wrap底部
 }
 
 .tabs-sticky {
@@ -378,7 +428,7 @@ const deleteReviewItem = async (item) => {
   flex: 1;
   overflow-y: auto;
   background-color: #ffffff; 
-  padding: var(--sp-md, 16px);
+  padding: var(--sp-md, 16px) 0;
   /* 确保内容区域与Tab无缝连接，可能需要调整padding-top如果视觉上有断层 */
   padding-top: var(--sp-md, 16px);
 }
@@ -449,6 +499,7 @@ const deleteReviewItem = async (item) => {
       display: -webkit-box;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
+      line-clamp: 2;
       overflow: hidden;
     }
     

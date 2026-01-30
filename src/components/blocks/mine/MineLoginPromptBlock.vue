@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 我的页面登录提示区块组件
  * 职责：在未登录时显示登录提示（可作为 LoginBanner 的替代或补充）
  * 使用者：我的页面
@@ -20,7 +20,7 @@ const authStore = useAuthStore()
 const isLoggedIn = computed(() => authStore.isLoggedIn)
 
 const handleLogin = () => {
-  navigateTo('/pages-sub/auth/index')
+  navigateTo('/pages-sub/user/auth/index')
 }
 </script>
 
