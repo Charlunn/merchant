@@ -510,6 +510,33 @@ const handleAction = (btn, item) => {
   } else if (btn.text === '查看进度') {
     // 跳转到售后页面
     navigateTo(`/pages-sub/trade/order/after-sale?orderId=${item.id}`)
+  } else if (btn.text === '确认收货') {
+    uni.showModal({
+      title: '提示',
+      content: '确认要收货吗？',
+      confirmColor: '#ff6b35', // 使用项目主题色
+      cancelColor: '#999999',
+      success: (res) => {
+        if (res.confirm) {
+          // 模拟后端确认收货逻辑
+          const orderIndex = MOCK_DB.findIndex(o => o.id === item.id)
+          if (orderIndex !== -1) {
+            MOCK_DB[orderIndex].status = 'finished'
+            MOCK_DB[orderIndex].statusDesc = '交易成功，期待您的评价'
+            MOCK_DB[orderIndex].buttons = [
+               { text: '再次购买', type: 'default' },
+               { text: '评价', type: 'default' }
+            ]
+            // 重新刷新列表
+            fetchOrderList()
+            uni.showToast({
+              title: '收货成功',
+              icon: 'none'
+            })
+          }
+        }
+      }
+    })
   } else {
     // 其他按钮点击处理
     console.log('点击了按钮:', btn.text, '订单ID:', item.id)
