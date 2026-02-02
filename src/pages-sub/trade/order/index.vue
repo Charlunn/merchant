@@ -363,20 +363,52 @@ const MOCK_DB = [
        { text: '确认收货', type: 'primary' }
     ]
   },
-  { 
-    id: 12, 
-    type: 'non-lease', 
-    status: 'after_sale', 
+  {
+    id: 12,
+    type: 'non-lease',
+    status: 'after_sale',
     shopName: 'Anker安克官方店',
-    title: 'Anker磁吸充电宝 10000mAh', 
+    title: 'Anker磁吸充电宝 10000mAh',
     image: '/static/icons/iPhoneIcon.png',
-    price: 129.00, 
-    specs: '白色; 20W快充', 
+    price: 129.00,
+    specs: '白色; 20W快充',
     count: 1,
     tags: ['七天无理由'],
     statusDesc: '换货申请已通过',
     buttons: [
-       { text: '填写退货物流', type: 'primary' }
+      { text: '填写退货物流', type: 'primary' }
+    ]
+  },
+  {
+    id: 13,
+    type: 'lease',
+    status: 'after_sale',
+    shopName: 'Apple产品影音数码专营店',
+    title: 'Apple/苹果 iPhone 17 Pro 256G',
+    image: '/static/icons/iPhoneIcon.png',
+    price: 666.66,
+    specs: 'iPhone 17 pro;到期可归还',
+    count: 1,
+    tags: ['官方授权', '在你身边'],
+    statusDesc: '请尽快寄回商品',
+    buttons: [
+      { text: '查看进度', type: 'primary' }
+    ]
+  },
+  {
+    id: 14,
+    type: 'lease',
+    status: 'after_sale',
+    shopName: 'Apple产品影音数码专营店',
+    title: 'Apple/苹果 iPhone 17 Pro 256G',
+    image: '/static/icons/iPhoneIcon.png',
+    price: 666.66,
+    specs: 'iPhone 17 pro;到期可归还',
+    count: 1,
+    tags: ['官方授权', '在你身边'],
+    statusDesc: '退款已完成',
+    buttons: [
+      { text: '查看进度', type: 'primary' }
     ]
   }
 ]

@@ -200,6 +200,131 @@
       </view>
     </view>
   </view>
+
+  <!-- 售后类型选择弹窗 -->
+  <view v-if="showAfterSaleModal" class="after-sale-modal-overlay" @click="handleCloseAfterSaleModal">
+    <view class="after-sale-modal-content" @click.stop>
+      <view class="after-sale-modal-header">
+        <text class="after-sale-modal-title">选择售后类型</text>
+        <text class="after-sale-modal-close" @click="handleCloseAfterSaleModal">×</text>
+      </view>
+      <view class="after-sale-modal-body">
+        <view class="after-sale-modal-tabs-container">
+          <text class="after-sale-modal-label">请选择售后类型</text>
+          <view class="after-sale-modal-tabs">
+            <view 
+              class="after-sale-modal-tab" 
+              :class="{ 'after-sale-modal-tab-active': selectedAfterSaleType === 'return' }"
+              @click="selectedAfterSaleType = 'return'"
+            >
+              退货/退租
+            </view>
+            <view 
+              class="after-sale-modal-tab" 
+              :class="{ 'after-sale-modal-tab-active': selectedAfterSaleType === 'exchange' }"
+              @click="selectedAfterSaleType = 'exchange'"
+            >
+              换货
+            </view>
+            <view 
+              class="after-sale-modal-tab" 
+              :class="{ 'after-sale-modal-tab-active': selectedAfterSaleType === 'resend' }"
+              @click="selectedAfterSaleType = 'resend'"
+            >
+              补寄
+            </view>
+          </view>
+        </view>
+
+        <!-- 订单信息盒子 -->
+        <view class="after-sale-order-card">
+          <view class="after-sale-order-shop">
+            <text class="after-sale-order-shop-name">{{ orderDetail.shopName }}</text>
+            <text class="after-sale-order-shop-arrow">›</text>
+          </view>
+          <view class="after-sale-order-product">
+            <!-- 黄色盒子 - 商品图片 -->
+            <view class="after-sale-order-product-image-container">
+              <image class="after-sale-order-product-image" :src="orderDetail.productImage" mode="aspectFit" />
+            </view>
+            
+            <!-- 红色盒子 - 商品信息 -->
+            <view class="after-sale-order-product-info">
+              <text class="after-sale-order-product-title">{{ orderDetail.productTitle }}</text>
+              <text class="after-sale-order-product-specs">{{ orderDetail.productSpecs }}</text>
+              <view class="after-sale-order-product-tags">
+                <text v-for="(tag, index) in orderDetail.productTags" :key="index" class="after-sale-order-product-tag">{{ tag }}</text>
+              </view>
+              <view class="after-sale-order-product-price-container">
+                <text v-if="orderDetail.isCreditFree" class="after-sale-order-product-tag after-sale-order-product-tag-credit">信用免押</text>
+                <text class="after-sale-order-product-deposit">¥{{ orderDetail.deposit }}</text>
+              </view>
+            </view>
+            
+            <!-- 蓝色盒子 - 数量 -->
+            <view class="after-sale-order-product-qty-container">
+              <text class="after-sale-order-product-price">{{ orderDetail.productPrice }}</text>
+              <text class="after-sale-order-product-qty">×{{ orderDetail.productCount }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="after-sale-modal-footer">
+        <view class="after-sale-modal-next-btn" @click="handleAfterSaleNext">
+          下一步
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 退款原因选择弹窗 -->
+  <view v-if="showRefundReasonModal" class="after-sale-modal-overlay" @click="handleCloseRefundReasonModal">
+    <view class="after-sale-modal-content" @click.stop>
+      <view class="after-sale-modal-header">
+        <text class="after-sale-modal-title">选择退款原因</text>
+        <text class="after-sale-modal-close" @click="handleCloseRefundReasonModal">×</text>
+      </view>
+      <view class="after-sale-modal-body">
+        <!-- 退款类型选项卡 -->
+        <view class="refund-type-tabs">
+          <view 
+            class="refund-type-tab" 
+            :class="{ 'refund-type-tab-active': selectedRefundType === 'returnRefund' }"
+            @click="selectedRefundType = 'returnRefund'"
+          >
+            退货退款
+          </view>
+          <view 
+            class="refund-type-tab" 
+            :class="{ 'refund-type-tab-active': selectedRefundType === 'refund' }"
+            @click="selectedRefundType = 'refund'"
+          >
+            退款
+          </view>
+        </view>
+
+        <!-- 退款原因列表 -->
+        <view class="refund-reason-list">
+          <view 
+            v-for="reason in refundReasons" 
+            :key="reason"
+            class="refund-reason-item"
+            @click="selectedRefundReason = reason"
+          >
+            <text class="refund-reason-text">{{ reason }}</text>
+            <view class="refund-reason-radio" :class="{ 'refund-reason-radio-active': selectedRefundReason === reason }">
+              <view v-if="selectedRefundReason === reason" class="refund-reason-radio-dot"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+      <view class="after-sale-modal-footer">
+        <view class="after-sale-modal-next-btn" @click="handleRefundReasonNext">
+          下一步
+        </view>
+      </view>
+    </view>
+  </view>
 </template>
 
 <script setup>
@@ -214,6 +339,28 @@ import ShopProductCard from '@/components/business/ShopProductCard.vue'
 
 const orderId = ref('')
 
+// 售后弹窗状态
+const showAfterSaleModal = ref(false)
+const selectedAfterSaleType = ref('return') // 默认选择退货/退租
+
+// 退款原因弹窗状态
+const showRefundReasonModal = ref(false)
+const selectedRefundType = ref('returnRefund') // 默认选择退货退款
+const selectedRefundReason = ref('买贵了/少用优惠') // 默认选择第一个原因
+
+// 退款原因列表
+const refundReasons = [
+  '买贵了/少用优惠',
+  '不想租了',
+  '协商一致退款',
+  '质量问题',
+  '缺少配件',
+  '假冒品牌',
+  '商品破损',
+  '卖家发错货',
+  '发票问题'
+]
+
 // Mock 订单数据（后续从接口获取）
 const orderDetail = ref({
   shopName: 'Apple产品影音数码专营店',
@@ -224,7 +371,7 @@ const orderDetail = ref({
   productCount: 1,
   productTags: ['99新', 'iPhone'],
   isCreditFree: true,
-  deposit: '6666.00',
+  deposit: '商品押金￥6666',
   rentStartDate: '2026.02.08', // 预计起租日
   rentEndDate: '2027.02.07', // 预计归还日
   returnDate: null, // 归还日期
@@ -350,7 +497,43 @@ const handlePurchasePriceClick = () => {
 
 // 申请售后
 const handleApplyAfterSale = () => {
-  // TODO: 跳转到售后页
+  showAfterSaleModal.value = true
+}
+
+// 关闭售后弹窗
+const handleCloseAfterSaleModal = () => {
+  showAfterSaleModal.value = false
+}
+
+// 售后下一步
+const handleAfterSaleNext = () => {
+  // 根据选择的售后类型跳转到不同的售后页面
+  console.log('选择的售后类型:', selectedAfterSaleType.value)
+  showAfterSaleModal.value = false
+  
+  // 如果选择的是退货/退租，打开退款原因弹窗
+  if (selectedAfterSaleType.value === 'return') {
+    showRefundReasonModal.value = true
+  } else {
+    // TODO: 跳转到对应的售后详情页
+    // navigateTo(`/pages-sub/trade/after-sale/${selectedAfterSaleType.value}?orderId=${orderId.value}`)
+  }
+}
+
+// 关闭退款原因弹窗
+const handleCloseRefundReasonModal = () => {
+  showRefundReasonModal.value = false
+}
+
+// 退款原因下一步
+const handleRefundReasonNext = () => {
+  // 处理退款原因选择
+  console.log('选择的退款类型:', selectedRefundType.value)
+  console.log('选择的退款原因:', selectedRefundReason.value)
+  showRefundReasonModal.value = false
+  
+  // TODO: 跳转到退款详情页或提交退款申请
+  // navigateTo(`/pages-sub/trade/after-sale/return?orderId=${orderId.value}&refundType=${selectedRefundType.value}&reason=${selectedRefundReason.value}`)
 }
 
 // 去购买
@@ -855,5 +1038,360 @@ onLoad((options) => {
 
 .order-return-bottom-btn-primary .order-return-bottom-btn-text {
   color: #ffffff;
+}
+
+/* 售后类型选择弹窗样式 */
+.after-sale-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(4px);
+}
+.after-sale-modal-tabs-container{
+  background-color: #f9f9f9;
+  padding: 16rpx;
+  border-radius: 8px;
+}
+
+.after-sale-modal-content {
+  background-color: #ffffff;
+  border-radius: 16px 16px 0 0;
+  width: 100%;
+  max-height: 60vh;
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+  animation: modalSlideUp 0.3s ease-out;
+}
+
+@keyframes modalSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.after-sale-modal-header {
+  padding: 20px;
+  padding-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.after-sale-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #333333;
+}
+
+.after-sale-modal-close {
+  font-size: 24px;
+  color: #999999;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.after-sale-modal-body {
+  padding: 10px;
+}
+
+.after-sale-modal-label {
+  display: block;
+  font-size: 14px;
+  color: #666666;
+  margin-bottom: 16px;
+}
+
+.after-sale-modal-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 12rpx;
+}
+
+.after-sale-modal-tab {
+  flex: 1;
+  padding: 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 14px;
+  color: #666666;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.after-sale-modal-tab-active {
+  border-color: #ff6b35;
+  color: #ff6b35;
+  background-color: rgba(255, 107, 53, 0.05);
+}
+
+.after-sale-modal-footer {
+  padding: 0 20px 20px;
+}
+
+.after-sale-modal-next-btn {
+  width: 100%;
+  height: 48px;
+  background-color: #ff6b35;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 500;
+  color: #ffffff;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+  
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+/* 订单信息盒子样式 */
+.after-sale-order-card {
+  margin-top: 20px;
+  padding: 16px;
+  background-color: #f9f9f9;
+  border-radius: 8px;
+}
+
+.after-sale-order-shop {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  margin-bottom: 12px;
+}
+
+.after-sale-order-shop-name {
+  width: 370rpx;
+  height: 31rpx;
+  font-family: PingFang SC;
+  white-space: nowrap; /* 强制文本不换行 */
+  font-weight: bold;
+  font-size: 30rpx;
+  color: #333333;
+}
+
+.after-sale-order-shop-arrow {
+  font-size: 16px;
+  color: #999999;
+}
+
+.after-sale-order-product {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+/* 黄色盒子 - 商品图片 */
+.after-sale-order-product-image-container {
+  width: 80px;
+  height: 80px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.after-sale-order-product-image {
+  width: 72px;
+  height: 72px;
+  border-radius: 2px;
+}
+
+/* 红色盒子 - 商品信息 */
+.after-sale-order-product-info {
+  flex: 1;
+  width: 300rpx;
+  border-radius: 4px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.after-sale-order-product-title {
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis; 
+  font-family: PingFang SC;
+  font-weight: 500;
+  font-size: 28rpx;
+  color: #333333;
+}
+
+.after-sale-order-product-specs {
+  font-size: 12px;
+  color: #999999;
+  line-height: 1.3;
+}
+
+.after-sale-order-product-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.after-sale-order-product-tag {
+  font-family: PingFang SC;
+  font-weight: 500;
+  font-size: 20rpx;
+  color: #FB6E19;
+  background-color: rgba(255, 107, 53, 0.1);
+  padding: 3rpx 12rpx;
+  border-radius: 20rpx;
+}
+
+.after-sale-order-product-tag-credit {
+  width: 100rpx;
+  height: 30rpx;
+  background: #FB6E19;
+  border-radius: 10rpx;
+  font-family: PingFang SC;
+  font-weight: 500;
+  font-size: 20rpx;
+  color: #FFFFFF;
+}
+.after-sale-order-product-deposit {
+  margin: 0 12rpx;
+  font-family: PingFang SC;
+  font-weight: 500;
+  font-size: 24rpx;
+  color: #999999;
+}
+
+/* 蓝色盒子 - 数量 */
+.after-sale-order-product-qty-container {
+  width: 48px;
+  height: 80px;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+.after-sale-order-product-price{
+  font-family: PingFang SC;
+  font-weight: 800;
+  font-size: 25rpx;
+  color: #333333;
+}
+
+.after-sale-order-product-qty {
+  text-align: right; 
+  font-family: PingFang SC;
+  font-weight: 500;
+  font-size: 24rpx;
+  color: #999999;
+}
+
+/* 退款原因选择弹窗样式 */
+.refund-type-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 20px;
+  background-color: #f9f9f9;
+  padding: 18px;
+  border-radius: 8px;
+}
+
+.refund-type-tab {
+  flex: 0.3;
+  padding: 10px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 14px;
+  color: #666666;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid #e0e0e0;
+  
+  &:active {
+    opacity: 0.7;
+  }
+}
+
+.refund-type-tab-active {
+  color: #ff6b35;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border: 1px solid #ff6b35;
+}
+
+.refund-reason-list {
+  margin-top: 12px;
+  background: #F9F9F9;
+  border-radius: 20rpx;
+  padding: 12px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.refund-reason-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0;
+  
+  &:last-child {
+    border-bottom: none;
+  }
+  
+  &:active {
+    background-color: #f9f9f9;
+  }
+}
+
+.refund-reason-text {
+  font-family: PingFang SC;
+  font-weight: 500;
+  font-size: 26rpx;
+  color: #333333;
+}
+
+.refund-reason-radio {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #d9d9d9;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.refund-reason-radio-active {
+  border-color: #ff6b35;
+  background-color: rgba(255, 107, 53, 0.1);
+}
+
+.refund-reason-radio-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #ff6b35;
 }
 </style>
