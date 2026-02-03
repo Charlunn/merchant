@@ -36,10 +36,16 @@
       </view>
       <view v-else class="overlay-navbar__placeholder"></view>
       
-      <text 
-        class="overlay-navbar__title"
-        :style="{ color: titleColor }"
-      >{{ title }}</text>
+      <!-- 标题区域（包含左侧图标和标题，整体居中） -->
+      <view class="overlay-navbar__title-wrapper">
+        <view v-if="$slots.left" class="overlay-navbar__left">
+          <slot name="left"></slot>
+        </view>
+        <text 
+          class="overlay-navbar__title"
+          :style="{ color: titleColor }"
+        >{{ title }}</text>
+      </view>
       
       <view class="overlay-navbar__right">
         <slot name="right"></slot>
@@ -372,10 +378,23 @@ const handleBack = () => {
     }
   }
   
-  &__title {
+  &__title-wrapper {
     position: absolute;
     left: 50%;
     transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  
+  &__left {
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  
+  &__title {
     font-size: var(--nav-title-size, 18px);
     font-weight: var(--nav-title-weight, 700);
     color: var(--nav-title-color, #323233);

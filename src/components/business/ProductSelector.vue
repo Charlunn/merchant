@@ -2,10 +2,11 @@
   <view
     v-if="show"
     class="product-selector-mask"
+    :class="{ 'product-selector-mask-active': isAnimating }"
     @click="handleMaskClick"
     @touchmove.stop.prevent
   >
-    <view class="product-selector" @click.stop @touchmove.stop>
+    <view class="product-selector" :class="{ 'product-selector-active': isAnimating }" @click.stop @touchmove.stop>
       <!-- 顶部价格信息区域 -->
       <view class="product-selector-top">
         <view class="product-selector-top-content">
@@ -30,17 +31,13 @@
           </view>
         </view>
         <view class="product-selector-finance">
-          <view
-            class="product-selector-finance-item"
-            @click="handleFirstPaymentClick"
-          >
+          <view class="product-selector-finance-item product-selector-finance-item-disabled">
             <view class="product-selector-finance-content">
               <text class="product-selector-finance-amount"
                 >¥{{ firstPayment }}</text
               >
               <view class="product-selector-finance-label-row">
                 <text class="product-selector-finance-label">首期租金</text>
-                <text class="product-selector-finance-arrow">›</text>
               </view>
             </view>
           </view>
@@ -254,60 +251,78 @@
       </view>
     </view>
 
-    <!-- 时间配置弹窗 -->
-    <view
-      v-if="showTimeConfig"
-      class="time-config-mask"
-      @click="handleTimeConfigMaskClick"
-      @touchmove.stop.prevent
-    >
-      <view class="time-config-modal" @click.stop @touchmove.stop>
-        <view class="time-config-header">
-          <text class="time-config-title">配置租期时间</text>
-          <view class="time-config-close" @click="handleTimeConfigClose">×</view>
+    <!-- 租金付款计划弹窗 -->
+    <view v-if="showRentPlanModal" class="rent-plan-modal-mask" @click="handleCloseRentPlanModal">
+      <view class="rent-plan-modal" @click.stop>
+        <!-- 标题栏 -->
+        <view class="rent-plan-modal-header">
+          <text class="rent-plan-modal-title">租金付款计划</text>
+          <view class="rent-plan-modal-close" @click="handleCloseRentPlanModal">
+            <text class="rent-plan-modal-close-icon">×</text>
+          </view>
         </view>
-        <view class="time-config-content">
-          <view class="time-config-item">
-            <text class="time-config-label">起租日期</text>
-            <picker
-              mode="date"
-              :value="tempStartDate"
-              @change="handleStartDateChange"
-              class="time-config-picker"
-            >
-              <view class="time-config-picker-trigger">
-                <text class="time-config-value">{{ tempStartDate || "请选择" }}</text>
-                <text class="time-config-arrow">›</text>
+
+        <!-- 总金额 -->
+        <view class="rent-plan-modal-total">
+          <text class="rent-plan-modal-total-amount">¥{{ totalRentAmount }}</text>
+          <text class="rent-plan-modal-total-label">总租金(元)</text>
+        </view>
+
+        <!-- 分期列表 -->
+        <view class="rent-plan-modal-list">
+          <view
+            v-for="(item, index) in rentPlanList"
+            :key="index"
+            class="rent-plan-modal-item"
+          >
+            <view class="rent-plan-modal-item-left-container">
+              <view class="rent-plan-modal-item-left">
+                <text class="rent-plan-modal-item-label">{{ item.label }}</text>
               </view>
-            </picker>
-          </view>
-          <view class="time-config-item">
-            <text class="time-config-label">租期（天）</text>
-            <input
-              v-model="tempRentDays"
-              type="number"
-              class="time-config-input"
-              placeholder="请输入租期天数"
-              placeholder-style="color: #c8c9cc;"
-            />
-          </view>
-          <view class="time-config-item">
-            <text class="time-config-label">结束日期</text>
-            <text class="time-config-value-readonly">{{ tempEndDate || "根据起租日期和租期自动计算" }}</text>
+            </view>
+            <view class="rent-plan-modal-item-dot-container">
+              <view class="rent-plan-modal-item-dot-wrapper">
+                <!-- 上段竖线：第一项隐藏但占位（保持对齐） -->
+                <view
+                  class="timeline-line timeline-line--top"
+                  :class="{ hidden: index === 0 }"
+                ></view>
+
+                <!-- 橙色节点点：纯CSS画圆（不要切图） -->
+                <view class="timeline-dot"></view>
+
+                <!-- 下段竖线：最后一项隐藏但占位（保持对齐） -->
+                <view
+                  class="timeline-line timeline-line--bottom"
+                  :class="{ hidden: index === rentPlanList.length - 1 }"
+                ></view>
+              </view>
+            </view>
+            <view class="rent-plan-modal-item-right-container">
+              <view class="rent-plan-modal-item-right">
+                <text class="rent-plan-modal-item-amount">{{ item.amount }}</text>
+                <text class="rent-plan-modal-item-date">{{ item.date }}</text>
+              </view>
+            </view>
           </view>
         </view>
-        <view class="time-config-footer">
-          <view class="time-config-btn time-config-btn-cancel" @click="handleTimeConfigClose">取消</view>
-          <view class="time-config-btn time-config-btn-save" @click="handleTimeConfigSave">保存</view>
+
+        <!-- 确定按钮 -->
+        <view class="rent-plan-modal-footer">
+          <view class="rent-plan-modal-btn" @click="handleCloseRentPlanModal">
+            <text class="rent-plan-modal-btn-text">确定</text>
+          </view>
         </view>
       </view>
     </view>
+
   </view>
 </template>
 
 <script setup>
-import { ref, computed, watch } from "vue";
+import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import { getEnvConfig } from "@/config/env";
+import { navigateTo } from "@/utils/router";
 
 const props = defineProps({
   show: {
@@ -364,25 +379,9 @@ const startDate = ref("2026.1.13");
 const endDate = ref("2026.6.13");
 const agreementChecked = ref(false);
 
-// 时间配置弹窗状态
-const showTimeConfig = ref(false);
-const tempStartDate = ref("");
-const tempRentDays = ref("");
-const tempEndDate = computed(() => {
-  if (tempStartDate.value && tempRentDays.value) {
-    const start = new Date(tempStartDate.value);
-    const days = parseInt(tempRentDays.value) || 0;
-    if (isNaN(start.getTime())) return "";
-    const end = new Date(start);
-    end.setDate(end.getDate() + days);
-    // 格式化为 YYYY-MM-DD
-    const year = end.getFullYear();
-    const month = String(end.getMonth() + 1).padStart(2, "0");
-    const day = String(end.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }
-  return "";
-});
+// 动画状态
+const isAnimating = ref(false);
+
 
 // 租期配置文本显示
 const rentConfigText = computed(() => {
@@ -445,6 +444,8 @@ const defaultPeriodOptions = [
   { label: "180天", value: "180" },
   { label: "365天", value: "365" },
   { label: "400天", value: "400" },
+  { label: "500天", value: "500" },
+  { label: "1000天", value: "1000" },
 ];
 
 const envConfig = getEnvConfig();
@@ -453,35 +454,47 @@ const modelOptions = computed(() => {
   if (props.modelOptions.length > 0) {
     return props.modelOptions;
   }
-  return envConfig.mock ? defaultModelOptions : [];
+  // 开发环境或 mock 模式下显示默认选项
+  return (envConfig.mock || envConfig.isDev) ? defaultModelOptions : [];
 });
 
 const rentalOptions = computed(() => {
   if (props.rentalOptions.length > 0) {
     return props.rentalOptions;
   }
-  return envConfig.mock ? defaultRentalOptions : [];
+  // 开发环境或 mock 模式下显示默认选项
+  return (envConfig.mock || envConfig.isDev) ? defaultRentalOptions : [];
 });
 
 const colorOptions = computed(() => {
   if (props.colorOptions.length > 0) {
     return props.colorOptions;
   }
-  return envConfig.mock ? defaultColorOptions : [];
+  // 开发环境或 mock 模式下显示默认选项
+  return (envConfig.mock || envConfig.isDev) ? defaultColorOptions : [];
 });
 
 const storageOptions = computed(() => {
   if (props.storageOptions.length > 0) {
     return props.storageOptions;
   }
-  return envConfig.mock ? defaultStorageOptions : [];
+  // 开发环境或 mock 模式下显示默认选项
+  return (envConfig.mock || envConfig.isDev) ? defaultStorageOptions : [];
 });
 
 const periodOptions = computed(() => {
+  // 自选租期选项（始终放在第一个）
+  const customOption = { label: "自选租期", value: "custom" };
+  
+  let options = [];
   if (props.periodOptions.length > 0) {
-    return props.periodOptions;
+    options = props.periodOptions;
+  } else if (envConfig.mock || envConfig.isDev) {
+    options = defaultPeriodOptions;
   }
-  return envConfig.mock ? defaultPeriodOptions : [];
+  
+  // 将自选租期放在第一个位置
+  return [customOption, ...options];
 });
 
 const dateRangeText = computed(() => {
@@ -544,6 +557,15 @@ const handleStorageChange = (value) => {
 };
 
 const handlePeriodChange = (value) => {
+  // 如果选择的是"自选租期"，跳转到租期选择页面（选择租期天数）
+  if (value === "custom") {
+    const params = {
+      mode: 'period', // 标识是选择租期天数
+      rentDays: selectedPeriod.value || rentConfig.value?.rentDays || '365'
+    }
+    navigateTo('/pages-sub/trade/rental-period-select/index', params)
+    return;
+  }
   selectedPeriod.value = value;
   updateEndDate();
 };
@@ -564,62 +586,14 @@ const formatDate = (date) => {
 };
 
 const handleDateSelect = () => {
-  // 打开时间配置弹窗，初始化临时值
-  if (rentConfig.value) {
-    tempStartDate.value = rentConfig.value.startDate || startDate.value.replace(/\./g, "-");
-    tempRentDays.value = rentConfig.value.rentDays || selectedPeriod.value;
-  } else {
-    tempStartDate.value = startDate.value.replace(/\./g, "-");
-    tempRentDays.value = selectedPeriod.value;
+  // 跳转到租期选择页面
+  const params = {
+    rentDays: selectedPeriod.value || rentConfig.value?.rentDays || '365',
+    startDate: rentConfig.value?.startDate || startDate.value.replace(/\./g, '-') || ''
   }
-  showTimeConfig.value = true;
+  navigateTo('/pages-sub/trade/rental-period-select/index', params)
 };
 
-const handleStartDateChange = (e) => {
-  tempStartDate.value = e.detail.value;
-};
-
-const handleTimeConfigMaskClick = () => {
-  handleTimeConfigClose();
-};
-
-const handleTimeConfigClose = () => {
-  showTimeConfig.value = false;
-};
-
-const handleTimeConfigSave = () => {
-  if (!tempStartDate.value) {
-  uni.showToast({
-      title: "请选择起租日期",
-    icon: "none",
-    });
-    return;
-  }
-  if (!tempRentDays.value || parseInt(tempRentDays.value) <= 0) {
-    uni.showToast({
-      title: "请输入有效的租期天数",
-      icon: "none",
-    });
-    return;
-  }
-  
-  // 保存租期配置
-  rentConfig.value = {
-    startDate: tempStartDate.value,
-    rentDays: parseInt(tempRentDays.value),
-    endDate: tempEndDate.value,
-  };
-  
-  // 更新内部日期显示
-  startDate.value = tempStartDate.value.replace(/-/g, ".");
-  endDate.value = tempEndDate.value.replace(/-/g, ".");
-  
-  showTimeConfig.value = false;
-  uni.showToast({
-    title: "配置已保存",
-    icon: "success",
-  });
-};
 
 const handleQuantityDecrease = () => {
   if (quantity.value > 1) {
@@ -634,9 +608,74 @@ const handleQuantityIncrease = () => {
 };
 
 const handleClose = () => {
-  emit("update:show", false);
-  emit("close");
+  // 先触发关闭动画
+  isAnimating.value = false;
+  // 等待动画完成后再关闭
+  setTimeout(() => {
+    emit("update:show", false);
+    emit("close");
+  }, 300);
 };
+
+// 监听租期选择结果
+const handleRentalPeriodSelected = (result) => {
+  if (result) {
+    // 如果只返回了租期天数（选择租期模式）
+    if (result.rentDays && !result.startDate) {
+      // 更新租期天数
+      selectedPeriod.value = String(result.rentDays)
+      updateEndDate()
+      return
+    }
+    
+    // 更新租期配置（选择起租日期模式）
+    rentConfig.value = {
+      startDate: result.startDate,
+      rentDays: result.rentDays,
+      endDate: result.endDate
+    }
+    
+    // 更新内部日期显示
+    if (result.startDate) {
+      startDate.value = result.startDate.replace(/-/g, '.')
+    }
+    if (result.endDate) {
+      endDate.value = result.endDate.replace(/-/g, '.')
+    }
+    
+    // 更新租期天数
+    if (result.rentDays) {
+      selectedPeriod.value = String(result.rentDays)
+    }
+  }
+}
+
+// 监听 show 变化，触发动画
+watch(
+  () => props.show,
+  (newVal) => {
+    if (newVal) {
+      // 弹窗打开时，在下一帧触发动画（确保 DOM 已渲染）
+      nextTick(() => {
+        isAnimating.value = true;
+      });
+    } else {
+      // 弹窗关闭时，重置动画状态
+      isAnimating.value = false;
+    }
+  },
+  { immediate: true }
+);
+
+onMounted(() => {
+  // 监听租期选择事件
+  uni.$on('rentalPeriodSelected', handleRentalPeriodSelected)
+})
+
+onUnmounted(() => {
+  // 移除事件监听
+  uni.$off('rentalPeriodSelected', handleRentalPeriodSelected)
+})
 
 const handleMaskClick = () => {
   handleClose();
@@ -651,26 +690,36 @@ const handleAgreementToggle = () => {
   agreementChecked.value = !agreementChecked.value;
 };
 
-const handleFirstPaymentClick = () => {
-  uni.showToast({
-    title: "首期租金详情",
-    icon: "none",
-  });
-};
+// 租金付款计划弹窗
+const showRentPlanModal = ref(false)
+
+// 租金付款计划数据
+const rentPlanList = ref([
+  { label: '首期', amount: '¥ 325.17', date: '付款日 发货前需支付' },
+  { label: '2期', amount: '¥ 325.17', date: '付款日 2026-01-21' },
+  { label: '3期', amount: '¥ 325.17', date: '付款日 2026-02-21' },
+  { label: '4期', amount: '¥ 325.17', date: '付款日 2026-03-21' },
+  { label: '5期', amount: '¥ 325.17', date: '付款日 2026-04-21' },
+  { label: '6期', amount: '¥ 325.17', date: '付款日 2026-05-21' },
+])
+
+const totalRentAmount = computed(() => {
+  // 使用实际的总租金值
+  return totalRent.value || '0.00'
+})
 
 const handleTotalRentClick = () => {
-  uni.showToast({
-    title: "总租金详情",
-    icon: "none",
-  });
-};
+  showRentPlanModal.value = true
+}
+
+// 关闭租金付款计划弹窗
+const handleCloseRentPlanModal = () => {
+  showRentPlanModal.value = false
+}
 
 const handleExpirePurchaseClick = () => {
-  uni.showToast({
-    title: "到期购买详情",
-    icon: "none",
-  });
-};
+  navigateTo('/pages-sub/trade/order/purchase-price')
+}
 
 const handleConfirm = () => {
   if (!agreementChecked.value) {
@@ -707,7 +756,17 @@ const handleConfirm = () => {
     result.addressText = props.selected.addressText;
   }
   
-  emit("confirm", result);
+  // 跳转到确定订单页
+  // TODO: 将选择结果作为参数传递
+  navigateTo('/pages-sub/trade/order/confirm', result)
+  
+  // 关闭弹窗
+  handleClose()
+  
+  // 不再触发 confirm 事件，因为已经跳转页面
+  // emit("confirm", result);
+  // emit("update:selected", result);
+  // emit("update:show", false);
   emit("update:selected", result); // 同时更新 selected
   emit("update:show", false);
 };
@@ -880,11 +939,16 @@ watch(
   left: 0;
   right: 0;
   bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
+  background-color: rgba(0, 0, 0, 0);
   z-index: 9999;
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  transition: background-color 0.3s ease;
+  
+  &.product-selector-mask-active {
+    background-color: rgba(0, 0, 0, 0.5);
+  }
 }
 
 .product-selector {
@@ -898,6 +962,12 @@ watch(
   position: relative;
   z-index: 10000;
   overflow: hidden;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  
+  &.product-selector-active {
+    transform: translateY(0);
+  }
 }
 
 .product-selector-top {
@@ -992,6 +1062,17 @@ watch(
   cursor: pointer;
 }
 
+.product-selector-finance-item-disabled {
+  cursor: default;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.product-selector-finance-item-disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
 .product-selector-finance-content {
   display: flex;
   flex-direction: column;
@@ -1039,8 +1120,8 @@ watch(
   flex: 1;
   padding: 16px;
   box-sizing: border-box;
-  height: 0;
-  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .product-selector-section {
@@ -1317,8 +1398,8 @@ watch(
   cursor: pointer;
 }
 
-/* 时间配置弹窗样式 */
-.time-config-mask {
+/* 租金付款计划弹窗 */
+.rent-plan-modal-mask {
   position: fixed;
   top: 0;
   left: 0;
@@ -1327,137 +1408,267 @@ watch(
   background-color: rgba(0, 0, 0, 0.5);
   z-index: 10000;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  align-items: flex-end;
+  animation: fadeIn 0.3s ease-out;
 }
 
-.time-config-modal {
-  width: 90%;
-  max-width: 500px;
-  background-color: #ffffff;
-  border-radius: 16px;
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.rent-plan-modal {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
   overflow: hidden;
+  position: relative;
+  max-height: 85vh;
   display: flex;
   flex-direction: column;
+  animation: slideUp 0.3s ease-out;
 }
 
-.time-config-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px;
-  border-bottom: 1px solid #f0f0f0;
+@keyframes slideUp {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
-.time-config-title {
-  font-size: 18px;
-  font-weight: 500;
-  color: #323233;
-}
-
-.time-config-close {
-  width: 32px;
-  height: 32px;
+.rent-plan-modal-header {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 24px;
-  color: #969799;
+  padding: 48rpx 32rpx 32rpx;
+  position: relative;
+  border-bottom: 1rpx solid #F0F0F0;
+}
+
+.rent-plan-modal-title {
+  font-size: 36rpx;
+  font-weight: 600;
+  color: #333333;
+}
+
+.rent-plan-modal-close {
+  position: absolute;
+  right: 32rpx;
+  top: 48rpx;
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #F5F5F5;
+  transition: background-color 0.2s;
   cursor: pointer;
 }
 
-.time-config-content {
-  padding: 16px 16px 20px 16px;
+.rent-plan-modal-close:active {
+  background: #E8E8E8;
+}
+
+.rent-plan-modal-close-icon {
+  font-size: 36rpx;
+  color: #333333;
+  line-height: 1;
+  font-weight: 300;
+}
+
+.rent-plan-modal-total {
+  text-align: center;
+  padding: 40rpx 16rpx 20rpx;
+  border-bottom: 1rpx solid #F0F0F0;
+}
+
+.rent-plan-modal-total-amount {
+  display: block;
+  font-size: 56rpx;
+  font-weight: 600;
+  color: #333333;
+  margin-bottom: 12rpx;
+  letter-spacing: 1rpx;
+}
+
+.rent-plan-modal-total-label {
+  display: block;
+  font-size: 26rpx;
+  color: #999999;
+}
+
+.rent-plan-modal-list {
+  padding: 0 32rpx;
+  padding-top: 0;
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.rent-plan-modal-list::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.rent-plan-modal-item {
+  position: relative;
+  padding: 32rpx 0;
+  min-height: 100rpx;
+}
+
+.rent-plan-modal-item-left-container {
+  position: absolute;
+  left: 0;
+  width: 33.33%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 180rpx;
+  padding-right: 0;
+}
+
+.rent-plan-modal-item-left {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rent-plan-modal-item-label {
+  font-size: 30rpx;
+  color: #333333;
+  font-weight: 400;
+  text-align: center;
+}
+
+.rent-plan-modal-item-dot-container {
+  position: absolute;
+  left: 33.33%;
+  width: 33.33%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 120rpx;
+}
+
+.rent-plan-modal-item-dot-wrapper {
+  width: 44rpx;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.time-config-item {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 18px 0 22px 0;
-  border-bottom: 1px solid #f0f0f0;
-  min-height: 60px;
-}
-
-.time-config-item:last-child {
-  border-bottom: none;
-}
-
-.time-config-label {
-  font-size: 16px;
-  color: #323233;
+  justify-content: center;
   flex-shrink: 0;
-  width: 100px;
-  line-height: 1.5;
 }
 
-.time-config-picker {
+.timeline-line {
+  width: 2rpx;
   flex: 1;
-  display: flex;
-  justify-content: flex-end;
+  background: #EDEDED;
 }
 
-.time-config-picker-trigger {
+.timeline-line.hidden {
+  visibility: hidden;
+}
+
+.timeline-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  background: #FB6E19;
+  margin: 6rpx 0;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.timeline-dot::before {
+  content: "";
+  position: absolute;
+  width: 6rpx;
+  height: 6rpx;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.95);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.rent-plan-modal-item-right-container {
+  position: absolute;
+  left: 66.66%;
+  width: 33.33%;
+  height: 100%;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 200rpx;
+  top: 50%;
+  transform: translateY(5%);
+}
+
+.rent-plan-modal-item-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.rent-plan-modal-item-amount {
+  font-size: 30rpx;
+  color: #333333;
+  font-weight: 400;
+  margin-bottom: 10rpx;
+  letter-spacing: 0.5rpx;
+  text-align: left;
+}
+
+.rent-plan-modal-item-date {
+  font-size: 24rpx;
+  color: #999999;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.rent-plan-modal-footer {
+  padding: 32rpx;
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom, 0px));
+  border-top: 1rpx solid #F0F0F0;
+  background: #ffffff;
+}
+
+.rent-plan-modal-btn {
+  width: 100%;
+  height: 88rpx;
+  background: #FF6B35;
+  border-radius: 12rpx;
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  cursor: pointer;
+  transition: opacity 0.2s;
 }
 
-.time-config-value {
-  font-size: 16px;
-  color: #323233;
+.rent-plan-modal-btn:active {
+  opacity: 0.8;
 }
 
-.time-config-value-readonly {
-  font-size: 16px;
-  color: #969799;
-  text-align: right;
-  flex: 1;
-}
-
-.time-config-input {
-  flex: 1;
-  text-align: right;
-  font-size: 16px;
-  color: #323233;
-  padding: 0;
-  line-height: 22px;
-  height: 22px;
-  box-sizing: content-box;
-  margin: 0;
-}
-
-.time-config-arrow {
-  font-size: 20px;
-  color: #c8c9cc;
-}
-
-.time-config-footer {
-  display: flex;
-  gap: 12px;
-  padding: 16px;
-  border-top: 1px solid #f0f0f0;
-}
-
-.time-config-btn {
-  flex: 1;
-  padding: 12px;
-  border-radius: 8px;
-  text-align: center;
-  font-size: 16px;
-  font-weight: 500;
-}
-
-.time-config-btn-cancel {
-  background-color: #f7f8fa;
-  color: #323233;
-}
-
-.time-config-btn-save {
-  background-color: #ff6b35;
+.rent-plan-modal-btn-text {
+  font-size: 32rpx;
+  font-weight: 600;
   color: #ffffff;
 }
+
 </style>

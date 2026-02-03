@@ -24,12 +24,12 @@
           <text class="user-name">{{ userInfo.nickname || userInfo.username || '用户' }}</text>
           <view class="user-stats">
             <view class="stat-item">
-              <text class="stat-value">{{ stats.reviewedCount || 0 }}</text>
-              <text class="stat-label">已评价</text>
+              <text class="stat-value">{{ stats.pendingCount || 0 }}</text>
+              <text class="stat-label">待评价</text>
             </view>
             <view class="stat-item">
-              <text class="stat-value">{{ stats.likesCount || 0 }}</text>
-              <text class="stat-label">获赞数</text>
+              <text class="stat-value">{{ stats.reviewedCount || 0 }}</text>
+              <text class="stat-label">已评价</text>
             </view>
             <view class="stat-item">
               <text class="stat-value">{{ stats.viewsCount || 0 }}</text>
@@ -84,7 +84,10 @@
             <text class="pending-hint">还会再次租赁吗,写个评价说说吧</text>
             <view class="pending-actions">
               <view class="pending-stars">
-                <RatingStars v-model:value="item.rating" />
+                <RatingStars 
+                  v-model:value="item.rating" 
+                  @doubleClick="(rating) => handleStarDoubleClick(item, rating)"
+                />
               </view>
               <view class="pending-buttons">
                 <!-- <button class="btn-quick-rate" @click="handleQuickRate(item)">一键评分</button> -->
@@ -105,7 +108,24 @@
           :key="item.id"
           class="reviewed-item card"
         >
-          <text class="reviewed-content">{{ item.content }}</text>
+          <text class="reviewed-content">{{ item.content || '暂无评价内容' }}</text>
+          
+          <!-- 评价图片 -->
+          <view v-if="item.images && item.images.length > 0" class="reviewed-images">
+            <view
+              v-for="(img, imgIndex) in item.images"
+              :key="imgIndex"
+              class="reviewed-image-item"
+              @click="handlePreviewReviewImage(item.images, imgIndex)"
+            >
+              <image
+                :src="img"
+                class="reviewed-image-thumb"
+                mode="aspectFill"
+              />
+            </view>
+          </view>
+          
           <view class="reviewed-product">
             <image
               :src="item.productImage"
@@ -135,16 +155,38 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { useAuthStore } from '@/store/auth'
 import RatingStars from '@/components/ui/RatingStars.vue'
-import { getPendingReviews, getMyReviews, deleteReview } from '@/services/review'
+import { getPendingReviews, getMyReviews, deleteReview, submitReview } from '@/services/review'
 import { navigateTo } from '@/utils/router'
 import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
 import { useSmartBack } from '@/composables/useSmartBack'
+import { setWithTTL, getWithTTL } from '@/utils/native/storage'
+
+// 本地存储键：已评价的商品ID列表
+const STORAGE_KEY_RATED_ITEMS = 'review_rated_items'
+// 本地存储键：已评价的完整数据列表
+const STORAGE_KEY_REVIEWED_LIST = 'review_reviewed_list'
 
 onMounted(() => {
   loadData()
+  // 监听评价提交事件
+  uni.$on('rate:submitted', handleRateSubmitted)
+})
+
+onUnmounted(() => {
+  // 移除事件监听
+  uni.$off('rate:submitted', handleRateSubmitted)
+})
+
+// 页面显示时，如果当前在待评价Tab，重新加载待评价数据（作为兜底，确保列表最新）
+onShow(() => {
+  // 只在待评价Tab时重新加载，避免覆盖已评价列表的事件更新
+  if (activeTab.value === 0) {
+    loadData()
+  }
 })
 
 const authStore = useAuthStore()
@@ -154,8 +196,8 @@ const activeTab = ref(0)
 const pendingList = ref([])
 const reviewedList = ref([])
 const stats = ref({
+  pendingCount: 0,
   reviewedCount: 0,
-  likesCount: 0,
   viewsCount: 0
 })
 
@@ -166,28 +208,315 @@ const handleTabChange = async (index) => {
   await loadData()
 }
 
+// 获取已评价的商品ID列表（从本地存储）
+const getRatedItems = async () => {
+  try {
+    const ratedItems = await getWithTTL(STORAGE_KEY_RATED_ITEMS)
+    return ratedItems || []
+  } catch (error) {
+    console.warn('[我的评价页] 读取已评价列表失败:', error)
+    return []
+  }
+}
+
+// 保存已评价的商品ID到本地存储
+const saveRatedItem = async (orderId, orderItemId) => {
+  try {
+    const ratedItems = await getRatedItems()
+    // 使用 orderItemId 作为唯一标识，如果没有则使用 orderId
+    const itemId = orderItemId || orderId
+    if (itemId && !ratedItems.includes(itemId)) {
+      ratedItems.push(itemId)
+      // 保存到本地存储，TTL 设置为 1 年
+      await setWithTTL(STORAGE_KEY_RATED_ITEMS, ratedItems, 365 * 24 * 60 * 60 * 1000)
+      console.log('[我的评价页] ✅ 已保存到本地存储:', itemId)
+    }
+  } catch (error) {
+    console.error('[我的评价页] 保存已评价列表失败:', error)
+  }
+}
+
+// 获取已评价的完整数据列表（从本地存储）
+const getReviewedListFromStorage = async () => {
+  try {
+    const reviewedList = await getWithTTL(STORAGE_KEY_REVIEWED_LIST)
+    return reviewedList || []
+  } catch (error) {
+    console.warn('[我的评价页] 读取已评价列表失败:', error)
+    return []
+  }
+}
+
+// 保存已评价的完整数据到本地存储
+const saveReviewedItem = async (ratedItem) => {
+  try {
+    const reviewedList = await getReviewedListFromStorage()
+    // 检查是否已存在（避免重复）
+    const itemId = ratedItem.orderItemId || ratedItem.orderId || ratedItem.id
+    const existingIndex = reviewedList.findIndex(item => 
+      (item.orderItemId && item.orderItemId === itemId) ||
+      (item.orderId && item.orderId === itemId) ||
+      item.id === itemId
+    )
+    
+    if (existingIndex !== -1) {
+      // 更新已存在的项
+      reviewedList[existingIndex] = ratedItem
+    } else {
+      // 添加到列表顶部
+      reviewedList.unshift(ratedItem)
+    }
+    
+    // 保存到本地存储，TTL 设置为 1 年
+    await setWithTTL(STORAGE_KEY_REVIEWED_LIST, reviewedList, 365 * 24 * 60 * 60 * 1000)
+    console.log('[我的评价页] ✅ 已保存已评价数据到本地存储')
+  } catch (error) {
+    console.error('[我的评价页] 保存已评价数据失败:', error)
+  }
+}
+
 const loadData = async () => {
   try {
+    // 无论当前是哪个 Tab，都要加载已评价列表的统计
+    const reviewedData = await getReviewedListFromStorage()
+    reviewedList.value = reviewedData || []
+    stats.value.reviewedCount = reviewedData?.length || 0
+    console.log('[我的评价页] 已评价列表数量:', reviewedList.value.length)
+    
     if (activeTab.value === 0) {
+      // 待评价 Tab：加载待评价列表
       const data = await getPendingReviews()
+      // 获取已评价的商品ID列表
+      const ratedItems = await getRatedItems()
+      console.log('[我的评价页] 已评价的商品ID列表:', ratedItems)
+      
+      // 过滤掉已评价的商品
+      const filteredData = (data || []).filter(item => {
+        const itemId = item.orderItemId || item.orderId || item.id
+        const isRated = ratedItems.includes(itemId)
+        if (isRated) {
+          console.log('[我的评价页] 过滤已评价商品:', itemId, item.productTitle)
+        }
+        return !isRated
+      })
+      
       // 初始化评分字段，默认为0
-      pendingList.value = (data || []).map(item => ({ ...item, rating: 0 }))
-    } else {
-      const data = await getMyReviews()
-      reviewedList.value = data || []
-      stats.value.reviewedCount = data?.length || 0
+      pendingList.value = filteredData.map(item => ({ ...item, rating: 0 }))
+      // 更新待评价数量
+      stats.value.pendingCount = pendingList.value.length
+      console.log('[我的评价页] 加载待评价列表，原始数量:', data?.length || 0, '过滤后数量:', pendingList.value.length)
     }
+    // 如果当前是已评价 Tab，列表已经在上面加载了
   } catch (error) {
     // 静默处理错误
   }
 }
 
-const handleQuickRate = (item) => {
-  // TODO: 实现一键评分
+// 双击星星自动评价：三项都设置为点击的星数，不填评论
+const handleStarDoubleClick = async (item, rating) => {
+  if (!item.orderId && !item.orderItemId) {
+    uni.showToast({
+      title: '订单信息缺失',
+      icon: 'none'
+    })
+    return
+  }
+
+  try {
+    uni.showLoading({ title: '提交中...' })
+
+    const payload = {
+      orderId: item.orderId || item.id,
+      orderItemId: item.orderItemId || item.id,
+      scoreDesc: rating,
+      scoreLogi: rating,
+      scoreServ: rating,
+      content: '',
+      images: []
+    }
+
+    await submitReview(payload)
+
+    uni.showToast({
+      title: '评分成功',
+      icon: 'success'
+    })
+
+    // 保存到本地存储
+    await saveRatedItem(item.orderId || item.id, item.orderItemId || item.id)
+
+    // 组装已评价数据并保存
+    const ratedItem = {
+      ...item,
+      id: `review_${Date.now()}`,
+      orderId: item.orderId || item.id,
+      orderItemId: item.orderItemId || item.id,
+      rating: rating,
+      content: '',
+      images: [],
+      createTime: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+    }
+    await saveReviewedItem(ratedItem)
+
+    // 触发事件通知列表页更新
+    uni.$emit('rate:submitted', {
+      orderId: item.orderId || item.id,
+      orderItemId: item.orderItemId || item.id,
+      title: item.productTitle || '',
+      specText: item.specText || '',
+      cover: item.productImage || item.cover || '',
+      scoreDesc: rating,
+      scoreLogi: rating,
+      scoreServ: rating,
+      content: '',
+      images: []
+    })
+    
+    // 立即从列表中移除
+    const itemId = item.orderItemId || item.orderId || item.id
+    const idx = pendingList.value.findIndex(x => 
+      (x.orderItemId && x.orderItemId === item.orderItemId) ||
+      (x.orderId && x.orderId === item.orderId) ||
+      x.id === item.id
+    )
+    if (idx !== -1) {
+      pendingList.value.splice(idx, 1)
+      console.log('[我的评价页] ✅ 双击评分：立即从列表移除')
+    }
+    
+    // 添加到已评价列表
+    reviewedList.value.unshift(ratedItem)
+    stats.value.reviewedCount = reviewedList.value.length
+  } catch (error) {
+    console.error('双击评分失败:', error)
+    uni.showToast({
+      title: '评分失败，请重试',
+      icon: 'none'
+    })
+  } finally {
+    uni.hideLoading()
+  }
 }
 
+// 一键评分：直接提交全5星评价（不填文字）
+const handleQuickRate = async (item) => {
+  if (!item.orderId && !item.orderItemId) {
+    uni.showToast({
+      title: '订单信息缺失',
+      icon: 'none'
+    })
+    return
+  }
+
+  uni.showModal({
+    title: '提示',
+    content: '一键评分将自动为三项评分打满5星，是否继续？',
+    confirmColor: '#ff6b35',
+    success: async (res) => {
+      if (res.confirm) {
+        try {
+          uni.showLoading({ title: '提交中...' })
+
+          const payload = {
+            orderId: item.orderId || item.id,
+            orderItemId: item.orderItemId || item.id,
+            scoreDesc: 5,
+            scoreLogi: 5,
+            scoreServ: 5,
+            content: '',
+            images: []
+          }
+
+          await submitReview(payload)
+
+          uni.showToast({
+            title: '评分成功',
+            icon: 'success'
+          })
+
+          // 保存到本地存储
+          await saveRatedItem(item.orderId || item.id, item.orderItemId || item.id)
+
+          // 组装已评价数据并保存
+          const ratedItem = {
+            ...item,
+            id: `review_${Date.now()}`,
+            orderId: item.orderId || item.id,
+            orderItemId: item.orderItemId || item.id,
+            rating: 5,
+            content: '',
+            images: [],
+            createTime: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+          }
+          await saveReviewedItem(ratedItem)
+
+          // 触发事件通知列表页更新（立即触发，不等待页面返回）
+          uni.$emit('rate:submitted', {
+            orderId: item.orderId || item.id,
+            orderItemId: item.orderItemId || item.id,
+            title: item.productTitle || '',
+            specText: item.specText || '',
+            cover: item.productImage || item.cover || '',
+            scoreDesc: 5,
+            scoreLogi: 5,
+            scoreServ: 5,
+            content: '',
+            images: []
+          })
+          
+          // 立即从列表中移除（不等待事件处理）
+          const itemId = item.orderItemId || item.orderId || item.id
+          const idx = pendingList.value.findIndex(x => 
+            (x.orderItemId && x.orderItemId === item.orderItemId) ||
+            (x.orderId && x.orderId === item.orderId) ||
+            x.id === item.id
+          )
+          if (idx !== -1) {
+            pendingList.value.splice(idx, 1)
+            console.log('[我的评价页] ✅ 一键评分：立即从列表移除')
+          }
+          
+          // 添加到已评价列表
+          reviewedList.value.unshift(ratedItem)
+          stats.value.reviewedCount = reviewedList.value.length
+        } catch (error) {
+          console.error('一键评分失败:', error)
+          uni.showToast({
+            title: '评分失败，请重试',
+            icon: 'none'
+          })
+        } finally {
+          uni.hideLoading()
+        }
+      }
+    }
+  })
+}
+
+// 去评价：跳转到评价填写页
 const handleGoReview = (item) => {
-  navigateTo('/pages-sub/ops/review/create', { productId: item.productId })
+  // 开发态：打印跳转参数，确认与点击条目一致
+  console.log('[我的评价页] 去评价 - orderId:', item.orderId, 'orderItemId:', item.orderItemId, 'title:', item.productTitle)
+  
+  // 构建跳转 URL，携带必要参数
+  const params = {
+    orderId: item.orderId || item.id,
+    orderItemId: item.orderItemId || item.id,
+    goodsId: item.goodsId || item.productId || '',
+    title: item.productTitle || '',
+    specText: item.specText || item.productSubtitle || '',
+    cover: item.cover || item.productImage || ''
+  }
+  
+  const url = '/pages-sub/trade/order/rate-form/index' +
+    `?orderId=${params.orderId}` +
+    `&orderItemId=${params.orderItemId}` +
+    `&goodsId=${encodeURIComponent(params.goodsId)}` +
+    `&title=${encodeURIComponent(params.title)}` +
+    `&specText=${encodeURIComponent(params.specText)}` +
+    `&cover=${encodeURIComponent(params.cover)}`
+  
+  uni.navigateTo({ url })
 }
 
 const handleShowActions = (item) => {
@@ -210,19 +539,109 @@ const handleShowActions = (item) => {
   })
 }
 
+// 预览评价图片
+const handlePreviewReviewImage = (images, currentIndex) => {
+  uni.previewImage({
+    urls: images,
+    current: currentIndex
+  })
+}
+
 const deleteReviewItem = async (item) => {
   try {
     uni.showLoading({ title: '删除中' })
     await deleteReview(item.id)
-    uni.showToast({ title: '删除成功', icon: 'success' })
-    // 更新列表
+    
+    // 从列表中移除
     reviewedList.value = reviewedList.value.filter(r => r.id !== item.id)
     stats.value.reviewedCount = reviewedList.value.length
+    
+    // 从本地存储中移除
+    const reviewedListFromStorage = await getReviewedListFromStorage()
+    const itemId = item.orderItemId || item.orderId || item.id
+    const filteredList = reviewedListFromStorage.filter(r => {
+      const rId = r.orderItemId || r.orderId || r.id
+      return rId !== itemId
+    })
+    await setWithTTL(STORAGE_KEY_REVIEWED_LIST, filteredList, 365 * 24 * 60 * 60 * 1000)
+    
+    // 从已评价ID列表中移除（这样待评价列表会重新显示）
+    const ratedItems = await getRatedItems()
+    const filteredRatedItems = ratedItems.filter(id => id !== itemId)
+    await setWithTTL(STORAGE_KEY_RATED_ITEMS, filteredRatedItems, 365 * 24 * 60 * 60 * 1000)
+    
+    uni.showToast({ title: '删除成功', icon: 'success' })
   } catch (error) {
     uni.showToast({ title: '删除失败', icon: 'none' })
     console.error(error)
   } finally {
     uni.hideLoading()
+  }
+}
+
+// 处理评价提交事件：从待评价移到已评价
+const handleRateSubmitted = async (payload) => {
+  const { orderId, orderItemId } = payload
+  
+  console.log('[我的评价页] 收到评价提交事件:', { orderId, orderItemId, pendingListLength: pendingList.value.length })
+  console.log('[我的评价页] 当前待评价列表:', pendingList.value.map(x => ({ id: x.id, orderId: x.orderId, orderItemId: x.orderItemId })))
+  
+  // 保存到本地存储（标记为已评价）
+  await saveRatedItem(orderId, orderItemId)
+  
+  // 从待评价列表中移除（优先匹配 orderItemId，其次匹配 orderId）
+  let idx = -1
+  if (orderItemId) {
+    // 优先匹配 orderItemId
+    idx = pendingList.value.findIndex(x => x.orderItemId === orderItemId)
+    console.log('[我的评价页] 通过 orderItemId 查找:', orderItemId, '结果:', idx)
+  }
+  if (idx === -1 && orderId) {
+    // 如果 orderItemId 匹配不到，再匹配 orderId
+    idx = pendingList.value.findIndex(x => x.orderId === orderId)
+    console.log('[我的评价页] 通过 orderId 查找:', orderId, '结果:', idx)
+  }
+  
+  let moved = null
+  if (idx !== -1) {
+    // 使用 splice 移除，这会触发 Vue 的响应式更新
+    moved = pendingList.value.splice(idx, 1)[0]
+    console.log('[我的评价页] ✅ 从待评价移除成功:', moved.productTitle || moved.id)
+    console.log('[我的评价页] 移除后待评价数量:', pendingList.value.length)
+  } else {
+    console.warn('[我的评价页] ❌ 未找到匹配的待评价项:', { orderId, orderItemId })
+    console.warn('[我的评价页] 当前待评价列表:', pendingList.value)
+  }
+  
+  // 组装已评价 item
+  const ratedItem = {
+    ...(moved || {}),
+    id: `review_${Date.now()}`,
+    orderId: payload.orderId,
+    orderItemId: payload.orderItemId,
+    productId: moved?.productId || payload.goodsId || '',
+    productImage: payload.cover || moved?.productImage || moved?.cover || '',
+    productTitle: payload.title || moved?.productTitle || '',
+    productSubtitle: payload.specText || moved?.specText || moved?.productSubtitle || '',
+    rating: Math.round((payload.scoreDesc + payload.scoreLogi + payload.scoreServ) / 3), // 平均分
+    content: payload.content || '',
+    images: payload.images || [], // 保存评价图片
+    createTime: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+  }
+  
+  // 保存到本地存储
+  await saveReviewedItem(ratedItem)
+  
+  // 添加到已评价列表顶部
+  reviewedList.value.unshift(ratedItem)
+  stats.value.reviewedCount = reviewedList.value.length
+  
+  console.log('[我的评价页] ✅ 已添加到已评价列表，当前待评价数量:', pendingList.value.length, '已评价数量:', reviewedList.value.length)
+  
+  // 如果当前在待评价 Tab，自动切换到已评价 Tab
+  if (activeTab.value === 0) {
+    activeTab.value = 1
+    console.log('[我的评价页] ✅ 已切换到已评价 Tab')
   }
 }
 
@@ -556,7 +975,7 @@ const deleteReviewItem = async (item) => {
 }
 
 .reviewed-item {
-  padding: var(--sp-md, 16px);
+  padding: var(--sp-md, 20px);
   display: flex;
   flex-direction: column;
   gap: var(--sp-md, 16px);
@@ -572,6 +991,27 @@ const deleteReviewItem = async (item) => {
     line-height: var(--lh-relaxed, 1.75);
   }
   
+  .reviewed-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-sm, 8px);
+    margin-top: var(--sp-xs, 4px);
+  }
+  
+  .reviewed-image-item {
+    width: 180rpx;
+    height: 180rpx;
+    border-radius: var(--radius-sm, 4px);
+    overflow: hidden;
+    background-color: var(--c-bg-secondary, #f7f8fa);
+    cursor: pointer;
+  }
+  
+  .reviewed-image-thumb {
+    width: 100%;
+    height: 100%;
+  }
+  
   .reviewed-product {
     display: flex;
     gap: var(--sp-md, 16px);
@@ -580,8 +1020,8 @@ const deleteReviewItem = async (item) => {
     border-radius: var(--radius-md, 8px);
     
     .reviewed-image {
-      width: 120rpx;
-      height: 120rpx;
+      width: 90rpx;
+      height: 90rpx;
       border-radius: var(--radius-md, 8px);
       background-color: var(--c-bg-tertiary, #ededed);
       flex-shrink: 0;

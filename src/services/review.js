@@ -16,30 +16,50 @@ export function getPendingReviews() {
   const mockPendingReviews = [
     {
       id: 'pending_001',
+      orderId: 'order_001',
+      orderItemId: 'order_item_001',
       productId: 'product_001',
+      goodsId: 'goods_001',
       productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      specText: 'iPhone17 por; 到期可归还',
+      cover: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       orderTime: '2026-01-18'
     },
     {
       id: 'pending_002',
+      orderId: 'order_002',
+      orderItemId: 'order_item_002',
       productId: 'product_002',
+      goodsId: 'goods_002',
       productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      specText: 'iPhone17 por; 到期可归还',
+      cover: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       orderTime: '2026-01-18'
     },
     {
       id: 'pending_003',
+      orderId: 'order_003',
+      orderItemId: 'order_item_003',
       productId: 'product_003',
+      goodsId: 'goods_003',
       productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      specText: 'iPhone17 por; 到期可归还',
+      cover: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       orderTime: '2026-01-18'
     },
     {
       id: 'pending_004',
+      orderId: 'order_004',
+      orderItemId: 'order_item_004',
       productId: 'product_004',
+      goodsId: 'goods_004',
       productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款 全新未拆封 官方正品',
+      specText: 'iPhone17 por; 到期可归还',
+      cover: 'https://img.yzcdn.cn/vant/ipad.jpeg',
       orderTime: '2026-01-18'
     }
   ]
@@ -53,7 +73,19 @@ export function getPendingReviews() {
  * @returns {Promise<Object>} 评价结果
  */
 export function submitReview(data) {
-  return post('/api/reviews', data)
+  // 暂时使用 mock 数据，后续对接接口时替换为：
+  // return post('/api/reviews', data)
+  
+  // Mock 模式：模拟提交成功
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      resolve({
+        success: true,
+        id: `review_${Date.now()}`,
+        ...data
+      })
+    }, 300)
+  })
 }
 
 /**
@@ -62,43 +94,12 @@ export function submitReview(data) {
  * @returns {Promise<Object>} 评价列表
  */
 export function getMyReviews(params) {
-  // 暂时使用 mock 数据，后续对接接口时替换为：
+  // 已评价列表现在从本地存储读取，不再使用假数据
+  // 后续对接接口时替换为：
   // return get('/api/reviews/mine', params)
   
-  const mockReviewedList = [
-    {
-      id: 'review_001',
-      productId: 'product_001',
-      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片',
-      productSubtitle: '2025 新款 全新未拆封 官方正品',
-      rating: 5,
-      content: '终于用上了爱马仕橙1tb,再也不会内存不足了,这颜值杠杠的,趁着有活动就入手了,客服态度也很好',
-      createTime: '2026-01-19'
-    },
-    {
-      id: 'review_002',
-      productId: 'product_002',
-      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片',
-      productSubtitle: '2025 新款 全新未拆封 官方正品',
-      rating: 5,
-      content: '终于用上了爱马仕橙1tb,再也不会内存不足了,这颜值杠杠的,趁着有活动就入手了,客服态度也很好',
-      createTime: '2026-01-19'
-    },
-    {
-      id: 'review_003',
-      productId: 'product_003',
-      productImage: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-      productTitle: 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片',
-      productSubtitle: '2025 新款 全新未拆封 官方正品',
-      rating: 5,
-      content: '终于用上了爱马仕橙1tb,再也不会内存不足了,这颜值杠杠的,趁着有活动就入手了,客服态度也很好',
-      createTime: '2026-01-19'
-    }
-  ]
-  
-  return Promise.resolve(mockReviewedList)
+  // 返回空数组，实际数据从本地存储读取
+  return Promise.resolve([])
 }
 
 /**

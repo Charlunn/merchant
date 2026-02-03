@@ -16,7 +16,12 @@ export function navigateWithAuth(
   const auth = useAuthStore();
 
   if (options.requireLogin && !auth.isLoggedIn) {
-    navigateTo("/pages-sub/user/auth/index");
+    // 不再跳转登录页，改为触发登录弹窗事件
+    try {
+      uni.$emit && uni.$emit('SHOW_LOGIN_SHEET');
+    } catch (e) {
+      console.warn('无法触发登录弹窗事件，请确保页面已监听 SHOW_LOGIN_SHEET 事件');
+    }
     return;
   }
 

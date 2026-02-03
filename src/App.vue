@@ -13,6 +13,7 @@ import { ref, onMounted, computed } from "vue";
 import { onLaunch, onUnload } from "@dcloudio/uni-app";
 import { usePreferencesStore } from "@/store/preferences";
 import { useAppStore } from "@/store/app";
+import { useAuthStore } from "@/store/auth";
 import { initAdapt } from "@/utils/adapt";
 import { applyUiConfig } from "@/utils/uiConfig";
 import { applyTheme } from "@/utils/theme";
@@ -23,6 +24,7 @@ import { handleAuthError } from "@/domains/auth/errorHandler";
 
 const preferencesStore = usePreferencesStore();
 const appStore = useAppStore();
+const authStore = useAuthStore();
 
 // 根元素 class（平台标记等）
 const rootClass = computed(() => {
@@ -120,6 +122,9 @@ const onAuthError = (err) => {
 };
 
 onLaunch(() => {
+  // 初始化 authStore：从 storage 恢复登录状态
+  authStore.initFromStorage();
+  
   // 注册全局认证错误监听
   try {
     uni.$on && uni.$on("AUTH_ERROR", onAuthError);

@@ -10,21 +10,31 @@
       </view>
     </view>
   </view>
+  
+  <!-- 登录弹窗 -->
+  <MineLoginSheet v-model:show="showLoginSheet" @success="handleLoginSuccess" />
 </template>
 
 <script setup>
-import { navigateTo } from "@/utils/router";
+import { ref } from "vue";
 import { setWithTTL } from "@/utils/native/storage";
+import MineLoginSheet from "@/components/blocks/mine/MineLoginSheet.vue";
 
 const emit = defineEmits(["close"]);
 
 const STORAGE_KEY = "login_banner_dismissed";
+const showLoginSheet = ref(false);
 
 /**
  * 处理登录点击
  */
 const handleLogin = () => {
-  navigateTo("/pages-sub/user/auth/index");
+  showLoginSheet.value = true;
+};
+
+const handleLoginSuccess = () => {
+  // 登录成功后关闭 banner
+  handleClose();
 };
 
 /**

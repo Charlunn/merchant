@@ -6,7 +6,15 @@
 <template>
   <view class="pending-return-page">
     <!-- 透明叠加导航栏 -->
-    <OverlayNavBar title="待归还" :withSpacer="true" />
+    <OverlayNavBar title="待归还" :withSpacer="true">
+      <template #left>
+        <image 
+          class="order-nav-icon" 
+          src="/static/mine/order-pending-return.png" 
+          mode="aspectFit"
+        />
+      </template>
+    </OverlayNavBar>
 
     <!-- 剩余天数显示 -->
     <view v-if="remainDays !== null" class="order-return-remain-days">
@@ -373,6 +381,14 @@ onLoad((options) => {
 </script>
 
 <style lang="scss" scoped>
+.order-nav-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .pending-return-page {
   min-height: 100vh;
   background-color: var(--c-bg-secondary, #f7f8fa);

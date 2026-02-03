@@ -658,6 +658,7 @@ const handleViewToggle = () => {
   overflow: visible; // 允许面板溢出显示
   transform: translateZ(0); // 开启硬件加速，减少重绘
   will-change: contents; // 优化渲染性能
+  z-index: 10; // 确保工具栏在商品列表之上
 }
 
 .toolbar-search {
@@ -800,7 +801,7 @@ const handleViewToggle = () => {
   width: 100%;
   background-color: #ffffff;
   border-radius: 0 0 24rpx 24rpx;
-  z-index: 999;
+  z-index: 9999; // 提高 z-index，确保浮于商品列表之上
   overflow: hidden;
   box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
   box-sizing: border-box;
