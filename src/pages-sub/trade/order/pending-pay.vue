@@ -296,6 +296,34 @@
         </view>
       </view>
     </view>
+
+    <!-- 备注弹窗 -->
+    <view v-if="showNoteModal" class="note-modal-mask" @click="handleCloseNoteModal">
+      <view class="note-modal" @click.stop>
+        <view class="note-modal-header">
+          <text class="note-modal-title">添加备注</text>
+          <view class="note-modal-close" @click="handleCloseNoteModal">
+            <text class="note-modal-close-icon">×</text>
+          </view>
+        </view>
+        <view class="note-modal-content">
+          <textarea
+            class="note-textarea"
+            v-model="tempNote"
+            placeholder="请输入备注信息（选填，50字以内）"
+            maxlength="50"
+            :show-confirm-bar="false"
+            cursor-spacing="100"
+          />
+          <text class="note-length">{{ tempNote.length }}/50</text>
+        </view>
+        <view class="note-modal-footer">
+          <view class="note-modal-btn" @click="handleConfirmNote">
+            <text class="note-modal-btn-text">确定</text>
+          </view>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -451,6 +479,32 @@ const handleCloseRentPlanModal = () => {
   showRentPlanModal.value = false
 }
 
+// 备注弹窗相关
+const showNoteModal = ref(false)
+const tempNote = ref('')
+
+// 点击备注
+const handleNoteClick = () => {
+  tempNote.value = orderDetail.value.note || ''
+  showNoteModal.value = true
+}
+
+// 关闭备注弹窗
+const handleCloseNoteModal = () => {
+  showNoteModal.value = false
+}
+
+// 确认备注
+const handleConfirmNote = () => {
+  orderDetail.value.note = tempNote.value
+  showNoteModal.value = false
+  // 这里可以调用接口保存备注
+  uni.showToast({
+    title: '备注已保存',
+    icon: 'none'
+  })
+}
+
 // 复制订单号
 const handleCopyOrderNumber = () => {
   const orderNumber = orderDetail.value.orderNumber || orderId.value || '777788889999'
@@ -503,11 +557,6 @@ const handleCopyOrderNumber = () => {
 // 交易快照
 const handleTransactionSnapshot = () => {
   // TODO: 跳转到交易快照页面
-}
-
-// 备注
-const handleNoteClick = () => {
-  // TODO: 跳转到备注编辑页面或弹出输入框
 }
 
 // 联系客服
@@ -1625,5 +1674,111 @@ onLoad((options) => {
   font-weight: 600;
   color: #ffffff;
   letter-spacing: 1rpx;
+}
+
+/* 备注弹窗 */
+.note-modal-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  align-items: flex-end;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.note-modal {
+  width: 100%;
+  background: #ffffff;
+  border-radius: 32rpx 32rpx 0 0;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.3s ease-out;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.note-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32rpx;
+  position: relative;
+  border-bottom: 1rpx solid #F0F0F0;
+}
+
+.note-modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #333333;
+}
+
+.note-modal-close {
+  position: absolute;
+  right: 32rpx;
+  top: 32rpx;
+  width: 48rpx;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.note-modal-close-icon {
+  font-size: 40rpx;
+  color: #999;
+  line-height: 1;
+}
+
+.note-modal-content {
+  padding: 32rpx;
+  position: relative;
+}
+
+.note-textarea {
+  width: 100%;
+  height: 240rpx;
+  background: #F7F8FA;
+  border-radius: 16rpx;
+  padding: 24rpx;
+  font-size: 28rpx;
+  color: #333;
+  box-sizing: border-box;
+}
+
+.note-length {
+  position: absolute;
+  right: 48rpx;
+  bottom: 48rpx;
+  font-size: 24rpx;
+  color: #999;
+}
+
+.note-modal-footer {
+  padding: 16rpx 32rpx 32rpx;
+}
+
+.note-modal-btn {
+  width: 100%;
+  height: 88rpx;
+  background: #FF6B35;
+  border-radius: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  
+  &:active {
+    opacity: 0.9;
+  }
+}
+
+.note-modal-btn-text {
+  font-size: 32rpx;
+  color: #ffffff;
+  font-weight: 500;
 }
 </style>

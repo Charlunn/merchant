@@ -725,6 +725,15 @@ const fetchOrderList = () => {
 .order-status-scroll {
   width: 100%;
   white-space: nowrap;
+  
+  /* 隐藏滚动条 */
+  :deep(::-webkit-scrollbar) {
+    display: none;
+    width: 0 !important;
+    height: 0 !important;
+    -webkit-appearance: none;
+    background: transparent;
+  }
 }
 
 .order-status-list {

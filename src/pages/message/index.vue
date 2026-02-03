@@ -15,7 +15,10 @@
         v-for="(tab, index) in tabs"
         :key="index"
         class="message-tab"
-        :class="{ 'message-tab-active': activeIndex === index }"
+        :class="{ 
+          'message-tab-active': activeIndex === index,
+          [`message-tab-${tab.type}`]: true
+        }"
         @click="handleTabClick(index)"
       >
         <image
@@ -255,6 +258,24 @@ onMounted(() => {
     &-active {
       .message-tab-text {
         color: #ee0a24;
+      }
+    }
+    
+    &-system.message-tab-active {
+      .message-tab-text {
+        color: blue;
+      }
+    }
+    
+    &-logistics.message-tab-active {
+      .message-tab-text {
+        color: orange;
+      }
+    }
+    
+    &-after-sales.message-tab-active {
+      .message-tab-text {
+        color: purple;
       }
     }
   }
