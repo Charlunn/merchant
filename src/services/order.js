@@ -32,11 +32,20 @@ export function createOrder(data) {
   return post('/api/orders', data)
 }
 
-/**
+/** 
  * 取消订单
  * @param {string} orderId 订单 ID
  * @returns {Promise}
  */
 export function cancelOrder(orderId) {
   return put(`/api/orders/${orderId}/cancel`)
+}
+
+/** 
+ * 确认收货
+ * @param {string} orderId 订单 ID
+ * @returns {Promise}
+ */
+export function confirmReceipt(orderId) {
+  return put(`/api/orders/${orderId}/confirm`)
 }
