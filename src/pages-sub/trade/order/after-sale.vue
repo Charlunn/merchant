@@ -1085,7 +1085,7 @@ const updateStatusCardContent = (stepIndex) => {
 }
 
 .after-sale-steps__label {
-  flex: 1;
+  flex: 0;
   text-align: center;
   font-size: 24rpx;
   color: #999999;
