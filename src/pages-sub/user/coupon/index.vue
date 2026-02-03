@@ -229,6 +229,7 @@ const getTagClass = (category) => {
 
 .coupon-tabs-spacer {
     height: 44px; /* tabs高度 */
+    margin-bottom: -36rpx; /* 减少与内容的间距 */
 }
 
 .coupon-tabs {
@@ -268,12 +269,12 @@ const getTagClass = (category) => {
 }
 
 .coupon-list {
-  padding: 24rpx;
+  padding: 12rpx 24rpx 24rpx; /* 减少顶部间距 */
 }
 
 .coupon-item {
   position: relative;
-  margin-bottom: 24rpx;
+  margin-bottom: 40rpx; /* 增加优惠券之间的间距 */
   border-radius: 16rpx;
   overflow: hidden; /* 保证圆角 */
   background-color: transparent; /* 背景色由子元素决定 */

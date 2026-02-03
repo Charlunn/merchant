@@ -345,6 +345,20 @@ const handleStarDoubleClick = async (item, rating) => {
     // 保存到本地存储
     await saveRatedItem(item.orderId || item.id, item.orderItemId || item.id)
 
+    // 立即从列表中移除
+    const itemId = item.orderItemId || item.orderId || item.id
+    const idx = pendingList.value.findIndex(x => 
+      (x.orderItemId && x.orderItemId === item.orderItemId) ||
+      (x.orderId && x.orderId === item.orderId) ||
+      x.id === item.id
+    )
+    if (idx !== -1) {
+      pendingList.value.splice(idx, 1)
+      // 更新待评价数量统计
+      stats.value.pendingCount = pendingList.value.length
+      console.log('[我的评价页] ✅ 双击评分：立即从列表移除')
+    }
+
     // 组装已评价数据并保存
     const ratedItem = {
       ...item,
@@ -357,34 +371,8 @@ const handleStarDoubleClick = async (item, rating) => {
       createTime: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
     }
     await saveReviewedItem(ratedItem)
-
-    // 触发事件通知列表页更新
-    uni.$emit('rate:submitted', {
-      orderId: item.orderId || item.id,
-      orderItemId: item.orderItemId || item.id,
-      title: item.productTitle || '',
-      specText: item.specText || '',
-      cover: item.productImage || item.cover || '',
-      scoreDesc: rating,
-      scoreLogi: rating,
-      scoreServ: rating,
-      content: '',
-      images: []
-    })
     
-    // 立即从列表中移除
-    const itemId = item.orderItemId || item.orderId || item.id
-    const idx = pendingList.value.findIndex(x => 
-      (x.orderItemId && x.orderItemId === item.orderItemId) ||
-      (x.orderId && x.orderId === item.orderId) ||
-      x.id === item.id
-    )
-    if (idx !== -1) {
-      pendingList.value.splice(idx, 1)
-      console.log('[我的评价页] ✅ 双击评分：立即从列表移除')
-    }
-    
-    // 添加到已评价列表
+    // 添加到已评价列表（不触发事件，因为是在当前页面操作）
     reviewedList.value.unshift(ratedItem)
     stats.value.reviewedCount = reviewedList.value.length
   } catch (error) {
@@ -437,6 +425,20 @@ const handleQuickRate = async (item) => {
           // 保存到本地存储
           await saveRatedItem(item.orderId || item.id, item.orderItemId || item.id)
 
+          // 立即从列表中移除
+          const itemId = item.orderItemId || item.orderId || item.id
+          const idx = pendingList.value.findIndex(x => 
+            (x.orderItemId && x.orderItemId === item.orderItemId) ||
+            (x.orderId && x.orderId === item.orderId) ||
+            x.id === item.id
+          )
+          if (idx !== -1) {
+            pendingList.value.splice(idx, 1)
+            // 更新待评价数量统计
+            stats.value.pendingCount = pendingList.value.length
+            console.log('[我的评价页] ✅ 一键评分：立即从列表移除')
+          }
+
           // 组装已评价数据并保存
           const ratedItem = {
             ...item,
@@ -449,34 +451,8 @@ const handleQuickRate = async (item) => {
             createTime: new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
           }
           await saveReviewedItem(ratedItem)
-
-          // 触发事件通知列表页更新（立即触发，不等待页面返回）
-          uni.$emit('rate:submitted', {
-            orderId: item.orderId || item.id,
-            orderItemId: item.orderItemId || item.id,
-            title: item.productTitle || '',
-            specText: item.specText || '',
-            cover: item.productImage || item.cover || '',
-            scoreDesc: 5,
-            scoreLogi: 5,
-            scoreServ: 5,
-            content: '',
-            images: []
-          })
           
-          // 立即从列表中移除（不等待事件处理）
-          const itemId = item.orderItemId || item.orderId || item.id
-          const idx = pendingList.value.findIndex(x => 
-            (x.orderItemId && x.orderItemId === item.orderItemId) ||
-            (x.orderId && x.orderId === item.orderId) ||
-            x.id === item.id
-          )
-          if (idx !== -1) {
-            pendingList.value.splice(idx, 1)
-            console.log('[我的评价页] ✅ 一键评分：立即从列表移除')
-          }
-          
-          // 添加到已评价列表
+          // 添加到已评价列表（不触发事件，因为是在当前页面操作）
           reviewedList.value.unshift(ratedItem)
           stats.value.reviewedCount = reviewedList.value.length
         } catch (error) {
@@ -606,6 +582,8 @@ const handleRateSubmitted = async (payload) => {
   if (idx !== -1) {
     // 使用 splice 移除，这会触发 Vue 的响应式更新
     moved = pendingList.value.splice(idx, 1)[0]
+    // 更新待评价数量统计
+    stats.value.pendingCount = pendingList.value.length
     console.log('[我的评价页] ✅ 从待评价移除成功:', moved.productTitle || moved.id)
     console.log('[我的评价页] 移除后待评价数量:', pendingList.value.length)
   } else {
