@@ -8,19 +8,28 @@
     <text class="mine-login-prompt-text">登录后享受更多服务</text>
     <button class="mine-login-prompt-btn" @click="handleLogin">立即登录</button>
   </view>
+  
+  <!-- 登录弹窗 -->
+  <MineLoginSheet v-model:show="showLoginSheet" @success="handleLoginSuccess" />
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useAuthStore } from '@/store/auth'
-import { navigateTo } from '@/utils/router'
+import MineLoginSheet from './MineLoginSheet.vue'
 
 const authStore = useAuthStore()
 
 const isLoggedIn = computed(() => authStore.isLoggedIn)
+const showLoginSheet = ref(false)
 
 const handleLogin = () => {
-  navigateTo('/pages-sub/user/auth/index')
+  showLoginSheet.value = true
+}
+
+const handleLoginSuccess = () => {
+  // 登录成功后，store 已更新，页面会自动响应式刷新
+  console.log('登录成功，用户信息已更新')
 }
 </script>
 

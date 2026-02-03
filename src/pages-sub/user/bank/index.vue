@@ -180,7 +180,7 @@ const handleAddBank = () => {
 .add-bank-btn {
   width: 100%;
   height: 88rpx;
-  background-color: #e5e5e5;
+  background-color: #F9F9F9;
   border-radius: 12rpx;
   color: #666666;
   font-size: 28rpx;

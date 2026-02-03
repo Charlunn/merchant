@@ -6,7 +6,15 @@
 <template>
   <view class="pending-pay-page">
     <!-- 透明叠加导航栏 -->
-    <OverlayNavBar title="待付款" :withSpacer="true" />
+    <OverlayNavBar title="待付款" :withSpacer="true">
+      <template #left>
+        <image 
+          class="order-nav-icon" 
+          src="/static/mine/order-pending-payment.png" 
+          mode="aspectFit"
+        />
+      </template>
+    </OverlayNavBar>
 
     <!-- 倒计时区域 -->
     <view v-if="countdown.isVisible" class="order-pay-detail-countdown">
@@ -579,6 +587,14 @@ onLoad((options) => {
 }
 
 // 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
+
+.order-nav-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .order-pay-detail-countdown {
   width: 100%;

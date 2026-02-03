@@ -38,3 +38,31 @@ export function logout() {
 export function getCurrentUser() {
   return get('/api/auth/me')
 }
+
+/**
+ * 微信小程序登录
+ * @param {Object} params 登录参数 { code, encryptedData, iv }
+ * @returns {Promise<Object>} 登录结果 { code, msg, data: { openid, unionid, token? } }
+ */
+export function wxMiniLogin(params) {
+  const { code, encryptedData, iv } = params
+
+  // 根据文档示例，使用 query 参数形式：POST /api/wxlogin?code=...&encryptedData=...&iv=...
+  // 手动构建 query 字符串（兼容性更好）
+  const encodeParam = (value) => {
+    if (!value) return ''
+    return encodeURIComponent(String(value))
+  }
+
+  const queryParams = [
+    `code=${encodeParam(code)}`,
+    `encryptedData=${encodeParam(encryptedData)}`,
+    `iv=${encodeParam(iv)}`
+  ].join('&')
+
+  // 拼接 URL
+  const url = `/api/wxlogin?${queryParams}`
+
+  // 发送 POST 请求（虽然参数在 query，但方法仍然是 POST）
+  return post(url, {})
+}

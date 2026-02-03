@@ -1,10 +1,10 @@
 ﻿<template>
   <view class="shop-page">
     <!-- 透明叠加导航栏 -->
-    <OverlayNavBar title="店铺详情" :showBack="false" :withSpacer="true" />
+    <OverlayNavBar title="" :showBack="false" :withSpacer="false" />
     
     <!-- 导航栏 + 搜索框 + 店铺信息（灰色背景区域） -->
-    <view class="shop-header-section">
+    <view class="shop-header-section" :style="{ paddingTop: statusBarHeight + 'px' }">
       <!-- 导航栏 + 搜索框 -->
       <view class="shop-navbar">
         <view class="shop-navbar-inner">
@@ -44,7 +44,7 @@
     </view>
     
     <!-- 工具条 + 商品列表（白色容器，上面两个角是圆角） -->
-    <view class="shop-content-wrapper">
+    <view class="shop-content-wrapper" :style="{ marginTop: headerTotalHeight + 'rpx' }">
       <!-- 工具条 -->
       <ProductListToolbar
         v-model:view-mode="viewMode"
@@ -108,12 +108,21 @@ import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import ProductListToolbar from '@/components/business/ProductListToolbar.vue'
 import { navigateTo, navigateBack } from '@/utils/router'
 import { useShopStore } from '@/store/shop'
+import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
 
 const shopStore = useShopStore()
 const shopId = ref('')
 const viewMode = ref('grid') // 默认双列排列
 const searchKeyword = ref('')
 const activeToolbarKey = ref('')
+const statusBarHeight = useStatusBarHeight()
+
+// 计算固定头部区域的总高度（用于内容区域的 margin-top）
+// 状态栏高度(px转rpx，1px≈2rpx) + 导航栏(88rpx) + padding-bottom(24rpx) + 店铺信息卡片(120rpx) + padding-bottom(32rpx)
+const headerTotalHeight = computed(() => {
+  const statusBarHeightRpx = (statusBarHeight.value || 0) * 2 // px转rpx
+  return statusBarHeightRpx + 88 + 24 + 120 + 32
+})
 
 // 使用 shop store 的收藏状态（响应式）
 const isFollowed = computed(() => shopStore.isShopFavorited(shopId.value))
@@ -486,8 +495,14 @@ const handleFilterPriceChange = (data) => {
 }
 
 .shop-header-section {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   background-color: #f5f5f5;
   width: 100%;
+  z-index: 1001; // 确保在 OverlayNavBar (z-index: 1000) 之上
+  pointer-events: auto; // 确保可以点击
 }
 
 .shop-navbar {
@@ -511,6 +526,9 @@ const handleFilterPriceChange = (data) => {
   justify-content: center;
   flex-shrink: 0;
   cursor: pointer;
+  position: relative;
+  z-index: 1002; // 确保返回键在最上层
+  pointer-events: auto; // 确保可以点击
 }
 
 .shop-navbar-back-icon {
@@ -623,11 +641,12 @@ const handleFilterPriceChange = (data) => {
 .shop-content-wrapper {
   background-color: #ffffff;
   border-radius: 32rpx 32rpx 0 0;
-  margin-top: 24rpx;
   padding: 0;
   width: 100%;
   box-sizing: border-box;
-  overflow: hidden;
+  overflow: visible; // 改为 visible，允许工具栏面板溢出显示
+  position: relative; // 建立定位上下文
+  z-index: 1; // 确保容器在正确的层级
   
   // H5 宽屏适配
   @media (min-width: 768px) {

@@ -111,6 +111,8 @@ onLoad((options) => {
     fromPage.value = "product-detail";
   } else if (options.from === "order-pending-pay") {
     fromPage.value = "order-pending-pay";
+  } else if (options.from === "order-confirm") {
+    fromPage.value = "order-confirm";
   }
 });
 
@@ -198,8 +200,8 @@ const handleSetDefault = async (id) => {
 };
 
 const handleSelectAddress = (item) => {
-  // 如果是从商品详情页或待付款页跳转来的，选择地址后返回并传递地址信息
-  if (fromPage.value === "product-detail" || fromPage.value === "order-pending-pay") {
+  // 如果是从商品详情页、待付款页或确定订单页跳转来的，选择地址后返回并传递地址信息
+  if (fromPage.value === "product-detail" || fromPage.value === "order-pending-pay" || fromPage.value === "order-confirm") {
     const regionInfo = extractRegionInfo(item);
     const addressText = getAddressText(item);
     

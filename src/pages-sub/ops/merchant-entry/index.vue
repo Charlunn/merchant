@@ -37,7 +37,7 @@
           </view>
           
           <view class="merchant-entry-upload-area" @click="handleUploadLicense">
-            <view v-if="!licenseImage" class="merchant-entry-upload-placeholder">
+            <view v-if="!licenseImage && !licenseUploading" class="merchant-entry-upload-placeholder">
               <image 
                 class="merchant-entry-upload-icon" 
                 src="/static/mine/merchant/business-license-placeholder.png" 
@@ -45,12 +45,22 @@
               />
               <view class="merchant-entry-upload-btn">立即上传</view>
             </view>
-            <image 
-              v-else 
-              class="merchant-entry-uploaded-image" 
-              :src="licenseImage" 
-              mode="aspectFill"
-            />
+            <view v-else-if="licenseUploading" class="merchant-entry-upload-loading">
+              <text class="merchant-entry-upload-loading-text">上传中...</text>
+              <view v-if="licenseUploadProgress > 0" class="merchant-entry-upload-progress">
+                <view class="merchant-entry-upload-progress-bar" :style="{ width: licenseUploadProgress + '%' }"></view>
+              </view>
+            </view>
+            <view v-else class="merchant-entry-uploaded-wrapper">
+              <image 
+                class="merchant-entry-uploaded-image" 
+                :src="licenseImage" 
+                mode="aspectFill"
+              />
+              <view class="merchant-entry-uploaded-mask" @click.stop="handleReuploadLicense">
+                <text class="merchant-entry-uploaded-mask-text">重新上传</text>
+              </view>
+            </view>
           </view>
 
           <view class="merchant-entry-form">
@@ -91,7 +101,7 @@
           
           <view class="merchant-entry-id-card-upload">
             <view class="merchant-entry-id-card-item" @click="handleUploadIdCardFront">
-              <view v-if="!idCardFrontImage" class="merchant-entry-upload-placeholder">
+              <view v-if="!idCardFrontImage && !idCardFrontUploading" class="merchant-entry-upload-placeholder">
                 <image 
                   class="merchant-entry-upload-icon" 
                   src="/static/mine/merchant/id-card-front-placeholder.png" 
@@ -99,15 +109,25 @@
                 />
                 <view class="merchant-entry-upload-btn merchant-entry-upload-btn-small">立即上传</view>
               </view>
-              <image 
-                v-else 
-                class="merchant-entry-uploaded-image" 
-                :src="idCardFrontImage" 
-                mode="aspectFill"
-              />
+              <view v-else-if="idCardFrontUploading" class="merchant-entry-upload-loading">
+                <text class="merchant-entry-upload-loading-text">上传中...</text>
+                <view v-if="idCardFrontUploadProgress > 0" class="merchant-entry-upload-progress">
+                  <view class="merchant-entry-upload-progress-bar" :style="{ width: idCardFrontUploadProgress + '%' }"></view>
+                </view>
+              </view>
+              <view v-else class="merchant-entry-uploaded-wrapper">
+                <image 
+                  class="merchant-entry-uploaded-image" 
+                  :src="idCardFrontImage" 
+                  mode="aspectFill"
+                />
+                <view class="merchant-entry-uploaded-mask" @click.stop="handleReuploadIdCardFront">
+                  <text class="merchant-entry-uploaded-mask-text">重新上传</text>
+                </view>
+              </view>
             </view>
             <view class="merchant-entry-id-card-item" @click="handleUploadIdCardBack">
-              <view v-if="!idCardBackImage" class="merchant-entry-upload-placeholder">
+              <view v-if="!idCardBackImage && !idCardBackUploading" class="merchant-entry-upload-placeholder">
                 <image 
                   class="merchant-entry-upload-icon" 
                   src="/static/mine/merchant/id-card-back-placeholder.png" 
@@ -115,12 +135,22 @@
                 />
                 <view class="merchant-entry-upload-btn merchant-entry-upload-btn-small">立即上传</view>
               </view>
-              <image 
-                v-else 
-                class="merchant-entry-uploaded-image" 
-                :src="idCardBackImage" 
-                mode="aspectFill"
-              />
+              <view v-else-if="idCardBackUploading" class="merchant-entry-upload-loading">
+                <text class="merchant-entry-upload-loading-text">上传中...</text>
+                <view v-if="idCardBackUploadProgress > 0" class="merchant-entry-upload-progress">
+                  <view class="merchant-entry-upload-progress-bar" :style="{ width: idCardBackUploadProgress + '%' }"></view>
+                </view>
+              </view>
+              <view v-else class="merchant-entry-uploaded-wrapper">
+                <image 
+                  class="merchant-entry-uploaded-image" 
+                  :src="idCardBackImage" 
+                  mode="aspectFill"
+                />
+                <view class="merchant-entry-uploaded-mask" @click.stop="handleReuploadIdCardBack">
+                  <text class="merchant-entry-uploaded-mask-text">重新上传</text>
+                </view>
+              </view>
             </view>
           </view>
 
@@ -167,6 +197,8 @@
 <script setup>
 import { ref } from 'vue'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
+import { chooseImageSafe } from '@/utils/native/upload'
+import { uploadMerchantImage, validateImage, submitMerchantEntry } from '@/services/merchant'
 
 const formData = ref({
   companyName: '',
@@ -176,35 +208,167 @@ const formData = ref({
   phone: ''
 })
 
+// 图片路径
 const licenseImage = ref('')
 const idCardFrontImage = ref('')
 const idCardBackImage = ref('')
 
+// 上传状态
+const licenseUploading = ref(false)
+const idCardFrontUploading = ref(false)
+const idCardBackUploading = ref(false)
+
+// 上传进度（0-100）
+const licenseUploadProgress = ref(0)
+const idCardFrontUploadProgress = ref(0)
+const idCardBackUploadProgress = ref(0)
+
+/**
+ * 通用上传图片处理函数
+ * @param {string} type 图片类型：'license' | 'idCardFront' | 'idCardBack'
+ * @param {Function} setImageRef 设置图片引用的函数
+ * @param {Function} setUploadingRef 设置上传状态的函数
+ * @param {Function} setProgressRef 设置上传进度的函数
+ */
+const handleImageUpload = async (type, setImageRef, setUploadingRef, setProgressRef) => {
+  try {
+    // 1. 选择图片
+    const imagePaths = await chooseImageSafe({
+      count: 1,
+      sizeType: ['compressed'], // 使用压缩后的图片
+      sourceType: ['album', 'camera'] // 允许从相册或相机选择
+    })
+    
+    if (!imagePaths || imagePaths.length === 0) {
+      return
+    }
+    
+    const filePath = imagePaths[0]
+    
+    // 2. 验证图片
+    const validation = await validateImage(filePath)
+    if (!validation.valid) {
+      uni.showToast({
+        title: validation.message || '图片格式不正确',
+        icon: 'none',
+        duration: 2000
+      })
+      return
+    }
+    
+    // 3. 先显示本地预览
+    setImageRef(filePath)
+    setUploadingRef(true)
+    setProgressRef(0)
+    
+    // 4. 上传图片
+    try {
+      const result = await uploadMerchantImage(filePath, type, (progress) => {
+        setProgressRef(progress)
+      })
+      
+      // 上传成功，更新为服务器返回的 URL
+      setImageRef(result.url)
+      uni.showToast({
+        title: '上传成功',
+        icon: 'success',
+        duration: 1500
+      })
+    } catch (uploadError) {
+      // 上传失败，保留本地预览，但提示用户
+      console.error('上传失败:', uploadError)
+      uni.showToast({
+        title: uploadError.message || '上传失败，请重试',
+        icon: 'none',
+        duration: 2000
+      })
+      // 可以选择保留本地预览或清空
+      // setImageRef('')
+    } finally {
+      setUploadingRef(false)
+      setProgressRef(0)
+    }
+  } catch (error) {
+    console.error('选择图片失败:', error)
+    if (error.errMsg && !error.errMsg.includes('cancel')) {
+      uni.showToast({
+        title: '选择图片失败',
+        icon: 'none',
+        duration: 2000
+      })
+    }
+    setUploadingRef(false)
+    setProgressRef(0)
+  }
+}
+
+/**
+ * 上传营业执照
+ */
 const handleUploadLicense = () => {
-  uni.showToast({
-    title: '上传（mock）',
-    icon: 'none'
-  })
+  handleImageUpload(
+    'license',
+    (url) => { licenseImage.value = url },
+    (uploading) => { licenseUploading.value = uploading },
+    (progress) => { licenseUploadProgress.value = progress }
+  )
 }
 
+/**
+ * 重新上传营业执照
+ */
+const handleReuploadLicense = () => {
+  licenseImage.value = ''
+  handleUploadLicense()
+}
+
+/**
+ * 上传身份证正面
+ */
 const handleUploadIdCardFront = () => {
-  uni.showToast({
-    title: '上传（mock）',
-    icon: 'none'
-  })
+  handleImageUpload(
+    'idCardFront',
+    (url) => { idCardFrontImage.value = url },
+    (uploading) => { idCardFrontUploading.value = uploading },
+    (progress) => { idCardFrontUploadProgress.value = progress }
+  )
 }
 
+/**
+ * 重新上传身份证正面
+ */
+const handleReuploadIdCardFront = () => {
+  idCardFrontImage.value = ''
+  handleUploadIdCardFront()
+}
+
+/**
+ * 上传身份证背面
+ */
 const handleUploadIdCardBack = () => {
-  uni.showToast({
-    title: '上传（mock）',
-    icon: 'none'
-  })
+  handleImageUpload(
+    'idCardBack',
+    (url) => { idCardBackImage.value = url },
+    (uploading) => { idCardBackUploading.value = uploading },
+    (progress) => { idCardBackUploadProgress.value = progress }
+  )
 }
 
-const handleSubmit = () => {
+/**
+ * 重新上传身份证背面
+ */
+const handleReuploadIdCardBack = () => {
+  idCardBackImage.value = ''
+  handleUploadIdCardBack()
+}
+
+/**
+ * 提交入驻申请
+ */
+const handleSubmit = async () => {
+  // 验证表单
   if (!formData.value.companyName || !formData.value.creditCode || !formData.value.legalName || 
-      !formData.value.idCardNumber || !formData.value.phone || !licenseImage.value || 
-      !idCardFrontImage.value || !idCardBackImage.value) {
+      !formData.value.idCardNumber || !formData.value.phone) {
     uni.showToast({
       title: '请填写完整信息',
       icon: 'none'
@@ -212,10 +376,70 @@ const handleSubmit = () => {
     return
   }
   
-  uni.showToast({
-    title: '提交成功（mock）',
-    icon: 'success'
-  })
+  // 验证图片
+  if (!licenseImage.value || !idCardFrontImage.value || !idCardBackImage.value) {
+    uni.showToast({
+      title: '请上传所有必需图片',
+      icon: 'none'
+    })
+    return
+  }
+  
+  // 验证手机号格式（简单验证）
+  const phoneRegex = /^1[3-9]\d{9}$/
+  if (!phoneRegex.test(formData.value.phone)) {
+    uni.showToast({
+      title: '请输入正确的手机号码',
+      icon: 'none'
+    })
+    return
+  }
+  
+  // 验证身份证号格式（简单验证）
+  const idCardRegex = /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/
+  if (!idCardRegex.test(formData.value.idCardNumber)) {
+    uni.showToast({
+      title: '请输入正确的身份证号',
+      icon: 'none'
+    })
+    return
+  }
+  
+  try {
+    uni.showLoading({
+      title: '提交中...',
+      mask: true
+    })
+    
+    // 提交数据
+    const submitData = {
+      ...formData.value,
+      licenseImage: licenseImage.value,
+      idCardFrontImage: idCardFrontImage.value,
+      idCardBackImage: idCardBackImage.value
+    }
+    
+    await submitMerchantEntry(submitData)
+    
+    uni.hideLoading()
+    uni.showToast({
+      title: '提交成功',
+      icon: 'success',
+      duration: 2000
+    })
+    
+    // 延迟返回上一页
+    setTimeout(() => {
+      uni.navigateBack()
+    }, 2000)
+  } catch (error) {
+    uni.hideLoading()
+    uni.showToast({
+      title: error.message || '提交失败，请重试',
+      icon: 'none',
+      duration: 2000
+    })
+  }
 }
 </script>
 
@@ -413,6 +637,67 @@ const handleSubmit = () => {
 .merchant-entry-uploaded-image {
   width: 100%;
   height: 100%;
+}
+
+.merchant-entry-uploaded-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+.merchant-entry-uploaded-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.merchant-entry-uploaded-wrapper:active .merchant-entry-uploaded-mask {
+  opacity: 1;
+}
+
+.merchant-entry-uploaded-mask-text {
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 500;
+}
+
+.merchant-entry-upload-loading {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: rgba(245, 245, 245, 0.8);
+}
+
+.merchant-entry-upload-loading-text {
+  font-size: 28rpx;
+  color: #666666;
+  margin-bottom: 20rpx;
+}
+
+.merchant-entry-upload-progress {
+  width: 60%;
+  height: 8rpx;
+  background: #E0E0E0;
+  border-radius: 4rpx;
+  overflow: hidden;
+}
+
+.merchant-entry-upload-progress-bar {
+  height: 100%;
+  background: #387EF8;
+  border-radius: 4rpx;
+  transition: width 0.3s;
 }
 
 .merchant-entry-id-card-upload {

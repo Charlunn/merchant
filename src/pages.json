@@ -101,6 +101,13 @@
           }
         },
         {
+          "path": "order/confirm",
+          "style": {
+            "navigationBarTitleText": "确定订单",
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "order/pending-pay",
           "style": {
             "navigationBarTitleText": "待付款",
@@ -149,6 +156,13 @@
           }
         },
         {
+          "path": "order/rate-form/index",
+          "style": {
+            "navigationBarTitleText": "评价",
+            "navigationStyle": "custom"
+          }
+        },
+        {
           "path": "address/index",
           "style": {
             "navigationBarTitleText": "收货地址"
@@ -158,6 +172,13 @@
           "path": "address/edit",
           "style": {
             "navigationBarTitleText": "编辑地址"
+          }
+        },
+        {
+          "path": "rental-period-select/index",
+          "style": {
+            "navigationBarTitleText": "租期选择",
+            "navigationStyle": "custom"
           }
         },
         {

@@ -39,16 +39,31 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['update:value', 'change'])
+const emit = defineEmits(['update:value', 'change', 'doubleClick'])
 
 const starList = computed(() => {
   return Array(props.max).fill(0)
 })
 
+// 确认检测：记录上次点击的评分
+let lastClickRating = 0
+
 const handleStarClick = (rating) => {
   if (props.readonly) return
-  emit('update:value', rating)
-  emit('change', rating)
+  
+  // 如果再次点击同一颗星，认为是确认提交
+  if (lastClickRating === rating && props.value === rating) {
+    // 触发确认事件（提交评价）
+    emit('doubleClick', rating)
+    // 重置记录
+    lastClickRating = 0
+  } else {
+    // 第一次点击或点击不同的星：立即更新显示（渲染选了几颗星）
+    emit('update:value', rating)
+    emit('change', rating)
+    // 记录当前点击的评分
+    lastClickRating = rating
+  }
 }
 </script>
 

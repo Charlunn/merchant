@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <view
     class="product-detail-page"
     :class="{ 'product-detail-page-locked': showSelector || showParamsModal }"
@@ -163,7 +163,7 @@
           <text class="product-detail-nav-text">收藏</text>
         </view>
       </view>
-      <view class="product-detail-nav-button">去租赁</view>
+      <view class="product-detail-nav-button" @tap="handleRentClick">去租赁</view>
     </view>
 
     <ProductSelector
@@ -358,6 +358,11 @@ const handleBack = () => {
 // };
 
 const handleSelectClick = () => {
+  showSelector.value = true;
+};
+
+const handleRentClick = () => {
+  // 点击"去租赁"按钮，打开选择器弹窗
   showSelector.value = true;
 };
 

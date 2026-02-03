@@ -95,9 +95,7 @@
           
           <!-- 添加银行卡 -->
           <view class="method-item method-item-add" @click="handleAddBank">
-            <view class="method-icon method-icon-bank-card">
-              <text class="bank-card-icon-text">卡</text>
-            </view>
+            <image class="method-icon method-icon-bank-card" src="/static/wallet/icon-bank-card.png" mode="aspectFit" />
             <text class="method-name">添加银行卡提现</text>
             <text class="method-arrow">›</text>
           </view>
@@ -118,8 +116,8 @@ const authStore = useAuthStore()
 // 可提现余额（mock）
 const availableAmount = ref(1000.00)
 
-// 提现金额（默认852.00）
-const withdrawAmount = ref('852.00')
+// 提现金额
+const withdrawAmount = ref('')
 
 // 当前选中的银行（默认中国银行）
 const selectedBank = ref(banks.find(bank => bank.id === 'boc') || banks[0])
@@ -405,7 +403,10 @@ onMounted(() => {
   font-weight: 600;
   margin-right: 8rpx;
   flex-shrink: 0;
-  line-height: 1;
+  line-height: 1.2;
+  display: inline-block;
+  opacity: 1;
+  -webkit-font-smoothing: antialiased;
 }
 
 .amount-input {
@@ -421,6 +422,14 @@ onMounted(() => {
   min-width: 200rpx;
   min-height: 80rpx;
   height: auto;
+  opacity: 1;
+  -webkit-text-fill-color: #333333;
+  -webkit-font-smoothing: antialiased;
+  
+  &::placeholder {
+    color: #999999;
+    -webkit-text-fill-color: #999999;
+  }
 }
 
 .amount-clear {
@@ -526,17 +535,12 @@ onMounted(() => {
   background-color: #f5f5f5;
   
   &.method-icon-bank-card {
-    background-color: #c8c9cc;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    background-color: transparent;
+    width: 56rpx;
+    height: 56rpx;
+    border-radius: 0;
+    object-fit: contain;
   }
-}
-
-.bank-card-icon-text {
-  font-size: 24rpx;
-  color: #ffffff;
-  font-weight: 600;
 }
 
 .method-name {

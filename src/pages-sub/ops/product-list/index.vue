@@ -425,8 +425,10 @@ const handleProductClick = (product) => {
 .product-list-content-wrapper {
   background-color: #ffffff;
   border-radius: 32rpx 32rpx 0 0; // 工具栏左右上方圆角
-  overflow: hidden;
+  overflow: visible; // 改为 visible，允许工具栏面板溢出显示
   margin: 0; // 贴边，无左右边距
+  position: relative; // 建立定位上下文
+  z-index: 1; // 确保容器在正确的层级
 }
 
 .product-list {

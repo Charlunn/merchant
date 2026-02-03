@@ -6,7 +6,15 @@
 <template>
   <view class="returning-page">
     <!-- 透明叠加导航栏 -->
-    <OverlayNavBar title="归还中" :withSpacer="true" />
+    <OverlayNavBar title="归还中" :withSpacer="true">
+      <template #left>
+        <image 
+          class="order-nav-icon" 
+          src="/static/mine/order-returning.png" 
+          mode="aspectFit"
+        />
+      </template>
+    </OverlayNavBar>
 
     <!-- 内容区域 -->
     <view class="order-content">
@@ -245,6 +253,14 @@ onLoad((options) => {
 </script>
 
 <style lang="scss" scoped>
+.order-nav-icon {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .returning-page {
   min-height: 100vh;
   background-color: var(--c-bg-secondary, #f7f8fa);
