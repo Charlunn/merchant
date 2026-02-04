@@ -203,7 +203,8 @@ const handleRecharge = async () => {
 
 <style lang="scss" scoped>
 .recharge-page {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background: linear-gradient(180deg, #F7ECE7 0%, #FEE0DF 100%);
   padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
 }
