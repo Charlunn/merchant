@@ -264,11 +264,6 @@ const handleSubmit = async () => {
   }
   
   if (!isLoggedIn) {
-    uni.showToast({
-      title: '请先登录',
-      icon: 'none',
-      duration: 1500
-    })
     showQuickLogin.value = true
     return
   }
@@ -352,12 +347,14 @@ const handleSubmit = async () => {
     console.error('[suggestion] 提交失败:', error)
     
     // 处理错误响应
+    if (error.code === 'UNAUTHORIZED') {
+      showQuickLogin.value = true
+      return
+    }
+    
     let errorMsg = '提交失败，请稍后重试'
     if (error.message) {
       errorMsg = error.message
-    } else if (error.code === 'UNAUTHORIZED') {
-      errorMsg = '用户未登录'
-      showQuickLogin.value = true
     }
     
     uni.showToast({

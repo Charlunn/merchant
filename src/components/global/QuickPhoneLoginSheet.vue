@@ -111,14 +111,13 @@ const handleGetPhoneNumber = async (e) => {
 <style lang="scss" scoped>
 .quick-login-sheet {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  inset: 0;
   z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 32rpx;
+  box-sizing: border-box;
 }
 
 .quick-login-sheet-mask {
@@ -132,34 +131,49 @@ const handleGetPhoneNumber = async (e) => {
 
 .quick-login-sheet-content {
   position: relative;
-  width: 640rpx;
-  max-width: 90%;
+  width: 82vw;
+  max-width: 640rpx;
+  min-width: 560rpx;
   background-color: #ffffff;
-  border-radius: 32rpx;
-  padding: 48rpx 32rpx;
+  border-radius: 24rpx;
+  padding: 28rpx 32rpx;
+  max-height: 70vh;
   overflow: hidden;
   z-index: 1;
+  box-sizing: border-box;
+}
+
+/* 小屏适配（防止 min-width 造成溢出） */
+@media (max-width: 360px) {
+  .quick-login-sheet-content {
+    width: 86vw;
+    max-width: 600rpx;
+    min-width: 0;
+    padding: 24rpx 28rpx;
+  }
 }
 
 .quick-login-sheet-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 32rpx;
+  margin-bottom: 0;
 }
 
 .quick-login-sheet-title {
   font-size: 36rpx;
   font-weight: 600;
-  color: #333333;
+  line-height: 1.2;
+  color: #323233;
+  margin-bottom: 12rpx;
 }
 
 .quick-login-sheet-close {
-  font-size: 48rpx;
-  color: #999999;
+  font-size: 46rpx;
+  color: #969799;
   line-height: 1;
-  width: 48rpx;
-  height: 48rpx;
+  width: 72rpx;
+  height: 72rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -173,27 +187,28 @@ const handleGetPhoneNumber = async (e) => {
 .quick-login-sheet-body {
   display: flex;
   flex-direction: column;
-  gap: 24rpx;
+  gap: 0;
 }
 
 .quick-login-sheet-desc {
-  font-size: 28rpx;
-  color: #666666;
+  font-size: 30rpx;
+  color: #646566;
   line-height: 1.5;
-  margin-bottom: 8rpx;
+  opacity: 0.75;
+  margin-bottom: 24rpx;
 }
 
 .quick-login-sheet-btn {
   width: 100%;
-  height: 96rpx;
-  border-radius: 48rpx;
+  height: 92rpx;
+  border-radius: 46rpx;
   font-size: 32rpx;
   font-weight: 500;
   border: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  line-height: 96rpx;
+  line-height: 92rpx;
 
   &::after {
     border: none;
@@ -203,6 +218,7 @@ const handleGetPhoneNumber = async (e) => {
 .quick-login-sheet-btn-primary {
   background: linear-gradient(135deg, #ff8c42 0%, #ff6b35 100%);
   color: #ffffff;
+  margin-bottom: 18rpx;
 
   &:active {
     opacity: 0.8;
@@ -239,12 +255,12 @@ const handleGetPhoneNumber = async (e) => {
 }
 
 .quick-login-scale-enter-from {
-  transform: scale(0.8);
+  transform: scale(0.92);
   opacity: 0;
 }
 
 .quick-login-scale-leave-to {
-  transform: scale(0.8);
+  transform: scale(0.92);
   opacity: 0;
 }
 </style>
