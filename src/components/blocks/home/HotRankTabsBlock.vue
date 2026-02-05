@@ -38,6 +38,18 @@
         </view>
       </scroll-view>
     </view>
+    
+    <!-- 加载状态 -->
+    <view v-if="loading" class="loading-container">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 错误状态 -->
+    <view v-else-if="error" class="error-container">
+      <text>{{ error }}</text>
+      <button @click="fetchBrandHotSpu">重试</button>
+    </view>
+
 
     <!-- 横向滑动商品卡片列表 -->
     <scroll-view
@@ -114,6 +126,7 @@ import { ref, onMounted, nextTick, computed } from "vue";
 import { navigateTo } from "@/utils/router";
 import CarouselCard from "@/components/business/CarouselCard.vue";
 import FeedProductCard from "@/components/business/FeedProductCard.vue";
+import { getBrandHotSpu } from "@/services/product.js";
 
 // 导航标签（后续可由接口返回）
 const tabs = ref([
@@ -122,6 +135,12 @@ const tabs = ref([
   { key: "phone", label: "手机热租榜" },
   { key: "computer", label: "电脑热租榜" },
 ]);
+// 加载状态
+const loading = ref(false)
+// 错误状态
+const error = ref(null)
+// 接口返回的原始数据
+const hotSpuData = ref(null)
 
 const activeIndex = ref(0);
 
@@ -144,6 +163,72 @@ const placeholderImages = {
 const handleImageError = (e) => {
   // 静默处理
 };
+
+// 获取品牌热租商品数据
+const fetchBrandHotSpu = async () => {
+  try {
+    loading.value = true
+    error.value = null
+    
+    // 构建请求参数（根据接口文档确定）
+    const params = {
+      
+    }
+    
+    // 调用 API
+    const response = await getBrandHotSpu(params)
+    
+    console.log('品牌热租商品数据:', response)
+    // 保存原始数据
+    hotSpuData.value = response
+    
+    // 处理数据，转换为组件需要的格式
+    processHotSpuData(response)
+    
+  } catch (err) {
+    console.error('获取品牌热租商品失败:', err)
+    error.value = '获取数据失败，请重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+// 处理接口返回的数据
+const processHotSpuData = (response) => {
+  // 假设接口返回格式如下：
+  // {
+  //   code: 200,
+  //   msg: "查询成功",
+  //   data: {
+  //     hot: [...], // 热租榜单数据
+  //     popular: [...], // 爆款人气榜数据
+  //     phone: [...], // 手机热租榜数据
+  //     computer: [...] // 电脑热租榜数据
+  //   }
+  // }
+  
+  if (response.code === 200 && response.data) {
+    const data = response.data
+    
+    // 遍历每个标签页，处理对应的数据
+    tabs.value.forEach(tab => {
+      const tabKey = tab.key
+      const tabData = data[tabKey] || []
+      
+      // 将接口数据转换为卡片格式
+      cardsByTab[tabKey] = tabData.map((item, index) => ({
+        id: item.id || `${tabKey}-${index}`,
+        image: item.mainImage || item.image || '/static/icons/placeholder.png',
+        title: item.name || item.title || '商品名称',
+        price: `¥ ${item.dailyRent || item.price}/天`,
+        originPrice: item.originalPrice ? `¥ ${item.originalPrice}/天` : ''
+      }))
+    })
+    
+    // 更新当前显示的卡片
+    updateCurrentCards()
+  }
+}
 
 // 根据图片地址生成 6 张卡片
 const createCards = (image, tabKey) => {
@@ -392,6 +477,8 @@ const handleCardClick = (card) => {
 
 onMounted(() => {
   updateCurrentCards();
+  // 调用 API 获取数据
+  fetchBrandHotSpu()
 });
 </script>
 
@@ -636,5 +723,21 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--sp-sm, 16px);
+}
+
+.loading-container,
+.error-container {
+  padding: 40rpx 0;
+  text-align: center;
+  color: #666;
+}
+
+.error-container {
+  color: #ff4d4f;
+  
+  button {
+    margin-top: 20rpx;
+    padding: 0 40rpx;
+  }
 }
 </style>

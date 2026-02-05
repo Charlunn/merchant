@@ -11,7 +11,16 @@ import { get, post } from './request'
  * @returns {Promise<Object>} 商品列表（包含分页信息）
  */
 export function getProductList(params) {
-  return get('/api/products', params)
+  return get('/api', params)
+}
+
+/**
+ * 获取品牌热租商品列表
+ * @param {Object} params 查询参数
+ * @returns {Promise<Object>} 品牌热租商品列表数据
+ */
+export function getBrandHotSpu(params) {
+  return get('/user/index/hotSpu', params)
 }
 
 /**
