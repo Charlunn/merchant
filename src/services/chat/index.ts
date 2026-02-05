@@ -7,6 +7,12 @@ import * as chatMock from './chat.mock'
 import * as chatApi from './chat.api'
 import type { Conversation, ChatMessage } from '@/shared/models/chat'
 
+// 排错期间阻断：DEV 环境禁止使用 mock
+if (DATA_MODE === 'mock' && import.meta.env.DEV) {
+  console.error('[FORBID-MOCK] chat service is using MOCK in DEV, block it')
+  throw new Error('FORBID-MOCK: chat service')
+}
+
 const chatService = DATA_MODE === 'mock' ? chatMock : chatApi
 
 export async function getConversations(): Promise<Conversation[]> {

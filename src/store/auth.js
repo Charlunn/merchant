@@ -10,7 +10,8 @@ export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: '',
     userId: '',
-    userInfo: null
+    userInfo: null,
+    loginInFlight: false
   }),
 
   getters: {
@@ -41,7 +42,7 @@ export const useAuthStore = defineStore('auth', {
 
     setUserInfo(userInfo) {
       this.userInfo = userInfo
-      this.userId = userInfo?.id || ''
+      this.userId = userInfo?.id || userInfo?.userId || ''
       // 确保余额字段存在
       if (this.userInfo && (this.userInfo.balance === undefined || this.userInfo.balance === null)) {
         this.userInfo.balance = 0
@@ -52,6 +53,10 @@ export const useAuthStore = defineStore('auth', {
       } else {
         uni.removeStorageSync('userInfo')
       }
+    },
+
+    setLoginInFlight(value) {
+      this.loginInFlight = value
     },
 
     updateBalance(amount) {
@@ -65,8 +70,8 @@ export const useAuthStore = defineStore('auth', {
     },
 
     /**
-     * 微信登录（已废弃，登录逻辑已迁移到 MineLoginSheet 组件）
-     * @deprecated 请使用 MineLoginSheet 组件的 handleWeixinLogin 方法
+     * 微信登录（已废弃，登录逻辑已改为直接使用 getPhoneNumber 按钮）
+     * @deprecated 请使用页面组件中的 getPhoneNumber 按钮直接触发登录
      */
     async loginWithWeixin() {
       // #ifdef H5
@@ -91,7 +96,7 @@ export const useAuthStore = defineStore('auth', {
       // #endif
 
       // #ifdef MP-WEIXIN
-      throw new Error('请使用 MineLoginSheet 组件的微信登录功能')
+      throw new Error('请使用页面组件中的 getPhoneNumber 按钮直接触发登录')
       // #endif
     },
 
@@ -109,7 +114,7 @@ export const useAuthStore = defineStore('auth', {
 
         if (userInfo) {
           this.userInfo = userInfo
-          this.userId = userInfo?.id || ''
+          this.userId = userInfo?.id || userInfo?.userId || ''
         }
       } catch (error) {
         console.error('从 storage 恢复登录状态失败', error)
