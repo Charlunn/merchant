@@ -4,6 +4,22 @@
  * 使用者：商品列表/详情页面、首页商品流
  */
 import { get, post } from './request'
+import { getEnvConfig } from '@/config/env'
+
+const { baseURL } = getEnvConfig()
+
+/**
+ * 解析图片 URL
+ * @param {string} url 图片路径
+ * @returns {string} 完整图片 URL
+ */
+const resolveImageUrl = (url) => {
+  if (!url) return '/static/icons/placeholder.png'
+  if (url.startsWith('http') || url.startsWith('https')) {
+    return url
+  }
+  return `${baseURL}${url}`
+}
 
 /**
  * 获取商品列表
@@ -11,7 +27,40 @@ import { get, post } from './request'
  * @returns {Promise<Object>} 商品列表（包含分页信息）
  */
 export function getProductList(params) {
-  return get('/api/products', params)
+  return get('/api', params)
+}
+
+/**
+ * 获取品牌热租商品列表
+ * @param {Object} params 查询参数
+ * @returns {Promise<Object>} 品牌热租商品列表数据
+ */
+export function getBrandHotSpu(params) {
+  return get('/user/index/hotSpu', params)
+}
+
+/**
+ * 解析热租榜单响应数据
+ * @param {Object} resp 接口响应数据
+ * @returns {Array} 解析后的卡片列表
+ */
+export function parseHotSpuResponse(resp) {
+  if (!resp || resp.code !== 200 || !resp.data) {
+    return []
+  }
+  
+  const dataList = Array.isArray(resp.data) ? resp.data : []
+  
+  return dataList.map(item => ({
+    id: item.id,
+    // 处理图片路径
+    image: resolveImageUrl(item.mainImage || item.image),
+    // 字段映射
+    title: item.name || item.title || '商品名称',
+    // 价格处理
+    price: item.dailyRent ? `¥ ${item.dailyRent}/天` : '暂无报价',
+    originPrice: item.originalPrice ? `¥ ${item.originalPrice}/天` : ''
+  }))
 }
 
 /**

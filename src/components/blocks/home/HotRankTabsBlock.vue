@@ -38,6 +38,18 @@
         </view>
       </scroll-view>
     </view>
+    
+    <!-- 加载状态 -->
+    <view v-if="loading" class="loading-container">
+      <text>加载中...</text>
+    </view>
+
+    <!-- 错误状态 -->
+    <view v-else-if="error" class="error-container">
+      <text>{{ error }}</text>
+      <button @click="fetchBrandHotSpu(tabs[activeIndex].key)">重试</button>
+    </view>
+
 
     <!-- 横向滑动商品卡片列表 -->
     <scroll-view
@@ -110,10 +122,21 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick, computed } from "vue";
+import { ref, reactive, onMounted, nextTick, computed } from "vue";
 import { navigateTo } from "@/utils/router";
 import CarouselCard from "@/components/business/CarouselCard.vue";
 import FeedProductCard from "@/components/business/FeedProductCard.vue";
+import { getBrandHotSpu, parseHotSpuResponse } from "@/services/product.js";
+
+// 导航标签映射 (前端Key -> 后端Type ID)
+// 根据报错信息 "Failed to convert... to Integer"，后端需要 Integer 类型的 type 参数
+// 假设映射关系如下 (需要根据实际后端定义调整，通常 1=热租, 2=爆款, 3=手机, 4=电脑)
+const TAB_TYPE_MAP = {
+  hot: 1,      // 热租榜单
+  popular: 2,  // 爆款人气榜
+  phone: 3,    // 手机热租榜
+  computer: 4  // 电脑热租榜
+};
 
 // 导航标签（后续可由接口返回）
 const tabs = ref([
@@ -122,6 +145,10 @@ const tabs = ref([
   { key: "phone", label: "手机热租榜" },
   { key: "computer", label: "电脑热租榜" },
 ]);
+// 加载状态
+const loading = ref(false)
+// 错误状态
+const error = ref(null)
 
 const activeIndex = ref(0);
 
@@ -145,24 +172,60 @@ const handleImageError = (e) => {
   // 静默处理
 };
 
-// 根据图片地址生成 6 张卡片
+// 获取品牌热租商品数据
+const fetchBrandHotSpu = async (tabKey) => {
+  try {
+    loading.value = true
+    error.value = null
+    
+    // 构建请求参数
+    // 后端接口需要 Integer 类型的 type 参数
+    const params = {
+      type: TAB_TYPE_MAP[tabKey] || 1 // 默认为 1
+    }
+    
+    // 调用 API
+    const response = await getBrandHotSpu(params)
+    
+    console.log(`品牌热租商品数据 [${tabKey}]:`, response)
+    
+    // 使用服务层提供的解析器处理数据
+    const cards = parseHotSpuResponse(response)
+    
+    // 更新对应 Tab 的数据
+    cardsByTab[tabKey] = cards
+    
+    // 如果是当前选中的 Tab，立即更新显示
+    if (tabs.value[activeIndex.value].key === tabKey) {
+      updateCurrentCards()
+    }
+    
+  } catch (err) {
+    console.error('获取品牌热租商品失败:', err)
+    error.value = '获取数据失败，请重试'
+  } finally {
+    loading.value = false
+  }
+}
+
+// 根据图片地址生成 6 张卡片 (仅用于初始化占位)
 const createCards = (image, tabKey) => {
   return Array.from({ length: 6 }).map((_, index) => ({
     id: `${tabKey}-${index}`,
     image,
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
+    title: "加载中...",
+    price: "¥ --/天",
+    originPrice: "",
   }));
 };
 
-// 每个导航对应的卡片列表（静态生成，避免滚动时重建）
-const cardsByTab = {
+// 每个导航对应的卡片列表（使用reactive包装，使其响应式）
+const cardsByTab = reactive({
   hot: createCards(placeholderImages.hot, "hot"),
   popular: createCards(placeholderImages.popular, "popular"),
   phone: createCards(placeholderImages.phone, "phone"),
   computer: createCards(placeholderImages.computer, "computer"),
-};
+});
 
 // 当前导航下的卡片（使用 ref 避免 computed 在滚动时重建）
 const currentCards = ref(cardsByTab.hot);
@@ -380,6 +443,10 @@ const handleTabClick = (index) => {
   activeIndex.value = index;
   updateCurrentCards();
   scrollToStartByTabChange();
+  
+  // 切换 Tab 时获取数据
+  const tabKey = tabs.value[index].key
+  fetchBrandHotSpu(tabKey)
 };
 
 // 处理商品卡片点击
@@ -392,6 +459,10 @@ const handleCardClick = (card) => {
 
 onMounted(() => {
   updateCurrentCards();
+  // 调用 API 获取数据 (默认获取第一个 Tab)
+  if (tabs.value.length > 0) {
+    fetchBrandHotSpu(tabs.value[0].key)
+  }
 });
 </script>
 
@@ -636,5 +707,21 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: var(--sp-sm, 16px);
+}
+
+.loading-container,
+.error-container {
+  padding: 40rpx 0;
+  text-align: center;
+  color: #666;
+}
+
+.error-container {
+  color: #ff4d4f;
+  
+  button {
+    margin-top: 20rpx;
+    padding: 0 40rpx;
+  }
 }
 </style>
