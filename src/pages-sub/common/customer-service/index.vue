@@ -42,7 +42,7 @@
               </view>
             </view>
             <view
-              v-if="imageUrls.length < 3"
+              v-if="imageUrls.length < 9"
               class="upload-btn"
               @click="handleChooseImage"
             >
@@ -52,7 +52,7 @@
                 mode="aspectFit"
               />
               <text class="upload-text">上传图片</text>
-              <text class="upload-hint">(最多3张)</text>
+              <text class="upload-hint">(最多9张)</text>
             </view>
           </view>
         </view>
@@ -89,6 +89,9 @@
       </button>
     </view>
 
+    <!-- 轻量登录弹窗 -->
+    <QuickPhoneLoginSheet v-model="showQuickLogin" @success="onQuickLoginSuccess" />
+
   </view>
 </template>
 
@@ -100,6 +103,7 @@ import { uploadImageToOss } from '@/services/upload'
 import { navigateBack } from '@/utils/router'
 import { useAuthStore } from '@/store/auth'
 import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import QuickPhoneLoginSheet from '@/components/global/QuickPhoneLoginSheet.vue'
 import { getEnvConfig } from '@/config/env'
 
 const authStore = useAuthStore()
@@ -110,6 +114,7 @@ const phone = ref('')
 const phoneError = ref('')
 const imageUrls = ref([]) // [{ url: string, uploading: boolean }]
 const submitting = ref(false)
+const showQuickLogin = ref(false)
 
 // 手机号格式验证
 const validatePhone = (phoneNum) => {
@@ -127,10 +132,10 @@ const validatePhone = (phoneNum) => {
 }
 
 const handleChooseImage = async () => {
-  const remaining = 3 - imageUrls.value.length
+  const remaining = 9 - imageUrls.value.length
   if (remaining <= 0) {
     uni.showToast({
-      title: '最多只能上传3张图片',
+      title: '最多只能上传9张图片',
       icon: 'none'
     })
     return
@@ -143,9 +148,9 @@ const handleChooseImage = async () => {
       sourceType: ['album', 'camera']
     })
     
-    if (imageUrls.value.length + tempFiles.length > 3) {
+    if (imageUrls.value.length + tempFiles.length > 9) {
       uni.showToast({
-        title: '最多只能上传3张图片',
+        title: '最多只能上传9张图片',
         icon: 'none'
       })
       return
@@ -234,6 +239,10 @@ const validateForm = () => {
   return true
 }
 
+const onQuickLoginSuccess = () => {
+  showQuickLogin.value = false
+}
+
 const handleSubmit = async () => {
   // 检查登录状态：token 存在 或 userInfo.status === 0 (支持字符串 "0" 和数字 0)
   const hasToken = !!authStore.token
@@ -257,14 +266,10 @@ const handleSubmit = async () => {
   if (!isLoggedIn) {
     uni.showToast({
       title: '请先登录',
-      icon: 'none'
+      icon: 'none',
+      duration: 1500
     })
-    // 触发全局登录事件
-    try {
-      uni.$emit && uni.$emit('SHOW_LOGIN_SHEET')
-    } catch (e) {
-      console.warn('无法触发登录弹窗事件')
-    }
+    showQuickLogin.value = true
     return
   }
   
@@ -352,12 +357,7 @@ const handleSubmit = async () => {
       errorMsg = error.message
     } else if (error.code === 'UNAUTHORIZED') {
       errorMsg = '用户未登录'
-      // 触发全局登录事件
-      try {
-        uni.$emit && uni.$emit('SHOW_LOGIN_SHEET')
-      } catch (e) {
-        console.warn('无法触发登录弹窗事件')
-      }
+      showQuickLogin.value = true
     }
     
     uni.showToast({

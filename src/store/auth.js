@@ -18,12 +18,12 @@ export const useAuthStore = defineStore('auth', {
     isLoggedIn: (state) => !!state.token,
     isLogin: (state) => !!state.token, // 别名，兼容不同命名
     userAvatar: (state) => {
-      return state.userInfo?.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg'
+      return state.userInfo?.avatar || state.userInfo?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'
     },
     profile: (state) => {
       return {
-        avatar: state.userInfo?.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg',
-        nickname: state.userInfo?.nickname || state.userInfo?.username || '用户',
+        avatar: state.userInfo?.avatar || state.userInfo?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg',
+        nickname: state.userInfo?.nickName || state.userInfo?.username || '用户',
         userId: state.userId || state.userInfo?.id || ''
       }
     }

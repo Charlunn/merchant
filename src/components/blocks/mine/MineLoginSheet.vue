@@ -88,7 +88,7 @@
 <script setup>
 import { ref, computed, nextTick } from 'vue'
 import { useAuthStore } from '@/store/auth'
-import { wxMiniLogin, wxMiniLoginBody, parseWxLoginResp } from '@/services/auth'
+import { phoneNumberLogin } from '@/services/authFlow'
 import { updateUserProfile } from '@/services/user'
 import { getEnvConfig } from '@/config/env'
 
@@ -265,7 +265,7 @@ const handleConfirmProfile = async () => {
     // 更新 store 中的用户信息
     authStore.setUserInfo({
       ...authStore.userInfo,
-      nickname: nickname,
+      nickName: nickname,
       avatarUrl: profileAvatarUrl.value || authStore.userInfo?.avatarUrl || ''
     })
     
@@ -286,35 +286,6 @@ const handleConfirmProfile = async () => {
   }
 }
 
-// Token 提取函数（遍历常见路径）
-const extractToken = (response) => {
-  const paths = [
-    { path: 'data.token', value: response.data?.token },
-    { path: 'data.saToken', value: response.data?.saToken },
-    { path: 'data.accessToken', value: response.data?.accessToken },
-    { path: 'data.access_token', value: response.data?.access_token },
-    { path: 'token', value: response.token },
-    { path: 'data.data.token', value: response.data?.data?.token }
-  ]
-  
-  for (const { path, value } of paths) {
-    if (value && typeof value === 'string' && value.length > 0) {
-      return { token: value, hitPath: path }
-    }
-  }
-  
-  return { token: null, hitPath: 'none' }
-}
-
-// Token 预览函数（只显示前 10-16 位）
-const previewToken = (token) => {
-  if (!token) return 'null'
-  return token.length > 16 ? token.substring(0, 16) + '...' : token
-}
-
-
-
-
 /**
  * 手机号登录：一键登录 + 获取手机号
  * 使用 getPhoneNumber 按钮授权，天然符合用户手势要求
@@ -327,150 +298,37 @@ const handlePhoneLoginTap = async (e) => {
     icon: 'none',
     duration: 2000
   })
-
-
-
   return
   // #endif
 
   // #ifdef MP-WEIXIN
   if (loading.value) return
   
-  // 全局锁检查
+  // 全局锁检查（可选，flow 内也会锁）
   if (authStore.loginInFlight) return
-  authStore.setLoginInFlight(true)
+  
   loading.value = true
 
   try {
-    // 1. 从 e.detail 读取手机号凭证
-    const detail = e.detail || {}
-    // getPhoneNumber 返回：encryptedData 和 iv（用于解密手机号）
-    const phoneEncryptedData = detail.encryptedData || ''
-    const phoneIv = detail.iv || ''
-
-    // 2. 校验：如果用户拒绝授权（encryptedData/iv 为空）
-    if (!phoneEncryptedData || !phoneIv) {
-      loading.value = false
-      authStore.setLoginInFlight(false)
-      uni.showToast({
-        title: '未授权手机号',
-        icon: 'none',
-        duration: 2000
-      })
-      return
-    }
-
-    if (import.meta.env.DEV) {
-      console.log(`[login] getPhoneNumber: phoneEncryptedData.length=${phoneEncryptedData.length} phoneIv.length=${phoneIv.length}`)
-    }
-
-    // 3. 调用 uni.login 获取 loginCode（必须）
-    let loginCode = ''
-    try {
-      const loginRes = await new Promise((resolve, reject) => {
-        uni.login({
-          provider: 'weixin',
-          success: resolve,
-          fail: reject
-        })
-      })
-      
-      if (loginRes.code) {
-        loginCode = loginRes.code
-        if (import.meta.env.DEV) {
-          console.log(`[login] uni.login code=${loginCode.substring(0, 10)}...`)
-        }
-      } else {
-        throw new Error('获取登录凭证失败')
-      }
-    } catch (loginError) {
-      loading.value = false
-      authStore.setLoginInFlight(false)
-      uni.showToast({
-        title: '获取登录凭证失败，请重试',
-        icon: 'none',
-        duration: 2000
-      })
-      return
-    }
-
-    // 4. 构建请求体（只传手机号相关字段，不传 userInfo）
-    // 后端需要：code, phoneEncryptedData, phoneIv
-    if (import.meta.env.DEV) {
-      console.log(`[login] calling wxMiniLoginBody with loginCode=${loginCode.substring(0, 10)}...`)
-      console.log(`[login] phoneEncryptedData.length=${phoneEncryptedData.length} phoneIv.length=${phoneIv.length}`)
-    }
-
-    // 构建请求体（只传手机号相关字段）
-    const body = {
-      code: loginCode,
-      phoneEncryptedData: phoneEncryptedData,
-      phoneIv: phoneIv
-    }
-
-    const response = await wxMiniLoginBody(body)
-
-    if (import.meta.env.DEV) {
-      console.log(`[login] response=`, response)
-    }
+    const result = await phoneNumberLogin(e.detail)
     
-    // ✅ 全量打印 resp.data 确认字段结构
-    console.log('[login] resp.data 全量 =>', JSON.stringify(response.data, null, 2))
-
-    // 5. 处理响应：提取 token 并存储，切换到资料完善步骤
-    if (response.code === 200) {
-      // 使用统一解析函数
-      const { token, userInfo } = parseWxLoginResp(response)
-      
-      // 1) 先写 token
-      if (token) {
-        authStore.setToken(token)
-        
-        // 验证 store 和 storage 是否都写入成功
-        if (import.meta.env.DEV) {
-          const storeToken = authStore.token
-          const storageToken = uni.getStorageSync('token')
-          console.log(`[login] authStore.token(afterSet)=${previewToken(storeToken)}`)
-          console.log(`[login] storage token(afterSet)=${previewToken(storageToken)}`)
-        }
-      }
-      
-      // 2) 再写 userInfo（保留原 userInfo 其它字段）
-      authStore.setUserInfo({
-        ...(authStore.userInfo || {}),
-        ...userInfo
-      })
-      
-      // 3) 等待 DOM 更新
-      await nextTick()
-      
-      // 4) 登录成功，切换到资料完善步骤（不关闭弹窗）
-      step.value = 'profile'
-      
-      // 输出定性测试矩阵结论（仅 DEV）
+    if (result.ok) {
+      // 验证 store 和 storage 是否都写入成功（仅 DEV）
       if (import.meta.env.DEV) {
-        const responseCode = response.code
-        const responseMsg = response.msg || 'N/A'
         const storeTokenOk = !!authStore.token
         const storageTokenOk = !!uni.getStorageSync('token')
-        const hasPhoneEncryptedData = !!phoneEncryptedData
-        const hasPhoneIv = !!phoneIv
-        
-        console.log(`\n========== [登录定性测试矩阵] ==========`)
-        console.log(`模式: phone-login`)
-        console.log(`手机号授权: phoneEncryptedData=${hasPhoneEncryptedData ? 'YES' : 'NO'} phoneIv=${hasPhoneIv ? 'YES' : 'NO'}`)
-        console.log(`请求状态: statusCode=200 (从response.code=${responseCode}推断，实际statusCode见request日志)`)
-        console.log(`响应: response.code=${responseCode} msg=${responseMsg}`)
-        console.log(`Token提取: hitPath=${hitPath} tokenPreview=${previewToken(token)}`)
-        console.log(`存储验证: store=${storeTokenOk ? 'OK' : 'FAIL'} storage=${storageTokenOk ? 'OK' : 'FAIL'}`)
-        console.log(`========================================\n`)
+        console.log(`[login] 存储验证: store=${storeTokenOk ? 'OK' : 'FAIL'} storage=${storageTokenOk ? 'OK' : 'FAIL'}`)
       }
       
-      // 不关闭弹窗，等待用户完善资料（已在前面切换到 profile 步骤）
+      // 等待 DOM 更新
+      await nextTick()
+      
+      // 登录成功，切换到资料完善步骤（不关闭弹窗）
+      step.value = 'profile'
     } else {
       // 登录失败，显示后端返回的错误信息
       uni.showToast({
-        title: response.msg || '登录失败，请重试',
+        title: result.msg || '登录失败，请重试',
         icon: 'none',
         duration: 2000
       })
@@ -479,251 +337,6 @@ const handlePhoneLoginTap = async (e) => {
     if (import.meta.env.DEV) {
       console.error(`[login] phone login error:`, error)
     }
-    uni.showToast({
-      title: error.message || '登录失败，请重试',
-      icon: 'none',
-      duration: 2000
-    })
-  } finally {
-    loading.value = false
-    authStore.setLoginInFlight(false)
-  }
-  // #endif
-}
-
-/**
- * 微信登录：tap 手势触发，第一行同步调用 wx.getUserProfile
- * 关键：getUserProfile 必须在 tap handler 的第一段同步动作中调用
- * @deprecated 已改为使用 getPhoneNumber 方式，保留此方法作为备用
- */
-const onTapWeixinAuthorize = () => {
-  // H5 环境不支持
-  // #ifndef MP-WEIXIN
-  uni.showToast({
-    title: '请在微信小程序中使用微信登录',
-    icon: 'none',
-    duration: 2000
-  })
-  return
-  // #endif
-
-  // #ifdef MP-WEIXIN
-  if (loading.value) return
-  loading.value = true
-
-  // 排错期间开关：code-only 模式（仅传 code，跳过 getUserProfile）
-  // 方案1：通过 env 配置（推荐）
-  const codeOnly = import.meta.env.DEV && import.meta.env.VITE_LOGIN_CODE_ONLY === 'true'
-  // 方案2：通过 storage 配置（备选，如果 env 不生效）
-  // const codeOnly = import.meta.env.DEV && uni.getStorageSync('debug_login_code_only') === '1'
-
-  // 排错期间：code-only 模式跳过 getUserProfile，直接走登录流程
-  if (codeOnly) {
-    if (import.meta.env.DEV) {
-      console.log(`[login] mode=code-only (跳过 getUserProfile)`)
-    }
-    // 直接执行登录流程（不调用 getUserProfile）
-    handleLoginFlow({ codeOnly, encryptedData: '', iv: '', userInfo: null })
-    return
-  }
-
-  // 关键修复：getUserProfile 必须在 tap handler 的第一段同步动作中调用
-  // 不能先 await uni.login，不能先执行其他异步操作
-  try {
-    wx.getUserProfile({
-      desc: '用于完善资料',
-      success: (profileRes) => {
-        // getUserProfile 成功，在 success 回调中继续执行登录流程
-        if (profileRes.encryptedData && profileRes.iv) {
-          const encryptedData = profileRes.encryptedData
-          const iv = profileRes.iv
-          const userInfo = profileRes.userInfo
-          
-          if (import.meta.env.DEV) {
-            console.log(`[login] getUserProfile success: encryptedData.length=${encryptedData.length} iv.length=${iv.length}`)
-          }
-          
-          // 在 success 回调中执行后续登录流程
-          handleLoginFlow({ codeOnly: false, encryptedData, iv, userInfo })
-        } else {
-          // encryptedData/iv 缺失，fallback 到 code-only
-          if (import.meta.env.DEV) {
-            console.log(`[login] fallback to code-only mode (encryptedData/iv missing)`)
-          }
-          handleLoginFlow({ codeOnly: false, encryptedData: '', iv: '', userInfo: null })
-        }
-      },
-      fail: (profileError) => {
-        // 排错期间日志
-        if (import.meta.env.DEV) {
-          console.warn(`[login] getUserProfile failed:`, profileError)
-        }
-        
-        // Step 4: 针对特定 errMsg 做兜底
-        const errMsg = profileError.errMsg || profileError.message || ''
-        if (errMsg.includes('can only be invoked by user TAP gesture')) {
-          if (import.meta.env.DEV) {
-            console.log(`[login] getUserProfile blocked: not a TAP gesture`)
-          }
-          // 直接走 code-only fallback，避免用户卡死
-          handleLoginFlow({ codeOnly: false, encryptedData: '', iv: '', userInfo: null })
-          return
-        }
-        
-        // 用户拒绝授权或其他错误，fallback 到 code-only 登录
-        if (import.meta.env.DEV) {
-          console.log(`[login] getUserProfile rejected, fallback to code-only mode`)
-        }
-        // 不弹 modal，只 toast 提示（更干净）
-        uni.showToast({
-          title: '已使用 code-only 模式登录',
-          icon: 'none',
-          duration: 2000
-        })
-        handleLoginFlow({ codeOnly: false, encryptedData: '', iv: '', userInfo: null })
-      }
-    })
-  } catch (error) {
-    // 同步调用 getUserProfile 时的异常
-    if (import.meta.env.DEV) {
-      console.error(`[login] getUserProfile sync error:`, error)
-    }
-    loading.value = false
-    uni.showToast({
-      title: '登录失败，请重试',
-      icon: 'none',
-      duration: 2000
-    })
-  }
-  // #endif
-}
-
-/**
- * 执行登录流程：获取 code，调用后端接口，处理响应
- * 在 getUserProfile.success 回调中调用，确保 userProfile 由 TAP 触发
- */
-const handleLoginFlow = async ({ codeOnly, encryptedData, iv, userInfo }) => {
-  // #ifdef MP-WEIXIN
-  try {
-    // 1. 获取 code（uni.login）
-    let code = ''
-    try {
-      const loginRes = await new Promise((resolve, reject) => {
-        uni.login({
-          provider: 'weixin',
-          success: resolve,
-          fail: reject
-        })
-      })
-      
-      if (loginRes.code) {
-        code = loginRes.code
-        if (import.meta.env.DEV) {
-          console.log(`[login] uni.login code=${code.substring(0, 10)}...`)
-        }
-      } else {
-        throw new Error('获取登录凭证失败')
-      }
-    } catch (loginError) {
-      uni.showToast({
-        title: '获取登录凭证失败，请重试',
-        icon: 'none',
-        duration: 2000
-      })
-      loading.value = false
-      return
-    }
-
-    // 2. 调用后端登录接口
-    if (import.meta.env.DEV) {
-      console.log(`[login] calling wxMiniLogin with code=${code.substring(0, 10)}...`)
-    }
-    
-    // 排错期间：code-only 模式只传 code（或 fallback 到 code-only）
-    const useCodeOnly = codeOnly || (!encryptedData || !iv)
-    const response = await wxMiniLogin(
-      useCodeOnly 
-        ? { code }
-        : { code, encryptedData, iv }
-    )
-
-    if (import.meta.env.DEV) {
-      console.log(`[login] response=`, response)
-    }
-
-    // 3. 处理响应
-    if (response.code === 200) {
-      // 登录成功
-      const { openid, unionid } = response.data || {}
-      
-      // 存储 openid、unionid 和用户信息到 userInfo
-      const finalUserInfo = {
-        ...userInfo,
-        openid: openid || '',
-        unionid: unionid || ''
-      }
-      authStore.setUserInfo(finalUserInfo)
-
-      // C4.1: 使用 extractToken 提取 token 并记录证据
-      const { token, hitPath } = extractToken(response)
-      
-      if (import.meta.env.DEV) {
-        console.log(`[login] tokenHitPath=${hitPath} tokenPreview=${previewToken(token)}`)
-      }
-      
-      if (token) {
-        authStore.setToken(token)
-        
-        // C4.2: 验证 store 和 storage 是否都写入成功
-        if (import.meta.env.DEV) {
-          const storeToken = authStore.token
-          const storageToken = uni.getStorageSync('token')
-          console.log(`[login] authStore.token(afterSet)=${previewToken(storeToken)}`)
-          console.log(`[login] storage token(afterSet)=${previewToken(storageToken)}`)
-        }
-      } else {
-        if (import.meta.env.DEV) {
-          console.warn(`[login] ⚠️ response.code===200 but tokenHitPath=none, backend did not return token`)
-        }
-      }
-
-      // D1: 输出定性测试矩阵结论（仅 DEV）
-      if (import.meta.env.DEV) {
-        const mode = useCodeOnly ? 'code-only' : 'with-profile'
-        const responseCode = response.code
-        const responseMsg = response.msg || 'N/A'
-        const storeTokenOk = !!authStore.token
-        const storageTokenOk = !!uni.getStorageSync('token')
-        const encryptedDataLen = encryptedData ? encryptedData.length : 0
-        const ivLen = iv ? iv.length : 0
-        
-        console.log(`\n========== [登录定性测试矩阵] ==========`)
-        console.log(`模式: ${mode}`)
-        if (mode === 'code-only') {
-          console.log(`请求状态: statusCode=200 (从response.code=${responseCode}推断，实际statusCode见request日志)`)
-          console.log(`响应: response.code=${responseCode} msg=${responseMsg}`)
-          console.log(`Token提取: hitPath=${hitPath} tokenPreview=${previewToken(token)}`)
-          console.log(`存储验证: store=${storeTokenOk ? 'OK' : 'FAIL'} storage=${storageTokenOk ? 'OK' : 'FAIL'}`)
-        } else {
-          console.log(`getUserProfile: encryptedData.length=${encryptedDataLen} iv.length=${ivLen}`)
-          console.log(`请求状态: statusCode=200 (从response.code=${responseCode}推断，实际statusCode见request日志)`)
-          console.log(`Token提取: hitPath=${hitPath} tokenPreview=${previewToken(token)}`)
-        }
-        console.log(`========================================\n`)
-      }
-      
-      // 触发成功事件并关闭弹窗
-      emit('success')
-      handleClose()
-    } else {
-      // 登录失败，显示后端返回的错误信息
-      uni.showToast({
-        title: response.msg || '登录失败，请重试',
-        icon: 'none',
-        duration: 2000
-      })
-    }
-  } catch (error) {
     uni.showToast({
       title: error.message || '登录失败，请重试',
       icon: 'none',

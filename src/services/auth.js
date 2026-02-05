@@ -40,51 +40,12 @@ export function getCurrentUser() {
 }
 
 /**
- * 微信小程序登录（旧版：query 参数，保留兼容）
- * @param {Object} params 登录参数 { code, encryptedData?, iv? }
- * @returns {Promise<Object>} 登录结果 { code, msg, data: { openid, unionid, token? } }
- * @deprecated 推荐使用 wxMiniLoginBody（JSON body 传参）
- */
-export function wxMiniLogin(params) {
-  const { code, encryptedData, iv } = params
-
-  // 根据文档示例，使用 query 参数形式：POST /api/wxlogin?code=...&encryptedData=...&iv=...
-  // 手动构建 query 字符串（兼容性更好）
-  // 排错期间：支持 code-only 模式（不传 encryptedData/iv）
-  const encodeParam = (value) => {
-    if (!value) return ''
-    return encodeURIComponent(String(value))
-  }
-
-  const queryParams = [`code=${encodeParam(code)}`]
-
-  // encryptedData 和 iv 可选（code-only 模式时不传）
-  if (encryptedData) {
-    queryParams.push(`encryptedData=${encodeParam(encryptedData)}`)
-  }
-  if (iv) {
-    queryParams.push(`iv=${encodeParam(iv)}`)
-  }
-
-  // 拼接 URL
-  const url = `/api/wxlogin?${queryParams.join('&')}`
-
-  // 排错期间日志：仅 DEV 环境打印登录接口调用
-  if (import.meta.env.DEV) {
-    console.log(`[login] calling wxMiniLogin url=${url}`)
-  }
-
-  // 发送 POST 请求（虽然参数在 query，但方法仍然是 POST）
-  return post(url, {})
-}
-
-/**
  * 微信小程序登录（JSON body）
- * @param {Object} body 登录参数 { code, phoneEncryptedData, phoneIv }
+ * @param {import('./auth.types').WxPhoneLoginBody} body 登录参数 { code, phoneEncryptedData, phoneIv }
  *   - code: uni.login 的 code（必填）
  *   - phoneEncryptedData: getPhoneNumber 返回的 encryptedData（必填）
  *   - phoneIv: getPhoneNumber 返回的 iv（必填）
- * @returns {Promise<Object>} 登录结果 { code, msg, data: { openid, unionid, phone?, token } }
+ * @returns {Promise<import('./auth.types').WxLoginResp>} 登录结果 { code, msg, data: { openid, unionid, phone?, token } }
  */
 export function wxMiniLoginBody(body) {
   // POST /api/wxlogin，使用 JSON body
@@ -101,27 +62,58 @@ export function wxMiniLoginBody(body) {
 }
 
 /**
- * 解析微信登录响应数据
- * @param {Object} resp 登录响应 { code, msg, data: { frontUser, loginVo } }
- * @returns {Object} { token, userInfo }
+ * 解析微信登录响应数据（增强兼容性，联调期抗变化）
+ * @param {import('./auth.types').WxLoginResp} resp 登录响应 { code, msg, data: { frontUser, loginVo } }
+ * @returns {import('./auth.types').ParsedWxLoginResult} { token, userInfo }
  */
 export function parseWxLoginResp(resp) {
   const root = resp?.data || {}
-  const fu = root.frontUser || {}
   const lv = root.loginVo || {}
+
+  // 4.1 token 取值优先级（取第一个非空字符串）
+  let token = ''
+  const tokenPaths = [
+    lv.access_token,
+    lv.accessToken,
+    lv.token,
+    root.token,
+    resp.token,
+    root.access_token,
+    root.accessToken
+  ]
+  for (const t of tokenPaths) {
+    if (t && typeof t === 'string' && t.length > 0) {
+      token = t
+      break
+    }
+  }
+
+  // 4.2 user 源优先级
+  const user = root.frontUser || root.user || root.userInfo || {}
+
+  // 4.3 nickName 归一（只保留 nickName，唯一真相源）
+  const unifiedNick = user.nickName || user.nickname || ''
+
+  // 4.4 openid/unionid/phone 归一输出（写入统一字段）
+  const openid = user.openId || user.openid || ''
+  const unionid = user.unionId || user.unionid || ''
+  const phone = user.phonenumber || user.phoneNumber || ''
+
+  // 4.5 avatar 归一（避免 avatar/avatarUrl 混用）
+  const avatar = user.avatar || user.avatarUrl || ''
+
+  // 4.6 保留完整 user 对象，但确保归一字段覆盖同名字段
   return {
-    token: lv.access_token || '',
+    token,
     userInfo: {
-      avatar: fu.avatar || '',
-      nickName: fu.nickName || '',
-      userId: fu.userId || '',
-      phone: fu.phonenumber || '',
-      openid: fu.openId || '',
-      unionid: fu.unionId || '',
-      userName: fu.userName || '',
-      status: fu.status || '', // 保存 status 字段（可能是字符串 "0" 或数字 0）
-      // 保存完整的 frontUser 对象，以便后续使用其他字段
-      ...fu
+      // 先展开原 user 对象（保留所有字段）
+      ...user,
+      // 再覆盖归一字段（确保统一字段名）
+      nickName: unifiedNick,
+      openid,
+      unionid,
+      phone,
+      avatar
     }
   }
 }

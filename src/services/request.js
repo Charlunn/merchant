@@ -116,7 +116,7 @@ export function request(options) {
 
           reject(err)
         } else {
-          reject(new Error(res.data?.message || '请求失败'))
+          reject(new Error(res.data?.msg || res.data?.message || '请求失败'))
         }
       },
       fail: (err) => {
