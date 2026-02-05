@@ -1,5 +1,8 @@
 <template>
   <view class="feedback-page">
+    <!-- 自定义导航栏 -->
+    <CustomNavBar title="投诉建议" backgroundColor="#ffffff" />
+    
     <view class="content-area">
       <!-- 卡片1：投诉与建议 -->
       <view class="card feedback-card">
@@ -9,33 +12,37 @@
             v-model="content"
             class="feedback-textarea"
             placeholder="您填写的信息越全面，问题越能有效解决哦~"
-            :maxlength="200"
+            :maxlength="300"
             :show-confirm-bar="false"
           />
-          <view class="char-count">{{ content.length }}/200</view>
+          <view class="char-count">{{ content.length }}/300</view>
         </view>
         <view class="upload-section">
           <view class="image-grid">
             <view
-              v-for="(image, index) in images"
+              v-for="(image, index) in imageUrls"
               :key="index"
               class="image-item"
             >
               <image
-                :src="image"
+                :src="image.url"
                 class="image-preview"
                 mode="aspectFill"
                 @click="handlePreviewImage(index)"
               />
               <view
+                v-if="!image.uploading"
                 class="image-delete"
                 @click.stop="handleDeleteImage(index)"
               >
                 ×
               </view>
+              <view v-else class="image-uploading">
+                <text class="image-uploading-text">上传中...</text>
+              </view>
             </view>
             <view
-              v-if="images.length < 9"
+              v-if="imageUrls.length < 3"
               class="upload-btn"
               @click="handleChooseImage"
             >
@@ -45,7 +52,7 @@
                 mode="aspectFit"
               />
               <text class="upload-text">上传图片</text>
-              <text class="upload-hint">(最多9张)</text>
+              <text class="upload-hint">(最多3张)</text>
             </view>
           </view>
         </view>
@@ -66,6 +73,7 @@
             />
           </view>
         </view>
+        <view v-if="phoneError" class="phone-error">{{ phoneError }}</view>
       </view>
     </view>
 
@@ -74,30 +82,55 @@
       <button
         class="submit-btn"
         :disabled="submitting"
+        :loading="submitting"
         @click="handleSubmit"
       >
-        提交
+        {{ submitting ? '提交中...' : '提交' }}
       </button>
     </view>
+
   </view>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import { chooseImageSafe } from '@/utils/native/upload'
-import { submitFeedback } from '@/services/customerService'
+import { submitSuggestion } from '@/services/customerService'
+import { uploadImageToOss } from '@/services/upload'
 import { navigateBack } from '@/utils/router'
+import { useAuthStore } from '@/store/auth'
+import CustomNavBar from '@/components/common/CustomNavBar.vue'
+import { getEnvConfig } from '@/config/env'
+
+const authStore = useAuthStore()
+const envConfig = getEnvConfig()
 
 const content = ref('')
 const phone = ref('')
-const images = ref([])
+const phoneError = ref('')
+const imageUrls = ref([]) // [{ url: string, uploading: boolean }]
 const submitting = ref(false)
 
+// 手机号格式验证
+const validatePhone = (phoneNum) => {
+  if (!phoneNum) {
+    phoneError.value = ''
+    return true
+  }
+  const phoneRegex = /^1[3-9]\d{9}$/
+  if (!phoneRegex.test(phoneNum)) {
+    phoneError.value = '手机号格式不正确'
+    return false
+  }
+  phoneError.value = ''
+  return true
+}
+
 const handleChooseImage = async () => {
-  const remaining = 9 - images.value.length
+  const remaining = 3 - imageUrls.value.length
   if (remaining <= 0) {
     uni.showToast({
-      title: '最多只能上传9张图片',
+      title: '最多只能上传3张图片',
       icon: 'none'
     })
     return
@@ -110,34 +143,61 @@ const handleChooseImage = async () => {
       sourceType: ['album', 'camera']
     })
     
-    if (images.value.length + tempFiles.length > 9) {
+    if (imageUrls.value.length + tempFiles.length > 3) {
       uni.showToast({
-        title: '最多只能上传9张图片',
+        title: '最多只能上传3张图片',
         icon: 'none'
       })
       return
     }
     
-    images.value.push(...tempFiles)
+    // 先添加占位，标记为上传中
+    const newImages = tempFiles.map(filePath => ({
+      url: filePath,
+      uploading: true
+    }))
+    imageUrls.value.push(...newImages)
+    
+    // 逐个上传到 OSS
+    for (let i = 0; i < newImages.length; i++) {
+      const index = imageUrls.value.length - newImages.length + i
+      try {
+        const result = await uploadImageToOss(newImages[i].url)
+        imageUrls.value[index] = {
+          url: result.url,
+          uploading: false
+        }
+      } catch (error) {
+        console.error('[suggestion] 图片上传失败:', error)
+        uni.showToast({
+          title: '图片上传失败，请重试',
+          icon: 'none'
+        })
+        // 移除上传失败的图片
+        imageUrls.value.splice(index, 1)
+      }
+    }
   } catch (error) {
     // 用户取消选择时不提示
   }
 }
 
 const handlePreviewImage = (index) => {
+  const urls = imageUrls.value.map(img => img.url)
   uni.previewImage({
-    urls: images.value,
+    urls: urls,
     current: index
   })
 }
 
 const handleDeleteImage = (index) => {
-  images.value.splice(index, 1)
+  imageUrls.value.splice(index, 1)
 }
 
 const handlePhoneInput = (e) => {
   const value = e.detail.value.replace(/\D/g, '')
   phone.value = value.slice(0, 11)
+  validatePhone(phone.value)
 }
 
 const validateForm = () => {
@@ -153,17 +213,21 @@ const validateForm = () => {
   
   if (trimmedContent.length < 5) {
     uni.showToast({
-      title: '请填写投诉与建议内容',
+      title: '内容至少需要5个字',
       icon: 'none'
     })
     return false
   }
   
-  if (phone.value && phone.value.length !== 11) {
+  if (trimmedContent.length > 300) {
     uni.showToast({
-      title: '请输入正确的手机号',
+      title: '内容不能超过300字',
       icon: 'none'
     })
+    return false
+  }
+  
+  if (phone.value && !validatePhone(phone.value)) {
     return false
   }
   
@@ -171,6 +235,39 @@ const validateForm = () => {
 }
 
 const handleSubmit = async () => {
+  // 检查登录状态：token 存在 或 userInfo.status === 0 (支持字符串 "0" 和数字 0)
+  const hasToken = !!authStore.token
+  const userStatus = authStore.userInfo?.status
+  // status 可能是字符串 "0" 或数字 0，都表示已登录
+  const isStatusOk = userStatus === 0 || userStatus === '0'
+  const isLoggedIn = hasToken || isStatusOk
+  
+  // 调试日志（DEV 环境）
+  if (envConfig.isDev) {
+    console.log('[suggestion] 登录状态检查:', {
+      hasToken,
+      userStatus,
+      userStatusType: typeof userStatus,
+      isStatusOk,
+      isLoggedIn,
+      userInfo: authStore.userInfo ? 'exists' : 'null'
+    })
+  }
+  
+  if (!isLoggedIn) {
+    uni.showToast({
+      title: '请先登录',
+      icon: 'none'
+    })
+    // 触发全局登录事件
+    try {
+      uni.$emit && uni.$emit('SHOW_LOGIN_SHEET')
+    } catch (e) {
+      console.warn('无法触发登录弹窗事件')
+    }
+    return
+  }
+  
   if (!validateForm()) {
     return
   }
@@ -179,27 +276,94 @@ const handleSubmit = async () => {
     return
   }
   
+  // 检查是否有图片正在上传
+  const hasUploading = imageUrls.value.some(img => img.uploading)
+  if (hasUploading) {
+    uni.showToast({
+      title: '图片上传中，请稍候',
+      icon: 'none'
+    })
+    return
+  }
+  
   submitting.value = true
   
   try {
-    await submitFeedback({
+    // 组装图片 URL（逗号拼接）
+    const imgUrls = imageUrls.value
+      .filter(img => !img.uploading && img.url)
+      .map(img => img.url)
+      .join(',')
+    
+    const payload = {
       content: content.value.trim(),
-      phone: phone.value || undefined,
-      images: images.value
-    })
+      ...(imgUrls ? { img: imgUrls } : {}),
+      ...(phone.value ? { phone: phone.value } : {})
+    }
     
-    uni.showToast({
-      title: '提交成功',
-      icon: 'success'
-    })
+    // 联调日志：打印请求体（DEV 环境）
+    if (envConfig.isDev) {
+      console.log('[suggestion] 提交请求 body:', {
+        content: payload.content,
+        img: payload.img ? `${payload.img.substring(0, 50)}...` : 'none',
+        phone: payload.phone || 'none'
+      })
+    }
     
-    setTimeout(() => {
-      navigateBack()
-    }, 500)
+    const response = await submitSuggestion(payload)
+    
+    // 联调日志：打印响应（DEV 环境）
+    if (envConfig.isDev) {
+      console.log('[suggestion] 提交响应:', {
+        code: response.code,
+        msg: response.msg,
+        data: response.data
+      })
+    }
+    
+    if (response.code === 200) {
+      uni.showToast({
+        title: '提交成功',
+        icon: 'success'
+      })
+      
+      // 清空表单
+      content.value = ''
+      phone.value = ''
+      phoneError.value = ''
+      imageUrls.value = []
+      
+      setTimeout(() => {
+        navigateBack()
+      }, 1500)
+    } else {
+      uni.showToast({
+        title: response.msg || '提交失败，请稍后重试',
+        icon: 'none',
+        duration: 2000
+      })
+    }
   } catch (error) {
+    console.error('[suggestion] 提交失败:', error)
+    
+    // 处理错误响应
+    let errorMsg = '提交失败，请稍后重试'
+    if (error.message) {
+      errorMsg = error.message
+    } else if (error.code === 'UNAUTHORIZED') {
+      errorMsg = '用户未登录'
+      // 触发全局登录事件
+      try {
+        uni.$emit && uni.$emit('SHOW_LOGIN_SHEET')
+      } catch (e) {
+        console.warn('无法触发登录弹窗事件')
+      }
+    }
+    
     uni.showToast({
-      title: '提交失败，请稍后重试',
-      icon: 'none'
+      title: errorMsg,
+      icon: 'none',
+      duration: 2000
     })
   } finally {
     submitting.value = false
@@ -285,6 +449,23 @@ const handleSubmit = async () => {
           font-size: 32rpx;
           line-height: 1;
         }
+        
+        .image-uploading {
+          position: absolute;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background-color: rgba(0, 0, 0, 0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          
+          .image-uploading-text {
+            color: #ffffff;
+            font-size: 24rpx;
+          }
+        }
       }
       
       .upload-btn {
@@ -359,6 +540,12 @@ const handleSubmit = async () => {
       background: transparent;
       box-sizing: border-box;
     }
+  }
+  
+  .phone-error {
+    margin-top: 8rpx;
+    font-size: 24rpx;
+    color: #ff6b35;
   }
 }
 

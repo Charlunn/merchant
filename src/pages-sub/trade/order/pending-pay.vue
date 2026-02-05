@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 待付款详情页
  * 职责：展示待付款订单详情，支持支付操作
  * 使用者：订单列表页「去支付」按钮
@@ -603,27 +603,43 @@ const handlePayNow = () => {
 }
 
 // TODO: 从接口获取订单详情，这里先用 mock 数据
-// 订单自动取消时间（示例：当前时间 + 2小时）
-// 注意：在初始化时计算一次目标时间，确保倒计时稳定
-const autoCancelTime = Date.now() + 2 * 60 * 60 * 1000
+// 订单自动取消时间（默认：当前时间 + 2小时，如果 URL 传了 payExpireTime 则使用传入的值）
+// 注意：延迟初始化倒计时，等 onLoad 获取 URL 参数后再设置，避免时间不一致
 
-// 倒计时
+// 倒计时（延迟初始化，在 onLoad 中根据 URL 参数设置）
+// 使用 autoStart: false，等设置好正确时间后再手动启动
 const countdown = useCountdown({
-  targetTime: autoCancelTime,
-  autoStart: true
+  targetTime: null,
+  autoStart: false // 不自动启动，等 onLoad 中设置正确时间后再启动
 })
 
 onLoad((options) => {
   if (options.orderId) {
     orderId.value = options.orderId
-    // TODO: 加载订单详情后，更新倒计时目标时间
-    // 示例：countdown.setTargetTime(orderDetail.payExpireTime)
-    // 如果从接口获取到订单的自动取消时间，可以这样更新：
-    // const payExpireTime = orderDetail.payExpireTime // 从接口获取
-    // if (payExpireTime) {
-    //   countdown.setTargetTime(payExpireTime)
-    // }
   }
+  
+  // 确定要使用的目标时间
+  let targetTime
+  
+  // 如果 URL 传了 payExpireTime，使用传入的时间戳（与列表页保持一致）
+  if (options.payExpireTime) {
+    const payExpireTime = Number(options.payExpireTime)
+    if (!isNaN(payExpireTime) && payExpireTime > 0) {
+      targetTime = payExpireTime
+      console.log('[pending-pay] 使用 URL 传递的 payExpireTime:', targetTime, '剩余时间:', Math.floor((targetTime - Date.now()) / 1000), '秒')
+    } else {
+      // 如果解析失败，使用默认值
+      targetTime = Date.now() + 2 * 60 * 60 * 1000
+      console.warn('[pending-pay] payExpireTime 解析失败，使用默认值:', targetTime)
+    }
+  } else {
+    // 如果没有传 payExpireTime，使用默认值（向后兼容）
+    targetTime = Date.now() + 2 * 60 * 60 * 1000
+    console.warn('[pending-pay] URL 未传递 payExpireTime，使用默认值:', targetTime)
+  }
+  
+  // 设置目标时间并启动倒计时（setTargetTime 会自动启动，因为 autoStart 在初始化时是 false，但 setTargetTime 内部会处理）
+  countdown.setTargetTime(targetTime)
 })
 </script>
 

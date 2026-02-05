@@ -21,3 +21,12 @@ export function getFaqList() {
 export function submitFeedback(data) {
   return post('/api/customer-service/feedback', data)
 }
+
+/**
+ * 提交建议/投诉
+ * @param {Object} payload 提交数据 { content: string, img?: string, phone?: string }
+ * @returns {Promise<{code: number, msg: string, data: boolean}>}
+ */
+export function submitSuggestion(payload) {
+  return post('/user/suggestion/submit', payload)
+}

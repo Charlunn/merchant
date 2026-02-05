@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 我的订单页
  * 职责：订单入口，自定义导航栏 + 租赁/非租赁分类导航
  * 使用者：我的页面「查看全部」等入口
@@ -135,9 +135,10 @@
 </template>
 
 <script setup>
-import { ref, onMounted,computed } from 'vue'
+import { ref, onMounted, computed, watch, onUnmounted, nextTick } from 'vue'
 import { navigateBack, navigateTo } from '@/utils/router'
 import { onLoad } from '@dcloudio/uni-app'
+import { useCountdown } from '@/composables/useCountdown'
 
 const statusBarHeight = ref(0)
 const activeMainTab = ref(0)
@@ -171,6 +172,8 @@ const dynamicStatusList = computed(() => {
 
 // 2. MOCK 数据：这里模拟数据库里所有的订单
 // 真实开发中，这些数据不存在前端，而是通过接口获取
+// 注意：payExpireTime 在模块加载时计算一次，确保同一会话中时间固定
+const INITIAL_TIME = Date.now()
 const MOCK_DB = [
   { 
     id: 1, 
@@ -185,7 +188,9 @@ const MOCK_DB = [
     tags: ['99新', 'iPhone'],
     isCreditFree: true,
     deposit: '6666',
-    statusDesc: '等待付款01:58:44', // 去掉了重复的“待付款”前缀
+    // 订单自动取消时间（示例：当前时间 + 2小时），实际应从接口获取 payExpireTime
+    payExpireTime: INITIAL_TIME + 2 * 60 * 60 * 1000,
+    statusDesc: '', // 由倒计时实时更新
     buttons: [
       { text: '联系客服', type: 'default' },
       { text: '取消订单', type: 'default' },
@@ -323,7 +328,9 @@ const MOCK_DB = [
     specs: 'iPhone 15 Pro 专用', 
     count: 1,
     tags: ['虚拟商品', '极速理赔'],
-    statusDesc: '剩余支付时间 14:59',
+    // 订单自动取消时间（示例：当前时间 + 2小时），实际应从接口获取 payExpireTime
+    payExpireTime: INITIAL_TIME + 2 * 60 * 60 * 1000,
+    statusDesc: '', // 由倒计时实时更新
     buttons: [
        { text: '取消订单', type: 'default' },
        { text: '去支付', type: 'primary' }
@@ -525,8 +532,10 @@ const handleAction = (btn, item) => {
       }
     })
   } else if (btn.text === '去支付') {
-    // 跳转到待付款页面
-    navigateTo(`/pages-sub/trade/order/pending-pay?orderId=${item.id}`)
+    // 跳转到待付款页面，传递 payExpireTime 确保倒计时一致
+    const payExpireTime = item.payExpireTime ? String(item.payExpireTime) : ''
+    console.log('[order-list] 跳转到待付款页，orderId:', item.id, 'payExpireTime:', payExpireTime, '剩余时间:', payExpireTime ? Math.floor((Number(payExpireTime) - Date.now()) / 1000) : 'N/A', '秒')
+    navigateTo(`/pages-sub/trade/order/pending-pay?orderId=${item.id}${payExpireTime ? `&payExpireTime=${payExpireTime}` : ''}`)
   } else if (btn.text === '查看物流') {
     // 根据订单状态判断跳转到哪个页面
     if (item.status === 'pending_receive') {
@@ -590,6 +599,61 @@ const handleStatusChange = (index) => {
   fetchOrderList() // 重新请求数据
 }
 
+// 倒计时实例映射：orderId -> countdown instance
+const countdownMap = ref(new Map())
+
+// 为待付款订单创建倒计时
+const setupCountdownForOrder = (order) => {
+  if (order.status !== 'pending_pay' || !order.payExpireTime) {
+    return
+  }
+
+  // 如果已有倒计时实例，先清理
+  if (countdownMap.value.has(order.id)) {
+    const oldCountdown = countdownMap.value.get(order.id)
+    oldCountdown.stop()
+    countdownMap.value.delete(order.id)
+  }
+
+  // 创建新的倒计时实例
+  const countdown = useCountdown({
+    targetTime: order.payExpireTime,
+    autoStart: true
+  })
+
+  // 监听倒计时变化，更新订单的 statusDesc
+  // 使用 watchEffect 确保响应式更新
+  watch(() => [countdown.remainTime.value, countdown.isVisible.value], ([newTime, isVisible]) => {
+    const orderItem = orderList.value.find(o => o.id === order.id)
+    if (orderItem) {
+      if (isVisible && newTime) {
+        // 格式与详情页保持一致：使用相同的 remainTime 格式
+        orderItem.statusDesc = `等待付款${newTime}`
+      } else {
+        orderItem.statusDesc = '订单已超时'
+      }
+    }
+  }, { immediate: true })
+
+  // 立即手动更新一次，确保倒计时文字立即显示
+  nextTick(() => {
+    const orderItem = orderList.value.find(o => o.id === order.id)
+    if (orderItem && countdown.isVisible.value && countdown.remainTime.value) {
+      orderItem.statusDesc = `等待付款${countdown.remainTime.value}`
+    }
+  })
+
+  countdownMap.value.set(order.id, countdown)
+}
+
+// 清理所有倒计时
+const cleanupCountdowns = () => {
+  countdownMap.value.forEach((countdown) => {
+    countdown.stop()
+  })
+  countdownMap.value.clear()
+}
+
 // 3. 核心逻辑：模拟后端接口查询
 // 后续对接后端时，只需要把这里的 filter 逻辑换成 uni.request 即可
 const fetchOrderList = () => {
@@ -610,12 +674,27 @@ const fetchOrderList = () => {
       return typeMatch && statusMatch
     })
 
+    // 清理旧的倒计时
+    cleanupCountdowns()
+
+    // 为待付款订单设置倒计时
+    result.forEach(order => {
+      if (order.status === 'pending_pay' && order.payExpireTime) {
+        setupCountdownForOrder(order)
+      }
+    })
+
     orderList.value = result
     isLoading.value = false
     
     // console.log(`查询条件: 类型=${currentType}, 状态=${currentStatus}, 结果数量=${result.length}`)
   }, 300)
 }
+
+// 组件卸载时清理倒计时
+onUnmounted(() => {
+  cleanupCountdowns()
+})
 </script>
 
 <style lang="scss" scoped>

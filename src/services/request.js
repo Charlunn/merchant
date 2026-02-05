@@ -8,6 +8,7 @@ import { getEnvConfig } from '@/config/env'
 import { logEnvOnce } from '@/utils/logger'
 import { mockDelay } from '@/utils/mock'
 import { getMockData } from '@/mock/index'
+import { DATA_MODE } from '@/config/dataMode'
 
 // 获取环境配置
 const envConfig = getEnvConfig()
@@ -78,12 +79,24 @@ export function request(options) {
       header['Authorization'] = `Bearer ${authStore.token}`
     }
 
+    // 排错期间日志：仅 DEV 环境打印请求详情
+    if (import.meta.env.DEV) {
+      console.log(`[request] env.mock=${envConfig.mock} dataMode=${DATA_MODE}`)
+      console.log(`[request] platform=${envConfig.platform} baseURL=${BASE_URL}`)
+      console.log(`[request] -> ${options.method || 'GET'} ${url}`)
+    }
+
     uni.request({
       url,
       method: options.method || 'GET',
       data: options.data || {},
       header,
       success: (res) => {
+        // 排错期间日志：仅 DEV 环境打印响应详情
+        if (import.meta.env.DEV) {
+          console.log(`[request] <- statusCode=${res.statusCode} res.data.code=${res.data?.code || 'N/A'}`)
+        }
+        
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data)
         } else if (res.statusCode === 401) {
@@ -107,6 +120,11 @@ export function request(options) {
         }
       },
       fail: (err) => {
+        // 排错期间日志：仅 DEV 环境打印 fail 详情
+        if (import.meta.env.DEV) {
+          console.error(`[request] fail errMsg=${err.errMsg || err.message || 'unknown'} url=${url}`)
+        }
+        
         // 保留原始错误信息，特别是域名配置错误
         const error = new Error(err.errMsg || err.message || '请求失败')
         error.errMsg = err.errMsg || err.message || 'unknown error'

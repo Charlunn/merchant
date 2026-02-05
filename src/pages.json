@@ -331,7 +331,8 @@
         {
           "path": "customer-service/index",
           "style": {
-            "navigationBarTitleText": "投诉建议"
+            "navigationBarTitleText": "投诉建议",
+            "navigationStyle": "custom"
           }
         },
         {
