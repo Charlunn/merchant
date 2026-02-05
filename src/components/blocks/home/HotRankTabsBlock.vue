@@ -179,9 +179,9 @@ const fetchBrandHotSpu = async (tabKey) => {
     error.value = null
     
     // 构建请求参数
-    // 后端接口需要 Integer 类型的 type 参数
+    // 后端接口需要 Integer 类型的 categoryId 参数
     const params = {
-      type: TAB_TYPE_MAP[tabKey] || 1 // 默认为 1
+      categoryId: TAB_TYPE_MAP[tabKey] || 1 // 默认为 1
     }
     
     // 调用 API
