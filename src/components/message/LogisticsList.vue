@@ -269,8 +269,6 @@ const handleDelete = () => {
   // 添加动画
   animation: slide-up 0.2s ease-out;
   width: 100%;
-  height: 200rpx;
-  background-color: red($color: #000000);
 }
 
 @keyframes slide-up {
