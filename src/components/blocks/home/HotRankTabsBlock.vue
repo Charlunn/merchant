@@ -1,4 +1,4 @@
-﻿/** * 热租榜单区块组件 * 职责：展示热租榜单头部 + 横向滑动的商品卡片列表 *
+/** * 热租榜单区块组件 * 职责：展示热租榜单头部 + 横向滑动的商品卡片列表 *
 使用者：首页 */
 <template>
   <view class="hot-rank-tabs-block">
@@ -38,21 +38,17 @@
         </view>
       </scroll-view>
     </view>
-    
-    <!-- 加载状态 -->
-    <view v-if="loading" class="loading-container">
-      <text>加载中...</text>
-    </view>
 
-    <!-- 错误状态 -->
-    <view v-else-if="error" class="error-container">
-      <text>{{ error }}</text>
-      <button @click="fetchBrandHotSpu(tabs[activeIndex].key)">重试</button>
-    </view>
+    <!-- 使用可复用组件处理 loading/timeout/error/empty 状态 -->
+    <ConnectionRetryPanel
+      v-if="currentStatus !== 'success'"
+      :status="currentStatus"
+      @retry="handleRetry"
+    />
 
-
-    <!-- 横向滑动商品卡片列表 -->
+    <!-- Success 状态：横向滑动商品卡片列表 -->
     <scroll-view
+      v-else
       scroll-x
       class="hot-rank-cards-scroll"
       :scroll-left="isProgrammaticScroll ? programScrollLeft : undefined"
@@ -81,7 +77,7 @@
             <text class="hot-rank-card-title">{{ card.title }}</text>
             <view class="hot-rank-card-price-row">
               <text class="hot-rank-card-price">{{ card.price }}</text>
-              <text class="hot-rank-card-origin">{{ card.originPrice }}</text>
+              <text v-if="card.originPrice" class="hot-rank-card-origin">{{ card.originPrice }}</text>
             </view>
           </view>
         </view>
@@ -126,6 +122,7 @@ import { ref, reactive, onMounted, nextTick, computed } from "vue";
 import { navigateTo } from "@/utils/router";
 import CarouselCard from "@/components/business/CarouselCard.vue";
 import FeedProductCard from "@/components/business/FeedProductCard.vue";
+import ConnectionRetryPanel from "@/components/global/ConnectionRetryPanel.vue";
 import { getBrandHotSpu, parseHotSpuResponse } from "@/services/product.js";
 
 // 导航标签映射 (前端Key -> 后端Type ID)
@@ -145,12 +142,38 @@ const tabs = ref([
   { key: "phone", label: "手机热租榜" },
   { key: "computer", label: "电脑热租榜" },
 ]);
-// 加载状态
-const loading = ref(false)
-// 错误状态
-const error = ref(null)
 
 const activeIndex = ref(0);
+
+// 请求超时阈值（毫秒）
+const REQUEST_TIMEOUT_MS = 1200;
+
+// 每个 tab 的状态管理
+const statusByTab = reactive({
+  hot: 'loading',
+  popular: 'loading',
+  phone: 'loading',
+  computer: 'loading'
+});
+
+// 每个 tab 的错误信息
+const errorMsgByTab = reactive({
+  hot: '',
+  popular: '',
+  phone: '',
+  computer: ''
+});
+
+// 每个 tab 的请求序列号（用于防止竞态）
+const requestSeqByTab = reactive({
+  hot: 0,
+  popular: 0,
+  phone: 0,
+  computer: 0
+});
+
+// 每个 tab 的超时定时器
+const timeoutTimerByTab = {};
 
 const isUserDragging = ref(false);
 const isProgrammaticScroll = ref(false);
@@ -159,14 +182,6 @@ const programScrollLeft = ref(0);
 let scrollEndTimer = null;
 let dragEndTimer = null;
 
-// 占位图片地址（每个导航一个）
-const placeholderImages = {
-  hot: "https://img.yzcdn.cn/vant/ipad.jpeg",
-  popular: "https://img.yzcdn.cn/vant/cat.jpeg",
-  phone: "https://img.yzcdn.cn/vant/cat.jpeg",
-  computer: "https://img.yzcdn.cn/vant/cat.jpeg",
-};
-
 // 图片加载错误处理
 const handleImageError = (e) => {
   // 静默处理
@@ -174,61 +189,135 @@ const handleImageError = (e) => {
 
 // 获取品牌热租商品数据
 const fetchBrandHotSpu = async (tabKey) => {
+  // 进入函数时：增加请求序列号
+  requestSeqByTab[tabKey]++;
+  const seq = requestSeqByTab[tabKey];
+  
+  // 清理旧超时定时器（若存在）
+  if (timeoutTimerByTab[tabKey]) {
+    clearTimeout(timeoutTimerByTab[tabKey]);
+    timeoutTimerByTab[tabKey] = null;
+  }
+  
+  // 设置 loading 状态
+  statusByTab[tabKey] = 'loading';
+  errorMsgByTab[tabKey] = '';
+  cardsByTab[tabKey] = []; // 确保加载时不显示旧数据
+  
+  // 若当前 tabKey 是正在显示的 tab，立即刷新 UI
+  if (tabs.value[activeIndex.value]?.key === tabKey) {
+    updateCurrentCards();
+  }
+  
+  // 启动超时定时器
+  timeoutTimerByTab[tabKey] = setTimeout(() => {
+    if (requestSeqByTab[tabKey] === seq && statusByTab[tabKey] === 'loading') {
+      statusByTab[tabKey] = 'timeout';
+      errorMsgByTab[tabKey] = '连接超时，请重试';
+      if (tabs.value[activeIndex.value]?.key === tabKey) {
+        updateCurrentCards();
+      }
+    }
+  }, REQUEST_TIMEOUT_MS);
+  
   try {
-    loading.value = true
-    error.value = null
-    
     // 构建请求参数
-    // 后端接口需要 Integer 类型的 categoryId 参数
     const params = {
-      categoryId: TAB_TYPE_MAP[tabKey] || 1 // 默认为 1
+      categoryId: TAB_TYPE_MAP[tabKey] || 1
     }
     
-    // 调用 API
+    // 发起请求
     const response = await getBrandHotSpu(params)
+    
+    // 成功回写时必须校验 seq（防止切 tab/重复请求导致旧结果覆盖）
+    if (requestSeqByTab[tabKey] !== seq) {
+      return; // 不更新 UI
+    }
+    
+    // 清理超时定时器
+    if (timeoutTimerByTab[tabKey]) {
+      clearTimeout(timeoutTimerByTab[tabKey]);
+      timeoutTimerByTab[tabKey] = null;
+    }
     
     console.log(`品牌热租商品数据 [${tabKey}]:`, response)
     
     // 使用服务层提供的解析器处理数据
     const cards = parseHotSpuResponse(response)
     
-    // 更新对应 Tab 的数据
-    cardsByTab[tabKey] = cards
+    // 根据解析结果更新状态
+    if (cards.length > 0) {
+      cardsByTab[tabKey] = cards;
+      statusByTab[tabKey] = 'success';
+    } else {
+      cardsByTab[tabKey] = [];
+      statusByTab[tabKey] = 'empty';
+      errorMsgByTab[tabKey] = '暂无数据';
+    }
     
-    // 如果是当前选中的 Tab，立即更新显示
-    if (tabs.value[activeIndex.value].key === tabKey) {
-      updateCurrentCards()
+    // 若是当前 tabKey，刷新
+    if (tabs.value[activeIndex.value]?.key === tabKey) {
+      updateCurrentCards();
     }
     
   } catch (err) {
+    // catch 失败：校验 seq
+    if (requestSeqByTab[tabKey] !== seq) {
+      return;
+    }
+    
+    // 清理超时定时器
+    if (timeoutTimerByTab[tabKey]) {
+      clearTimeout(timeoutTimerByTab[tabKey]);
+      timeoutTimerByTab[tabKey] = null;
+    }
+    
     console.error('获取品牌热租商品失败:', err)
-    error.value = '获取数据失败，请重试'
-  } finally {
-    loading.value = false
+    
+    // 请求失败：清空卡片，设置错误状态
+    cardsByTab[tabKey] = [];
+    statusByTab[tabKey] = 'error';
+    errorMsgByTab[tabKey] = '连接超时，请重试';
+    
+    // 若是当前 tabKey，刷新
+    if (tabs.value[activeIndex.value]?.key === tabKey) {
+      updateCurrentCards();
+    }
   }
 }
 
-// 根据图片地址生成 6 张卡片 (仅用于初始化占位)
-const createCards = (image, tabKey) => {
-  return Array.from({ length: 6 }).map((_, index) => ({
-    id: `${tabKey}-${index}`,
-    image,
-    title: "加载中...",
-    price: "¥ --/天",
-    originPrice: "",
-  }));
-};
-
 // 每个导航对应的卡片列表（使用reactive包装，使其响应式）
 const cardsByTab = reactive({
-  hot: createCards(placeholderImages.hot, "hot"),
-  popular: createCards(placeholderImages.popular, "popular"),
-  phone: createCards(placeholderImages.phone, "phone"),
-  computer: createCards(placeholderImages.computer, "computer"),
+  hot: [],
+  popular: [],
+  phone: [],
+  computer: [],
 });
 
-// 当前导航下的卡片（使用 ref 避免 computed 在滚动时重建）
-const currentCards = ref(cardsByTab.hot);
+// 当前 tab 的 key
+const currentTabKey = computed(() => {
+  return tabs.value?.[activeIndex.value]?.key || 'hot';
+});
+
+// 当前 tab 的状态
+const currentStatus = computed(() => {
+  return statusByTab[currentTabKey.value] || 'loading';
+});
+
+// 当前 tab 的错误信息
+const currentErrorMsg = computed(() => {
+  return errorMsgByTab[currentTabKey.value] || '';
+});
+
+// 当前 tab 的消息（用于显示）
+const currentMsg = computed(() => {
+  return errorMsgByTab[currentTabKey.value] || '';
+});
+
+// 当前导航下的卡片（真实数据）
+const currentCards = computed(() => {
+  return cardsByTab[currentTabKey.value] || [];
+});
 
 // 轮播图数据
 const carouselPosters = ref([
@@ -384,12 +473,15 @@ const handleCarouselClick = (poster) => {
   }
 };
 
-// 切换标签时更新卡片列表
+// 切换标签时更新卡片列表（保留以兼容现有调用，实际由 computed 自动响应）
 const updateCurrentCards = () => {
-  const tab = tabs.value[activeIndex.value];
-  if (tab && cardsByTab[tab.key]) {
-    currentCards.value = cardsByTab[tab.key];
-  }
+  // computed 属性会自动响应 statusByTab 和 cardsByTab 的变化
+};
+
+// 重试当前 tab
+const handleRetry = () => {
+  const tabKey = currentTabKey.value;
+  fetchBrandHotSpu(tabKey);
 };
 
 // 处理触摸开始
@@ -709,19 +801,4 @@ onMounted(() => {
   gap: var(--sp-sm, 16px);
 }
 
-.loading-container,
-.error-container {
-  padding: 40rpx 0;
-  text-align: center;
-  color: #666;
-}
-
-.error-container {
-  color: #ff4d4f;
-  
-  button {
-    margin-top: 20rpx;
-    padding: 0 40rpx;
-  }
-}
 </style>

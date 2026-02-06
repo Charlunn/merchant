@@ -366,19 +366,20 @@ const handleNavClick = (index) => {
 // 处理item点击
 const handleItemClick = (item, category) => {
   const categoryId = category?.id || ''
-  const categoryName = category?.name || category?.title || '商品列表'
+  const categoryName = category?.name || category?.title || ''
   const brandId = item?.id || ''
   const brandName = item?.name || item?.title || ''
   
+  // 注意：navigateTo 内部已 encode，这里传原始值即可
   const params = {}
   if (categoryId) {
-    params.categoryId = categoryId
+    params.cid = String(categoryId)
   }
   if (categoryName) {
-    params.categoryName = categoryName
+    params.name = categoryName
   }
   if (brandId) {
-    params.brandId = brandId
+    params.brandId = String(brandId)
   }
   if (brandName) {
     params.brandName = brandName

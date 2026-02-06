@@ -3,57 +3,68 @@
 <template>
   <view class="category-nav-block">
     <view class="category-nav-container">
-      <scroll-view
-        scroll-x
-        class="category-nav-scroll"
-        :scroll-left="scrollLeft"
-        @scroll="handleScroll"
-        @scrollend="handleScrollEnd"
-        show-scrollbar="false"
-      >
-        <view class="category-nav-pages">
-          <view
-            v-for="(page, pageIndex) in totalPages"
-            :key="pageIndex"
-            class="category-nav-page"
-          >
-            <view class="category-nav-grid">
-              <view
-                v-for="(category, index) in getPageCategories(pageIndex)"
-                :key="category.id || index"
-                class="category-nav-item"
-                @click="handleCategoryClick(category)"
-              >
-                <view class="category-nav-icon-wrapper">
-                  <image
-                    :src="resolveCategoryIconLocal(category)"
-                    class="category-nav-icon"
-                    mode="aspectFit"
-                    @error="handleImageError"
-                  />
+      <!-- 成功状态：显示分类 grid -->
+      <template v-if="navStatus === 'success'">
+        <scroll-view
+          scroll-x
+          class="category-nav-scroll"
+          :scroll-left="scrollLeft"
+          @scroll="handleScroll"
+          @scrollend="handleScrollEnd"
+          show-scrollbar="false"
+        >
+          <view class="category-nav-pages">
+            <view
+              v-for="(page, pageIndex) in totalPages"
+              :key="pageIndex"
+              class="category-nav-page"
+            >
+              <view class="category-nav-grid">
+                <view
+                  v-for="(category, index) in getPageCategories(pageIndex)"
+                  :key="category.id || index"
+                  class="category-nav-item"
+                  @click="handleCategoryClick(category)"
+                >
+                  <view class="category-nav-icon-wrapper">
+                    <image
+                      :src="resolveCategoryIconLocal(category)"
+                      class="category-nav-icon"
+                      mode="aspectFit"
+                      @error="handleImageError"
+                    />
+                  </view>
+                  <text class="category-nav-label">{{ category.title }}</text>
                 </view>
-                <text class="category-nav-label">{{ category.title }}</text>
               </view>
             </view>
           </view>
-        </view>
-      </scroll-view>
+        </scroll-view>
 
-      <!-- 分页指示器（根据分类数量自动显示，即使只有1页也显示） -->
-      <view
-        v-if="totalPages > 0"
-        class="category-nav-indicators"
-        :style="{ '--total-pages': totalPages }"
-      >
+        <!-- 分页指示器（根据分类数量自动显示，即使只有1页也显示） -->
         <view
-          v-for="(page, index) in totalPages"
-          :key="index"
-          class="category-nav-indicator"
-          :class="{ 'category-nav-indicator-active': index === currentPage }"
-        ></view>
-      </view>
+          v-if="totalPages > 0"
+          class="category-nav-indicators"
+          :style="{ '--total-pages': totalPages }"
+        >
+          <view
+            v-for="(page, index) in totalPages"
+            :key="index"
+            class="category-nav-indicator"
+            :class="{ 'category-nav-indicator-active': index === currentPage }"
+          ></view>
+        </view>
+      </template>
 
-      <!-- 服务保障区域 -->
+      <!-- 非成功状态：显示连接重试组件 -->
+      <ConnectionRetryPanel
+        v-else
+        :status="navStatus"
+        @retry="handleNavRetry"
+        :compact="true"
+      />
+
+      <!-- 服务保障区域（始终显示） -->
       <view class="category-nav-guarantees">
         <view
           v-for="(guarantee, index) in guarantees"
@@ -78,6 +89,7 @@ import { navigateTo } from "@/utils/router";
 import { resolveCategoryIconLocal } from "@/utils/assetUrl";
 import { getCategoryList } from "@/services/category";
 import { useCategoryStore } from "@/store/category";
+import ConnectionRetryPanel from "@/components/global/ConnectionRetryPanel.vue";
 
 const props = defineProps({
   // 分类列表
@@ -202,20 +214,32 @@ const defaultCategories = [
 // 分类 store
 const categoryStore = useCategoryStore();
 
+// 导航状态：loading | success | error | timeout
+const navStatus = ref('loading');
+
+// 请求超时阈值（毫秒）
+const REQUEST_TIMEOUT_MS = 1200;
+
+// 超时定时器
+let timeoutTimer = null;
+
 // 本地加载的分类数据
 const categoriesLocal = ref([]);
 // 防重复请求标志
 const hasLoaded = ref(false);
 
-// 使用接口数据或默认数据（优先级：props.categories > categoriesLocal > defaultCategories）
+// 使用接口数据（仅在成功时返回，不返回默认数据）
 const categoriesList = computed(() => {
+  // 如果外部传入 props.categories，优先使用
   if (props.categories && props.categories.length > 0) {
     return props.categories;
   }
-  if (categoriesLocal.value && categoriesLocal.value.length > 0) {
+  // 只有在成功状态时才返回本地数据
+  if (navStatus.value === 'success' && categoriesLocal.value && categoriesLocal.value.length > 0) {
     return categoriesLocal.value;
   }
-  return defaultCategories;
+  // 非成功状态不返回任何数据（包括 defaultCategories）
+  return [];
 });
 
 // 每页显示8个（2行4列）
@@ -311,14 +335,25 @@ const guarantees = ["品质严选", "平台担保", "敢租敢赔", "售后无�
  * 统一使用 cid 参数，不再使用 path 中的 type 参数
  */
 const handleCategoryClick = (category) => {
+  // 统一 name 字段取值（与 loadCategories 保持一致）
+  const name = category.name || category.title || category.categoryName || '分类';
+  
   if (category.id) {
     // 优先使用 id 生成带 cid 的跳转路径
-    const name = category.name || category.title || '分类';
     const url = `/pages-sub/ops/category/index?cid=${category.id}&name=${encodeURIComponent(name)}`;
     navigateTo(url);
   } else if (category.path) {
     // 兜底：如果没有 id，使用 path（兼容旧数据）
-    navigateTo(category.path);
+    // 如果 path 是旧 type 路径，尝试补上 name 参数
+    if (category.path.includes('type=') && name && name !== '分类') {
+      // 旧路径带 type，补上 name 参数确保标题正确
+      const separator = category.path.includes('?') ? '&' : '?';
+      const enhancedPath = `${category.path}${separator}name=${encodeURIComponent(name)}`;
+      navigateTo(enhancedPath);
+    } else {
+      // 其他情况直接使用原 path
+      navigateTo(category.path);
+    }
   } else {
     console.warn('[CategoryNavBlock] 分类数据缺少 path 或 id', category);
   }
@@ -342,11 +377,32 @@ const handleImageError = (e) => {
  * 加载分类数据
  */
 const loadCategories = async () => {
-  // 防重复请求
-  if (hasLoaded.value) return;
+  // 清理旧超时定时器
+  if (timeoutTimer) {
+    clearTimeout(timeoutTimer);
+    timeoutTimer = null;
+  }
+  
+  // 重置状态和数据
+  navStatus.value = 'loading';
+  categoriesLocal.value = [];
+  hasLoaded.value = false;
+  
+  // 启动超时定时器
+  timeoutTimer = setTimeout(() => {
+    if (navStatus.value === 'loading') {
+      navStatus.value = 'timeout';
+    }
+  }, REQUEST_TIMEOUT_MS);
   
   try {
     const res = await getCategoryList({ type: 1, __trace: 'HOME_loadCategories' });
+    
+    // 清理超时定时器
+    if (timeoutTimer) {
+      clearTimeout(timeoutTimer);
+      timeoutTimer = null;
+    }
     
     // 解析返回数据，兼容多种结构
     let dataList = [];
@@ -381,7 +437,7 @@ const loadCategories = async () => {
     if (dataList && dataList.length > 0) {
       // 数据映射：确保每个分类项有 id、title、path 等必要字段
       categoriesLocal.value = dataList.map((item, index) => {
-        // 兼容不同的字段名
+        // 兼容不同的字段名（与 handleCategoryClick 保持一致）
         const id = item.id || item.categoryId || index + 1;
         const title = item.name || item.title || item.categoryName || '分类';
         const icon = item.icon || item.image || '';
@@ -391,12 +447,14 @@ const loadCategories = async () => {
         return {
           id,
           title,
+          name: item.name || title, // 确保有 name 字段，供 handleCategoryClick 使用
           icon,
           path,
           ...item // 保留其他字段
         };
       });
       hasLoaded.value = true;
+      navStatus.value = 'success';
       
       // 同时把原始树数据写入 store（供详情页复用）
       // 优先使用 res.data（原始数组），如果没有则使用 dataList
@@ -409,12 +467,25 @@ const loadCategories = async () => {
         loadedAt: categoryStore.loadedAt,
         id: categoryStore.$id
       });
+    } else {
+      // 数据为空
+      navStatus.value = 'empty';
     }
   } catch (error) {
+    // 清理超时定时器
+    if (timeoutTimer) {
+      clearTimeout(timeoutTimer);
+      timeoutTimer = null;
+    }
+    
     console.error("[CategoryNavBlock] 加载分类数据失败", error);
-    // 失败时不弹 toast，避免频繁提示影响体验
-    // 组件会继续使用 defaultCategories 作为兜底
+    navStatus.value = 'error';
   }
+};
+
+// 处理导航重试
+const handleNavRetry = () => {
+  loadCategories();
 };
 
 onMounted(() => {

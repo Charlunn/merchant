@@ -22,6 +22,7 @@
             :lazy-load="false"
             @error="handleSwiperImageError"
             @load="handleSwiperImageLoad"
+            @click="handlePreviewImage(index, productImages)"
           />
         </swiper-item>
       </swiper>
@@ -131,6 +132,7 @@
             :src="img"
             class="product-detail-image-item"
             mode="widthFix"
+            @click="handlePreviewDetailImage(index, detailImages)"
           />
         </view>
       </view>
@@ -397,6 +399,24 @@ const handleFollowClick = async () => {
   })
 }
 
+// 预览轮播图
+const handlePreviewImage = (index, images) => {
+  if (!images || images.length === 0) return
+  uni.previewImage({
+    current: index,
+    urls: images
+  })
+}
+
+// 预览详情图片
+const handlePreviewDetailImage = (index, images) => {
+  if (!images || images.length === 0) return
+  uni.previewImage({
+    current: index,
+    urls: images
+  })
+}
+
 // 底部导航栏点击事件
 const handleNavHomeClick = () => {
   // console.log('点击首页')
@@ -603,6 +623,7 @@ onLoad(async (options) => {
 .product-detail-swiper-image {
   width: 100%;
   background-color: #f5f5f5;
+  cursor: pointer;
 }
 
 .product-detail-back {
@@ -901,6 +922,7 @@ onLoad(async (options) => {
 .product-detail-image-item {
   width: 100%;
   display: block;
+  cursor: pointer;
 }
 
 .product-detail-bottom-nav {

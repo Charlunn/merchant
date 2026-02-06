@@ -25,7 +25,6 @@
                   v-for="(child, index) in getPageSubCats(pageIndex)"
                   :key="child.id || index"
                   class="subcat-item"
-                  :class="{ 'subcat-item-active': String(activeChildId) === String(child.id) }"
                   @click="handleSubCatClick(child)"
                 >
                   <view class="subcat-icon-wrapper">
@@ -139,8 +138,8 @@ const currentCat = ref(null);
 
 // 二级分类数据源（临时替换品牌区域）
 const subCats = ref([]);
+// activeChildId 仅用于 loadMoreRecommend 的数据筛选，不再用于UI选中态
 const activeChildId = ref('');
-const selectedSubName = ref('');
 
 // 导航栏内容高度（可配置）
 const navH = 56;
@@ -677,31 +676,18 @@ const loadMoreRecommend = async () => {
   }
 };
 
-// 处理更多推荐商品点击
+// 处理更多推荐商品点击（跳转到商品详情页）
 const handleMoreRecoItemClick = (item) => {
-  const categoryName = pageTitle.value || '商品列表'
-  const categoryId = categoryType.value || ''
-  
-  let url = '/pages-sub/ops/product-list/index'
-  if (categoryId || categoryName) {
-    const params = []
-    if (categoryId) {
-      params.push(`categoryId=${encodeURIComponent(categoryId)}`)
-    }
-    if (categoryName) {
-      params.push(`categoryName=${encodeURIComponent(categoryName)}`)
-    }
-    if (params.length > 0) {
-      url += '?' + params.join('&')
-    }
+  if (!item || !item.id) {
+    console.warn('[CategoryDetail] 商品数据无效', item);
+    return;
   }
   
-  uni.navigateTo({
-    url,
-    fail() {
-      uni.showToast({ title: '页面跳转失败', icon: 'none' })
-    }
-  })
+  // 跳转到商品详情页
+  navigateTo('/pages-sub/trade/product/detail', {
+    id: String(item.id),
+    image: item.image || ''
+  });
 };
 
 // 页面触底加载更多（小程序）
@@ -756,6 +742,30 @@ onPageScroll(() => {
 // #endif
 
 /**
+ * 安全解码（兼容"已经是中文"与"编码串"两种，以及双重编码）
+ * @param {string} str - 待解码字符串
+ * @returns {string} 解码后的字符串
+ */
+function safeDecode(str) {
+  if (!str) return '';
+  try {
+    let decoded = decodeURIComponent(str);
+    // 如果解码后仍包含 %xx（可能是双重编码），再解码一次
+    if (/%[0-9A-Fa-f]{2}/.test(decoded)) {
+      try {
+        decoded = decodeURIComponent(decoded);
+      } catch (e) {
+        // 第二次解码失败，返回第一次解码结果
+      }
+    }
+    return decoded;
+  } catch (e) {
+    // 解码失败，返回原字符串（可能是已经是中文）
+    return str;
+  }
+}
+
+/**
  * 初始化当前分类和二级分类列表
  * 统一处理 cid/type 参数，确保始终有二级分类显示
  */
@@ -763,6 +773,20 @@ const initCategoryData = async (options) => {
   // 读取参数
   const cidStr = options?.cid ? String(options.cid) : '';
   const typeStr = options?.type ? String(options.type) : '';
+  
+  // 解码路由传入的 name（优先使用，确保标题与首页点击一致）
+  const rawName = options?.name || '';
+  const routeName = safeDecode(String(rawName));
+  
+  // 判断是否有明确的标题来源（cid 或 name），用于禁用 typeMap 写标题
+  const hasCid = !!cidStr;
+  const hasRouteName = !!routeName;
+  const hasExplicitTitle = hasCid || hasRouteName;
+  
+  // 确保标题最早用 routeName 一次到位，避免标题跳变
+  if (routeName) {
+    pageTitle.value = routeName;
+  }
   
   console.log('[CategoryDetail] options:', JSON.stringify(options, null, 2));
   
@@ -801,7 +825,9 @@ const initCategoryData = async (options) => {
   if (current) {
     currentCat.value = current;
     currentCid.value = String(current?.id || '');
-    pageTitle.value = current?.name || options?.name || '分类';
+    // 标题优先级：路由传入的 name（解码后） > store 的 current.name > 默认值
+    // 这样无论后端开不开，标题都和首页点击一致
+    pageTitle.value = routeName || current?.name || '分类';
     
     const children = Array.isArray(current?.children) ? current.children : [];
     subCats.value = children;
@@ -821,7 +847,8 @@ const initCategoryData = async (options) => {
   } else {
     console.warn('[CategoryDetail] 未找到分类节点', { cidStr, typeStr, treeLength: tree?.length });
     subCats.value = [];
-    pageTitle.value = options?.name || '分类';
+    // 标题优先级：路由传入的 name（解码后） > 默认值
+    pageTitle.value = routeName || '分类';
     currentCid.value = '';
   }
 };
@@ -847,7 +874,13 @@ onMounted(async () => {
     await initCategoryData(options);
     
     // 兼容旧的 type 参数逻辑（已废弃，但保留兼容）
-    if (options.type && !options.cid) {
+    // 只有在没有 cid 且没有 name 的情况下才允许 typeMap 生效，避免标题跳变
+    const rawName = options?.name || '';
+    const routeName = safeDecode(String(rawName));
+    const hasCid = !!options?.cid;
+    const hasName = !!routeName;
+    
+    if (options?.type && !hasCid && !hasName) {
       const titleMap = {
         mobile: "手机数码",
         computer: "电脑外设",
@@ -858,7 +891,7 @@ onMounted(async () => {
         office: "办公用品",
         home: "家具家电",
       };
-      // 如果 initCategoryData 没有设置标题，使用 type 映射
+      // 只有在没有明确标题来源时才使用 type 映射
       if (!pageTitle.value || pageTitle.value === '分类') {
         pageTitle.value = titleMap[options.type] || "分类";
       }
@@ -900,22 +933,22 @@ const resolveSubCatIcon = (child, current) => {
   return pick(childName) || pick(parentName) || '/static/home/phone.png';
 };
 
-// 处理二级分类点击（切换选中态，并重置+重新加载更多推荐）
+// 处理二级分类点击（直接跳转到商品列表页，不再维护选中态）
 const handleSubCatClick = (child) => {
   if (!child || !child.id) {
     console.warn('二级分类数据无效', child);
     return;
   }
   
-  // 设置选中态
+  // 设置 activeChildId（仅用于 loadMoreRecommend 的数据筛选，不再用于UI选中态）
   activeChildId.value = String(child.id || '');
-  selectedSubName.value = child.name || '';
   
-  // 重置更多推荐并重新加载
-  moreRecoPage.value = 1;
-  moreRecoFinished.value = false;
-  moreRecoList.value = [];
-  loadMoreRecommend();
+  // 直接跳转到商品列表页
+  // 注意：navigateTo 内部已 encode，这里传原始值即可
+  navigateTo('/pages-sub/ops/product-list/index', {
+    cid: String(child.id),
+    name: child.name || ''
+  })
 };
 
 // 处理品牌点击（保留，但当前模板已不使用）
@@ -1072,18 +1105,6 @@ const handleProductClick = (product) => {
   gap: var(--sp-xs, 4px);
   cursor: pointer;
   transition: all 0.2s;
-  
-  &-active {
-    .subcat-icon-wrapper {
-      background-color: rgba(255, 107, 53, 0.1);
-      border: 2px solid #ff6b35;
-    }
-    
-    .subcat-name {
-      color: #ff6b35;
-      font-weight: 600;
-    }
-  }
 }
 
 .subcat-icon-wrapper {
