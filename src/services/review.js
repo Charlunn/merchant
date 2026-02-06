@@ -11,7 +11,7 @@ import { get, post, del } from './request'
  */
 export function getPendingReviews() {
   // 暂时使用 mock 数据，后续对接接口时替换为：
-  // return get('/api/reviews/pending')
+  return get('/user/comment/page')
   
   const mockPendingReviews = [
     {
@@ -94,12 +94,7 @@ export function submitReview(data) {
  * @returns {Promise<Object>} 评价列表
  */
 export function getMyReviews(params) {
-  // 已评价列表现在从本地存储读取，不再使用假数据
-  // 后续对接接口时替换为：
-  // return get('/api/reviews/mine', params)
-  
-  // 返回空数组，实际数据从本地存储读取
-  return Promise.resolve([])
+  return get('/user/comment/IsComment', params)
 }
 
 /**

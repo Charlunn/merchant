@@ -11,7 +11,7 @@ const LAN_BACKEND_BASE_URL = 'http://192.168.1.40:8081' // 局域网后端 IP（
 
 // H5 端配置
 const H5_DEV_BASE_URL = 'http://localhost:8080' // 同一台电脑的本地后端（localhost，前端和后端在同一台电脑）
-const H5_LAN_BACKEND_URL = H5_DEV_BASE_URL // 使用本地后端（localhost:8080）
+const H5_LAN_BACKEND_URL = LAN_BACKEND_BASE_URL // 使用局域网后端 IP（192.168.1.40:8081）
 const H5_PROD_BASE_URL = 'https://api.xxx.com'   // 生产环境，替换为真实域名
 
 // 微信小程序端配置

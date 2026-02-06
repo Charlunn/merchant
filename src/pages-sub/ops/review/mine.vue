@@ -159,7 +159,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useAuthStore } from '@/store/auth'
 import RatingStars from '@/components/ui/RatingStars.vue'
-import { getPendingReviews, getMyReviews, deleteReview, submitReview } from '@/services/review'
+import { getPendingReviews, getMyReviews, deleteReview, submitReview, getProductReviews } from '@/services/review'
 import { navigateTo } from '@/utils/router'
 import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
 import { useSmartBack } from '@/composables/useSmartBack'
@@ -277,12 +277,6 @@ const saveReviewedItem = async (ratedItem) => {
 
 const loadData = async () => {
   try {
-    // 无论当前是哪个 Tab，都要加载已评价列表的统计
-    const reviewedData = await getReviewedListFromStorage()
-    reviewedList.value = reviewedData || []
-    stats.value.reviewedCount = reviewedData?.length || 0
-    console.log('[我的评价页] 已评价列表数量:', reviewedList.value.length)
-    
     if (activeTab.value === 0) {
       // 待评价 Tab：加载待评价列表
       const data = await getPendingReviews()
@@ -305,10 +299,47 @@ const loadData = async () => {
       // 更新待评价数量
       stats.value.pendingCount = pendingList.value.length
       console.log('[我的评价页] 加载待评价列表，原始数量:', data?.length || 0, '过滤后数量:', pendingList.value.length)
+    } else {
+      // 已评价 Tab：调用接口获取数据
+      try {
+        const res = await getMyReviews({ pageNum: 1, pageSize: 20 })
+        console.log('[我的评价页] 获取已评价列表:', res)
+        
+        if (res && res.code === 200 && res.data && res.data.rows) {
+          // 数据映射：将接口返回的数据格式映射为前端组件需要的格式
+          const mappedList = res.data.rows.map(item => {
+            return {
+              id: item.id,
+              // 优先使用 spu_name，如果没有则使用 targetName
+              productTitle: item.spu_name || item.targetName || '未知商品', 
+              productSubtitle: item.createTime, // 使用创建时间作为副标题
+              // 处理图片：优先使用 imgList，其次尝试解析 imgs 字符串
+              productImage: (item.imgList && item.imgList.length > 0) ? item.imgList[0] : (item.imgs ? item.imgs.split(',')[0] : 'https://img.yzcdn.cn/vant/cat.jpeg'), 
+              rating: item.star, // 映射评分：star -> rating
+              content: item.content,
+              images: item.imgList || (item.imgs ? item.imgs.split(',') : []), // 映射图片列表
+              createTime: item.createTime,
+              // 保留原始数据以备不时之需
+              originalData: item
+            }
+          })
+          
+          reviewedList.value = mappedList
+          stats.value.reviewedCount = res.data.total || mappedList.length
+        } else {
+          // 接口调用成功但无数据
+          reviewedList.value = []
+          stats.value.reviewedCount = 0
+        }
+      } catch (error) {
+        console.error('[我的评价页] 获取已评价列表失败:', error)
+        uni.showToast({ title: '获取评价失败', icon: 'none' })
+        reviewedList.value = []
+        stats.value.reviewedCount = 0
+      }
     }
-    // 如果当前是已评价 Tab，列表已经在上面加载了
   } catch (error) {
-    // 静默处理错误
+    console.error('[我的评价页] 加载数据失败:', error)
   }
 }
 
