@@ -11,73 +11,260 @@
 
     <!-- 两栏布局容器 -->
     <view class="category-container">
-      <!-- 左侧导航 -->
-      <!-- 注意：不绑定 :scroll-into-view 或 :scroll-top，避免点击导航时触发自动滚动 -->
-      <scroll-view
-        class="left-nav"
-        scroll-y
-        :show-scrollbar="false"
-        :enhanced="false"
-      >
-        <view
-          v-for="(category, index) in categories"
-          :key="category.id"
-          :id="`nav-${index}`"
-          class="nav-item"
-          :class="{ 'nav-item-active': activeIndex === index }"
-          @click="handleNavClick(index)"
-        >
-          <text class="nav-item-text">{{ category.name }}</text>
-        </view>
-      </scroll-view>
+      <!-- 加载/错误状态：显示连接重试组件 -->
+      <view v-if="pageStatus !== 'success'" class="category-content-wrapper">
+        <ConnectionRetryPanel
+          :status="pageStatus"
+          @retry="handleRetry"
+        />
+      </view>
 
-      <!-- 右侧内容 -->
-      <scroll-view class="right-panel" scroll-y :show-scrollbar="false">
-        <view
-          v-if="currentCategory"
-          class="content-section"
+      <!-- 成功状态：显示分类内容 -->
+      <template v-else>
+        <!-- 左侧导航 -->
+        <!-- 注意：不绑定 :scroll-into-view 或 :scroll-top，避免点击导航时触发自动滚动 -->
+        <scroll-view
+          class="left-nav"
+          scroll-y
+          :show-scrollbar="false"
+          :enhanced="false"
         >
-          <view class="content-section-title">{{ currentCategory.title || currentCategory.name }}</view>
-          <view class="content-grid">
-            <view
-              v-for="(item, itemIndex) in currentCategory.items"
-              :key="item.id || itemIndex"
-              class="grid-item"
-              @click="handleItemClick(item, currentCategory)"
-            >
-              <view class="grid-item-image-wrapper">
-                <image
-                  :src="item.image || item.icon"
-                  class="grid-item-image"
-                  mode="aspectFit"
-                />
+          <view
+            v-for="(category, index) in categories"
+            :key="category.id"
+            :id="`nav-${index}`"
+            class="nav-item"
+            :class="{ 'nav-item-active': activeIndex === index }"
+            @click="handleNavClick(index)"
+          >
+            <text class="nav-item-text">{{ category.name }}</text>
+          </view>
+        </scroll-view>
+
+        <!-- 右侧内容 -->
+        <scroll-view class="right-panel" scroll-y :show-scrollbar="false">
+          <view
+            v-if="currentCategory"
+            class="content-section"
+          >
+            <view class="content-section-title">{{ currentCategory.title || currentCategory.name }}</view>
+            <view class="content-grid">
+              <view
+                v-for="(item, itemIndex) in currentCategoryItems"
+                :key="item.id || itemIndex"
+                class="grid-item"
+                @click="handleItemClick(item, currentCategory)"
+              >
+                <view class="grid-item-image-wrapper">
+                  <image
+                    :src="item.image || item.icon || '/static/category/icons/default.png'"
+                    class="grid-item-image"
+                    mode="aspectFit"
+                  />
+                </view>
+                <text class="grid-item-title">{{ item.name || item.title }}</text>
               </view>
-              <text class="grid-item-title">{{ item.name || item.title }}</text>
             </view>
           </view>
-        </view>
-      </scroll-view>
+        </scroll-view>
+      </template>
     </view>
   </view>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
+import { onShow } from "@dcloudio/uni-app";
 import { navigateTo } from "@/utils/router";
+import { getCategoryList } from "@/services/category";
+import { getWithTTL, setWithTTL } from "@/utils/native/storage";
+import ConnectionRetryPanel from "@/components/global/ConnectionRetryPanel.vue";
+
+// 缓存配置
+const CACHE_KEY = 'goods_category_list_type_2';
+const CACHE_TTL = 20 * 60 * 1000; // 20分钟
 
 // 状态栏高度
 const statusBarHeight = ref(0);
 
+// 页面状态：loading | success | error | timeout
+const pageStatus = ref('loading');
+
 // 当前激活的分类索引
 const activeIndex = ref(0);
+
+// 分类数据
+const categories = ref([]);
+
+// 请求锁：防止重复请求
+let requestInFlight = false;
+let currentRequestId = 0;
 
 // 当前显示的分类
 const currentCategory = computed(() => {
   return categories.value[activeIndex.value] || null;
 });
 
+// 当前分类的子项（兼容 children/childList/items）
+const currentCategoryItems = computed(() => {
+  if (!currentCategory.value) return [];
+  const children = currentCategory.value.children || currentCategory.value.childList || currentCategory.value.items || [];
+  // 字段兼容处理
+  return children.map(item => ({
+    id: item.id || item.categoryId || item.brandId,
+    name: item.name || item.title || item.categoryName || item.brandName || '分类',
+    image: item.image || item.icon || '/static/category/icons/default.png',
+    ...item
+  }));
+});
+
+/**
+ * 字段兼容处理：统一分类数据格式
+ */
+function normalizeCategoryData(rawData) {
+  if (!Array.isArray(rawData)) return [];
+  
+  return rawData.map(item => {
+    // 统一 id 字段
+    const id = item.id || item.categoryId;
+    // 统一 name 字段
+    const name = item.name || item.title || item.categoryName || '分类';
+    // 统一 children 字段
+    const children = item.children || item.childList || item.items || [];
+    
+    return {
+      id,
+      name,
+      title: name, // 确保有 title 字段
+      children: children.map(child => ({
+        id: child.id || child.categoryId || child.brandId,
+        name: child.name || child.title || child.categoryName || child.brandName || '分类',
+        image: child.image || child.icon || '/static/category/icons/default.png',
+        ...child
+      })),
+      ...item
+    };
+  });
+}
+
+/**
+ * 加载分类数据
+ */
+const loadCategories = async (forceRefresh = false) => {
+  // 防止重复请求
+  if (requestInFlight) {
+    console.log('[CategoryPage] 请求进行中，跳过重复请求');
+    return;
+  }
+
+  const requestId = ++currentRequestId;
+  requestInFlight = true;
+
+  try {
+    // 如果不是强制刷新，先尝试从缓存读取
+    if (!forceRefresh) {
+      const cached = await getWithTTL(CACHE_KEY);
+      if (cached && Array.isArray(cached) && cached.length > 0) {
+        console.log('[CategoryPage] 从缓存加载分类数据，共', cached.length, '个分类');
+        // 检查请求是否已被新请求覆盖
+        if (requestId === currentRequestId) {
+          categories.value = normalizeCategoryData(cached);
+          pageStatus.value = 'success';
+          // 如果当前没有选中项，默认选中第一个
+          if (activeIndex.value === 0 && categories.value.length > 0) {
+            activeIndex.value = 0;
+          }
+        }
+      }
+    }
+
+    // 发起网络请求
+    console.log('[CategoryPage] 请求分类接口 type=2...');
+    pageStatus.value = 'loading';
+    
+    const res = await getCategoryList({ type: 2, __trace: 'TAB_CATEGORY_loadCategories' });
+    
+    // 检查请求是否已被新请求覆盖
+    if (requestId !== currentRequestId) {
+      console.log('[CategoryPage] 请求已被新请求覆盖，忽略本次响应');
+      return;
+    }
+
+    // 解析返回数据
+    let dataList = [];
+    if (res && typeof res === 'object') {
+      if (res.code === 200 && res.data) {
+        if (Array.isArray(res.data)) {
+          dataList = res.data;
+        } else if (res.data.list && Array.isArray(res.data.list)) {
+          dataList = res.data.list;
+        } else if (res.data.data && Array.isArray(res.data.data)) {
+          dataList = res.data.data;
+        }
+      } else if (Array.isArray(res)) {
+        dataList = res;
+      } else if (res.data && Array.isArray(res.data)) {
+        dataList = res.data;
+      }
+    }
+
+    if (dataList && dataList.length > 0) {
+      // 字段兼容处理
+      const normalizedData = normalizeCategoryData(dataList);
+      
+      // 更新数据
+      categories.value = normalizedData;
+      pageStatus.value = 'success';
+      
+      // 如果当前没有选中项，默认选中第一个
+      if (activeIndex.value === 0 && categories.value.length > 0) {
+        activeIndex.value = 0;
+      }
+
+      // 写入缓存（使用原始数据，保持与接口返回一致）
+      try {
+        await setWithTTL(CACHE_KEY, dataList, CACHE_TTL);
+        console.log('[CategoryPage] 分类数据已缓存');
+      } catch (cacheError) {
+        console.warn('[CategoryPage] 写入缓存失败', cacheError);
+      }
+    } else {
+      pageStatus.value = 'empty';
+    }
+  } catch (error) {
+    // 检查请求是否已被新请求覆盖
+    if (requestId !== currentRequestId) {
+      console.log('[CategoryPage] 请求已被新请求覆盖，忽略本次错误');
+      return;
+    }
+
+    console.error('[CategoryPage] 加载分类数据失败', error);
+    
+    // 如果缓存有数据，保持显示缓存数据，但标记为错误状态（可选）
+    // 这里选择显示错误，让用户重试
+    if (categories.value.length === 0) {
+      pageStatus.value = 'error';
+    } else {
+      // 有缓存数据时，保持成功状态，但可以提示用户数据可能不是最新的
+      pageStatus.value = 'success';
+    }
+  } finally {
+    // 只有当前请求才释放锁
+    if (requestId === currentRequestId) {
+      requestInFlight = false;
+    }
+  }
+};
+
+/**
+ * 处理重试
+ */
+const handleRetry = () => {
+  loadCategories(true);
+};
+
 // 分类数据（mock，后续可从服务获取）
-const categories = ref([
+const categoriesOld = ref([
   {
     id: 1,
     name: "全新手机",
@@ -352,6 +539,7 @@ const categories = ref([
     ],
   },
 ]);
+// 以上为旧代码，已废弃，保留仅作参考
 
 // 左侧导航点击
 // 注意：只更新选中态（activeIndex），不触发左侧 scroll-view 自动滚动
@@ -398,7 +586,19 @@ onMounted(() => {
     statusBarHeight.value = 0;
   }
   
-  // 初始化完成
+  // 加载分类数据
+  loadCategories();
+});
+
+// 页面显示时：如果数据为空或失败，尝试重新加载
+onShow(() => {
+  if (pageStatus.value !== 'success' || categories.value.length === 0) {
+    // 只有在非成功状态或数据为空时才重新加载
+    // 避免每次 onShow 都请求（防止闪变）
+    if (!requestInFlight) {
+      loadCategories();
+    }
+  }
 });
 </script>
 
@@ -522,6 +722,16 @@ onMounted(() => {
   transition: color 0.2s;
   position: relative;
   z-index: 1;
+}
+
+// 内容包装器（用于错误/加载状态）
+.category-content-wrapper {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
 }
 
 // 右侧内容

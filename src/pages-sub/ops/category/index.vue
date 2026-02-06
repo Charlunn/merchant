@@ -530,6 +530,18 @@ const extractProductList = (res) => {
   return [];
 };
 
+/**
+ * 格式化价格（将数字转为 "¥ XX.XX/天" 格式）
+ * @param {number|string|null|undefined} value - 价格值
+ * @returns {string} 格式化后的价格字符串
+ */
+const formatPrice = (value) => {
+  if (value == null) return '';
+  const num = typeof value === 'string' ? parseFloat(value) : value;
+  if (!Number.isFinite(num) || num < 0) return '';
+  return `¥ ${num.toFixed(2)}/天`;
+};
+
 // 统一字段映射：将接口返回的数据映射为组件需要的格式
 // 使用 ?? (nullish coalescing) 确保不覆盖已有字段，只在字段缺失时才补齐
 const normalizeRecommendList = (list, page = 1) => {
@@ -546,14 +558,38 @@ const normalizeRecommendList = (list, page = 1) => {
     // title：保留原 title，如果没有再用 name/goodsName 等，再不行用 fallback(带序号)
     const title = item.title ?? item.name ?? item.goodsName ?? item.productName ?? item.product_name ?? `更多推荐商品 ${page}-${idx + 1}`;
     
-    // price：保留原 price，如果没有再用 rentPrice/dayPrice 等，再不行用 fallback
-    const price = item.price ?? item.rentPrice ?? item.dayPrice ?? item.priceText ?? item.price_text ?? item.rentalPrice ?? "¥0.00/天";
+    // 价格处理：优先读取 dailyRent（接口返回的主要字段），然后兼容其他字段
+    const dailyRent = item.dailyRent ?? item.dayRent ?? item.daily_rent;
+    const originalPrice = item.originalPrice ?? item.originPrice ?? item.original_price;
+    
+    // 格式化 dailyRent 为价格字符串
+    let price = '';
+    if (dailyRent != null) {
+      const formatted = formatPrice(dailyRent);
+      if (formatted) {
+        price = formatted;
+      }
+    }
+    
+    // 如果 dailyRent 格式化失败，使用兼容字段链（保持向后兼容）
+    if (!price) {
+      price = item.price ?? item.rentPrice ?? item.dayPrice ?? item.priceText ?? item.price_text ?? item.rentalPrice ?? '';
+    }
+    
+    // 如果所有价格字段都为空，显示"暂无报价"
+    if (!price) {
+      price = '暂无报价';
+    }
+    
+    // 格式化原价（可选字段，用于划线原价展示）
+    const originPrice = originalPrice != null ? formatPrice(originalPrice) : '';
     
     return {
       id: String(stableId),
       image,
       title,
       price,
+      originPrice, // 新增字段，用于可选展示划线原价
     };
   });
 };

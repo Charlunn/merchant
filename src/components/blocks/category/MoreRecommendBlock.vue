@@ -18,6 +18,7 @@
           <text class="more-recommend-item-title">{{ item.title }}</text>
           <view class="more-recommend-item-footer">
             <text class="more-recommend-item-price">{{ item.price }}</text>
+            <text v-if="item.originPrice" class="more-recommend-item-origin-price">{{ item.originPrice }}</text>
           </view>
         </view>
       </view>
@@ -160,12 +161,21 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 4px;
 }
 
 .more-recommend-item-price {
   font-size: 14px;
   color: #ff6b35;
   font-weight: 700;
+}
+
+.more-recommend-item-origin-price {
+  font-size: 12px;
+  color: #969799;
+  text-decoration: line-through;
+  font-weight: 400;
 }
 
 .more-recommend-status {
