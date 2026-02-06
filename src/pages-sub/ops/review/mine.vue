@@ -315,7 +315,7 @@ const loadData = async () => {
               productSubtitle: item.createTime, // 使用创建时间作为副标题
               // 处理图片：优先使用 imgList，其次尝试解析 imgs 字符串
               productImage: (item.imgList && item.imgList.length > 0) ? item.imgList[0] : (item.imgs ? item.imgs.split(',')[0] : 'https://img.yzcdn.cn/vant/cat.jpeg'), 
-              rating: item.star, // 映射评分：star -> rating
+              rating: item.score, // 映射评分：star -> rating
               content: item.content,
               images: item.imgList || (item.imgs ? item.imgs.split(',') : []), // 映射图片列表
               createTime: item.createTime,
