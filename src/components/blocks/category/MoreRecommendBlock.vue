@@ -13,7 +13,7 @@
         class="more-recommend-item"
         @tap="handleItemClick(item)"
       >
-        <image :src="item.image" class="more-recommend-item-image" mode="aspectFill" />
+        <image :src="item.image" class="more-recommend-item-image" mode="aspectFill" @error="(e)=>console.warn('[moreReco img error]', item?.id, item?.name, item?.image, e)" />
         <view class="more-recommend-item-content">
           <text class="more-recommend-item-title">{{ item.title }}</text>
           <view class="more-recommend-item-footer">

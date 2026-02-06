@@ -24,10 +24,43 @@ const resolveImageUrl = (url) => {
 /**
  * 获取商品列表
  * @param {Object} params 查询参数
+ * @param {number} params.page 页码
+ * @param {number} params.pageSize 每页数量
  * @returns {Promise<Object>} 商品列表（包含分页信息）
  */
 export function getProductList(params) {
+  // 使用原商品列表接口
   return get('/api', params)
+}
+
+/**
+ * 获取品牌商品更多推荐列表
+ * @param {Object} params 查询参数
+ * @param {number} params.categoryId 商品分类ID
+ * @param {number} params.brandId 品牌ID
+ * @param {string} params.name 商品名称模糊搜索
+ * @param {number} params.status 商品状态(1:上架, 0:下架)
+ * @param {number} params.pageNum 当前页码，默认1
+ * @param {number} params.pageSize 每页条数，默认10
+ * @param {string} params.orderByColumn 排序列名
+ * @param {string} params.isAsc 排序方向(asc/desc)
+ * @returns {Promise<Object>} 商品列表（包含分页信息）
+ */
+export function getMoreSpuList(params = {}) {
+  const query = {
+    categoryId: params.categoryId,
+    brandId: params.brandId,
+    name: params.name,
+    status: params.status ?? 1,
+    pageNum: params.pageNum ?? 1,
+    pageSize: params.pageSize ?? 10,
+    orderByColumn: params.orderByColumn,
+    isAsc: params.isAsc,
+    __trace: 'DETAIL_moreSpu'
+  }
+  // 删除 undefined 字段，避免传给后端
+  Object.keys(query).forEach(k => query[k] === undefined && delete query[k])
+  return get('/user/brand/moreSpu', query)
 }
 
 /**
@@ -48,9 +81,9 @@ export function parseHotSpuResponse(resp) {
   if (!resp || resp.code !== 200 || !resp.data) {
     return []
   }
-  
+
   const dataList = Array.isArray(resp.data) ? resp.data : []
-  
+
   return dataList.map(item => ({
     id: item.id,
     // 处理图片路径

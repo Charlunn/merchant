@@ -3,7 +3,7 @@
     <!-- 透明叠加导航栏 -->
     <OverlayNavBar :title="pageTitle" :withSpacer="true" />
 
-    <!-- 品牌选择区域 -->
+    <!-- 二级分类导航区域（临时替换品牌区域） -->
     <view class="category-brands-block">
       <view class="category-brands-container">
         <scroll-view
@@ -16,39 +16,42 @@
         >
           <view class="category-brands-pages">
             <view
-              v-for="(page, pageIndex) in brandTotalPages"
+              v-for="(page, pageIndex) in subTotalPages"
               :key="pageIndex"
               class="category-brands-page"
             >
               <view class="category-brands-grid">
                 <view
-                  v-for="(brand, index) in getPageBrands(pageIndex)"
-                  :key="brand.id || index"
-                  class="category-brands-item"
-                  @click="handleBrandClick(brand)"
+                  v-for="(child, index) in getPageSubCats(pageIndex)"
+                  :key="child.id || index"
+                  class="subcat-item"
+                  :class="{ 'subcat-item-active': String(activeChildId) === String(child.id) }"
+                  @click="handleSubCatClick(child)"
                 >
-                  <view class="category-brands-icon-wrapper">
+                  <view class="subcat-icon-wrapper">
                     <image
-                      :src="brand.icon"
-                      class="category-brands-icon"
+                      class="subcat-icon"
+                      :src="resolveSubCatIcon(child, currentCat)"
                       mode="aspectFit"
+                      lazy-load
+                      @error="(e)=>console.warn('[CategoryDetail] subcat icon error', child?.id, child?.name, resolveSubCatIcon(child, currentCat), e)"
                     />
                   </view>
-                  <text class="category-brands-label">{{ brand.nameCn || brand.name }}</text>
+                  <text class="subcat-name">{{ child.name }}</text>
                 </view>
               </view>
             </view>
           </view>
         </scroll-view>
 
-        <!-- 分页指示器 -->
+        <!-- 分页指示器：仅在总页数 > 1 时显示 -->
         <view
-          v-if="brandTotalPages > 0"
+          v-if="subTotalPages > 1"
           class="category-brands-indicators"
-          :style="{ '--total-pages': brandTotalPages }"
+          :style="{ '--total-pages': subTotalPages }"
         >
           <view
-            v-for="(page, index) in brandTotalPages"
+            v-for="(page, index) in subTotalPages"
             :key="index"
             class="category-brands-indicator"
             :class="{ 'category-brands-indicator-active': index === brandCurrentPage }"
@@ -119,11 +122,25 @@ import NewArrivalsBlock from "@/components/blocks/category/NewArrivalsBlock.vue"
 import HotRentBlock from "@/components/blocks/category/HotRentBlock.vue";
 import MoreRecommendBlock from "@/components/blocks/category/MoreRecommendBlock.vue";
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
-import { getProductList } from "@/services/product";
+import { getMoreSpuList } from "@/services/product";
+import { getCategoryList } from "@/services/category";
+import { useCategoryStore } from "@/store/category";
+
+// 分类 store
+const categoryStore = useCategoryStore();
 
 // 从路由参数获取分类类型
 const categoryType = ref("mobile");
 const pageTitle = ref("手机数码");
+// 当前一级分类ID（用于更多推荐接口）
+const currentCid = ref('');
+// 当前一级分类对象（用于图标 fallback）
+const currentCat = ref(null);
+
+// 二级分类数据源（临时替换品牌区域）
+const subCats = ref([]);
+const activeChildId = ref('');
+const selectedSubName = ref('');
 
 // 导航栏内容高度（可配置）
 const navH = 56;
@@ -256,22 +273,22 @@ const brands = ref([
   },
 ]);
 
-// 品牌轮播相关（每页显示10个，2行5列）
+// 二级分类轮播相关（每页显示10个，2行5列）
 const brandItemsPerPage = 10;
 const brandCurrentPage = ref(0);
 const brandScrollLeft = ref(0);
 let brandPageWidth = 0;
 
-// 计算品牌总页数
-const brandTotalPages = computed(() => {
-  return Math.ceil(brands.value.length / brandItemsPerPage);
+// 计算二级分类总页数
+const subTotalPages = computed(() => {
+  return Math.ceil(subCats.value.length / brandItemsPerPage);
 });
 
-// 获取指定页的品牌列表
-const getPageBrands = (pageIndex) => {
+// 获取指定页的二级分类列表
+const getPageSubCats = (pageIndex) => {
   const start = pageIndex * brandItemsPerPage;
   const end = start + brandItemsPerPage;
-  return brands.value.slice(start, end);
+  return subCats.value.slice(start, end);
 };
 
 // 计算每页宽度
@@ -298,7 +315,7 @@ const handleBrandScroll = (e) => {
   if (
     newPage !== brandCurrentPage.value &&
     newPage >= 0 &&
-    newPage < brandTotalPages.value
+    newPage < subTotalPages.value
   ) {
     brandCurrentPage.value = newPage;
   }
@@ -323,7 +340,7 @@ const handleBrandScrollEnd = (e) => {
   // 判断逻辑：超过50%就翻到下一页，否则回到上一页
   if (remainder >= 0.5) {
     // 超过或等于50% → 滑到下一页
-    const nextPage = Math.min(targetPage, brandTotalPages.value - 1);
+    const nextPage = Math.min(targetPage, subTotalPages.value - 1);
     brandScrollLeft.value = nextPage * brandPageWidth;
     brandCurrentPage.value = nextPage;
   } else {
@@ -496,7 +513,8 @@ const moreRecoList = ref([]);
 const moreRecoLoading = ref(false);
 const moreRecoFinished = ref(false);
 const moreRecoPage = ref(1);
-const moreRecoPageSize = 20; // 增加每页数量，从12改为20
+const moreRecoPageSize = 10; // 每页数量
+const moreRecoTotal = ref(0); // 总记录数
 
 // 从接口响应中提取商品列表（兼容多种返回结构）
 const extractProductList = (res) => {
@@ -523,8 +541,8 @@ const normalizeRecommendList = (list, page = 1) => {
     // 禁止使用 Math.random/Date.now 作为 id fallback（避免渲染复用混乱）
     const stableId = item.id ?? item.productId ?? item.product_id ?? item.skuId ?? `mock-${page}-${idx}`;
     
-    // image：只在 item.image 等为空时才兜底
-    const image = item.image ?? item.imageUrl ?? item.img ?? item.picture ?? item.cover ?? item.coverUrl ?? item.pic ?? item.mainPic ?? "https://img.yzcdn.cn/vant/cat.jpeg";
+    // image：优先使用后端 mainImage，然后按优先级兜底
+    const image = item.mainImage ?? item.image ?? item.imageUrl ?? item.img ?? item.picture ?? item.cover ?? item.coverUrl ?? item.pic ?? item.mainPic ?? "https://img.yzcdn.cn/vant/cat.jpeg";
     
     // title：保留原 title，如果没有再用 name/goodsName 等，再不行用 fallback(带序号)
     const title = item.title ?? item.name ?? item.goodsName ?? item.productName ?? item.product_name ?? `更多推荐商品 ${page}-${idx + 1}`;
@@ -600,7 +618,7 @@ const generateMockRecommendList = (count, page = 1) => {
   });
 };
 
-// 加载更多推荐商品
+// 加载更多推荐商品（使用 getMoreSpuList 接口，支持无限下拉）
 const loadMoreRecommend = async () => {
   // 防并发和已完成判断
   if (moreRecoLoading.value || moreRecoFinished.value) return;
@@ -608,61 +626,52 @@ const loadMoreRecommend = async () => {
   moreRecoLoading.value = true;
   
   try {
-    const params = {
-      page: moreRecoPage.value,
+    // 确定 categoryId：优先使用 activeChildId（二级分类），否则使用 currentCid（一级分类）
+    const categoryId = Number(activeChildId.value || currentCid.value || 0) || undefined;
+    
+    // 调用新接口
+    const res = await getMoreSpuList({
+      categoryId,
+      pageNum: moreRecoPage.value,
       pageSize: moreRecoPageSize,
-      categoryType: categoryType.value,
-    };
+      status: 1
+    });
     
-    // 调用接口
-    const res = await getProductList(params);
-    
-    // 提取列表
-    let rawList = extractProductList(res);
-    
-    // 如果接口返回为空，使用 mock 数据兜底
-    if (!rawList || rawList.length === 0) {
-      rawList = generateMockRecommendList(moreRecoPageSize, moreRecoPage.value);
-    }
-    
-    // 字段映射（传入 page 确保 id 稳定）
-    const normalizedList = normalizeRecommendList(rawList, moreRecoPage.value);
-    
-    if (moreRecoPage.value === 1) {
-      // 首次加载，重置列表
-      moreRecoList.value = normalizedList;
+    // 解析响应：{ code, msg, data: { total, rows } }
+    if (res && res.code === 200 && res.data) {
+      const rows = res.data.rows || [];
+      const total = Number(res.data.total || 0);
+      moreRecoTotal.value = total;
+      
+      // 字段映射（使用 normalizeRecommendList 统一格式）
+      const normalizedList = normalizeRecommendList(rows, moreRecoPage.value);
+      
+      // 追加或重置数据
+      if (moreRecoPage.value === 1) {
+        moreRecoList.value = normalizedList;
+      } else {
+        moreRecoList.value.push(...normalizedList);
+      }
+      
+      // 判断是否还有更多数据
+      if (rows.length < moreRecoPageSize || (total > 0 && moreRecoList.value.length >= total)) {
+        moreRecoFinished.value = true;
+      } else {
+        moreRecoPage.value += 1;
+      }
     } else {
-      // 追加数据
-      moreRecoList.value.push(...normalizedList);
-    }
-    
-    // 判断是否还有更多数据
-    if (normalizedList.length < moreRecoPageSize) {
+      console.warn('[loadMoreRecommend] 接口返回格式异常', res);
+      // 接口异常时标记结束，避免无限重试
       moreRecoFinished.value = true;
-    } else {
-      moreRecoPage.value += 1;
     }
   } catch (error) {
     console.error("加载更多推荐失败", error);
-    
-    // 接口失败时使用 mock 数据兜底
-    const mockList = generateMockRecommendList(moreRecoPageSize, moreRecoPage.value);
-    
-    // 字段映射（传入 page 确保 id 稳定）
-    const normalizedMockList = normalizeRecommendList(mockList, moreRecoPage.value);
-    
-    if (moreRecoPage.value === 1) {
-      moreRecoList.value = normalizedMockList;
-    } else {
-      moreRecoList.value.push(...normalizedMockList);
-    }
-    
-    // mock 数据模拟分页结束（最多5页，增加数据量）
-    if (moreRecoPage.value >= 5) {
-      moreRecoFinished.value = true;
-    } else {
-      moreRecoPage.value += 1;
-    }
+    uni.showToast({
+      title: '加载失败，请稍后重试',
+      icon: 'none',
+      duration: 2000
+    });
+    // 失败时不标记结束，允许用户重试
   } finally {
     moreRecoLoading.value = false;
   }
@@ -746,17 +755,99 @@ onPageScroll(() => {
 });
 // #endif
 
+/**
+ * 初始化当前分类和二级分类列表
+ * 统一处理 cid/type 参数，确保始终有二级分类显示
+ */
+const initCategoryData = async (options) => {
+  // 读取参数
+  const cidStr = options?.cid ? String(options.cid) : '';
+  const typeStr = options?.type ? String(options.type) : '';
+  
+  console.log('[CategoryDetail] options:', JSON.stringify(options, null, 2));
+  
+  // 确保分类树存在：不依赖 hasTree()，直接用 length 判断
+  let tree = categoryStore.categoryTree;
+  if (!Array.isArray(tree) || tree.length === 0) {
+    console.log('[CategoryDetail] store 为空，兜底请求分类接口...');
+    try {
+      const res = await getCategoryList({ type: 1, __trace: 'DETAIL_fallback' });
+      if (res && res.code === 200 && Array.isArray(res.data)) {
+        categoryStore.setCategoryTree(res.data);
+        tree = res.data;
+      } else {
+        console.warn('[CategoryDetail] 接口返回格式异常', res);
+      }
+    } catch (error) {
+      console.error('[CategoryDetail] 兜底请求分类接口失败', error);
+    }
+  }
+  
+  // 获取当前分类节点
+  let current = null;
+  
+  if (cidStr) {
+    // 有 cid：统一用字符串查找（接口 id 是字符串）
+    current = categoryStore.getCategoryById(cidStr);
+  } else {
+    // 没有 cid：取第一个一级分类（兜底）
+    if (tree && tree.length > 0) {
+      current = tree[0];
+      console.log('[CategoryDetail] 无 cid，使用第一个一级分类:', current?.id, current?.name);
+    }
+  }
+  
+  // 统一赋值
+  if (current) {
+    currentCat.value = current;
+    currentCid.value = String(current?.id || '');
+    pageTitle.value = current?.name || options?.name || '分类';
+    
+    const children = Array.isArray(current?.children) ? current.children : [];
+    subCats.value = children;
+    
+    console.log('[CategoryDetail] current: id,name,childrenLen', {
+      id: current.id,
+      name: current.name,
+      childrenLen: children.length
+    });
+    console.log('[CategoryDetail] FINAL subCats len:', children.length);
+    
+    // 不设置默认选中，让用户手动选择二级分类
+    
+    // 打印第一页数据
+    const firstPage = getPageSubCats(0);
+    console.log('[CategoryDetail] FINAL firstPage len:', firstPage.length);
+  } else {
+    console.warn('[CategoryDetail] 未找到分类节点', { cidStr, typeStr, treeLength: tree?.length });
+    subCats.value = [];
+    pageTitle.value = options?.name || '分类';
+    currentCid.value = '';
+  }
+};
+
 // 初始化页面
-onMounted(() => {
+onMounted(async () => {
+  console.log('[CategoryDetail] onMounted 触发');
+  
   // 获取路由参数
   try {
     const pages = getCurrentPages();
     const currentPage = pages[pages.length - 1];
     const options = currentPage.options || {};
     
-    if (options.type) {
-      categoryType.value = options.type;
-      // 根据 type 设置页面标题（后续从后端获取）
+    // Phase A-1: 打印路由参数
+    console.log('[CategoryDetail] route 参数完整打印:', JSON.stringify(options, null, 2));
+    console.log('[CategoryDetail] pagePath:', currentPage.route);
+    
+    // A. 路由参数（必须）
+    console.log('[SubCats] route options:', options);
+    
+    // 统一初始化分类数据
+    await initCategoryData(options);
+    
+    // 兼容旧的 type 参数逻辑（已废弃，但保留兼容）
+    if (options.type && !options.cid) {
       const titleMap = {
         mobile: "手机数码",
         computer: "电脑外设",
@@ -767,20 +858,67 @@ onMounted(() => {
         office: "办公用品",
         home: "家具家电",
       };
-      pageTitle.value = titleMap[options.type] || "分类";
+      // 如果 initCategoryData 没有设置标题，使用 type 映射
+      if (!pageTitle.value || pageTitle.value === '分类') {
+        pageTitle.value = titleMap[options.type] || "分类";
+      }
     }
+    
+    // 旧代码已移除，统一使用 initCategoryData
   } catch (error) {
-    console.error("获取路由参数失败", error);
+    console.error('[CategoryDetail] 获取路由参数失败', error);
+    subCats.value = [];
   }
   
-  // 初始化时计算品牌每页宽度
+  // 初始化时计算品牌每页宽度（复用给二级分类）
   calculateBrandPageWidth();
   
   // 加载更多推荐数据
   loadMoreRecommend();
 });
 
-// 处理品牌点击
+// 解析二级分类图标（icon 为 null 时使用本地映射）
+// 本地图标解析：不使用后端 child.icon（为 null），永远返回本地静态图标
+const resolveSubCatIcon = (child, current) => {
+  const childName = child?.name ? String(child.name) : '';
+  const parentName = current?.name ? String(current.name) : '';
+
+  const pick = (name) => {
+    if (!name) return '';
+    const lowerName = name.toLowerCase();
+    if (lowerName.includes('手机') || lowerName.includes('数码') || lowerName.includes('配件') || lowerName.includes('影音')) return '/static/home/phone.png';
+    if (lowerName.includes('电脑') || lowerName.includes('外设')) return '/static/home/pc.png';
+    if (lowerName.includes('平板') || lowerName.includes('影视') || lowerName.includes('投影') || lowerName.includes('播放')) return '/static/home/tabletMovies.png';
+    if (lowerName.includes('穿戴') || lowerName.includes('手表') || lowerName.includes('手环') || lowerName.includes('眼镜') || lowerName.includes('健康')) return '/static/home/watch.png';
+    if (lowerName.includes('摄影') || lowerName.includes('航拍') || lowerName.includes('相机') || lowerName.includes('镜头')) return '/static/home/camera.png';
+    if (lowerName.includes('游戏') || lowerName.includes('电竞') || lowerName.includes('主机') || lowerName.includes('vr')) return '/static/home/game.png';
+    if (lowerName.includes('办公') || lowerName.includes('文具') || lowerName.includes('打印') || lowerName.includes('会议')) return '/static/home/office.png';
+    if (lowerName.includes('家居') || lowerName.includes('家电') || lowerName.includes('生活') || lowerName.includes('厨房') || lowerName.includes('清洁')) return '/static/home/machine.png';
+    return '';
+  };
+
+  return pick(childName) || pick(parentName) || '/static/home/phone.png';
+};
+
+// 处理二级分类点击（切换选中态，并重置+重新加载更多推荐）
+const handleSubCatClick = (child) => {
+  if (!child || !child.id) {
+    console.warn('二级分类数据无效', child);
+    return;
+  }
+  
+  // 设置选中态
+  activeChildId.value = String(child.id || '');
+  selectedSubName.value = child.name || '';
+  
+  // 重置更多推荐并重新加载
+  moreRecoPage.value = 1;
+  moreRecoFinished.value = false;
+  moreRecoList.value = [];
+  loadMoreRecommend();
+};
+
+// 处理品牌点击（保留，但当前模板已不使用）
 const handleBrandClick = (brand) => {
   if (!brand || !brand.id) {
     console.warn('品牌数据无效', brand)
@@ -885,6 +1023,19 @@ const handleProductClick = (product) => {
   align-items: center;
   gap: var(--sp-xs, 4px);
   cursor: pointer;
+  transition: all 0.2s;
+  
+  &-active {
+    .category-brands-icon-wrapper {
+      background-color: rgba(255, 107, 53, 0.1);
+      border: 2px solid #ff6b35;
+    }
+    
+    .category-brands-label {
+      color: #ff6b35;
+      font-weight: 600;
+    }
+  }
 }
 
 .category-brands-icon-wrapper {
@@ -896,6 +1047,8 @@ const handleProductClick = (product) => {
   justify-content: center;
   background-color: var(--c-bg-secondary, #f7f8fa);
   overflow: hidden;
+  transition: all 0.2s;
+  border: 2px solid transparent;
 }
 
 .category-brands-icon {
@@ -911,13 +1064,60 @@ const handleProductClick = (product) => {
   line-height: 1.2;
 }
 
+// 二级分类导航样式（独立 class，避免样式串台）
+.subcat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-xs, 4px);
+  cursor: pointer;
+  transition: all 0.2s;
+  
+  &-active {
+    .subcat-icon-wrapper {
+      background-color: rgba(255, 107, 53, 0.1);
+      border: 2px solid #ff6b35;
+    }
+    
+    .subcat-name {
+      color: #ff6b35;
+      font-weight: 600;
+    }
+  }
+}
+
+.subcat-icon-wrapper {
+  width: 72rpx;
+  height: 72rpx;
+  border-radius: 16rpx;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.subcat-icon {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.subcat-name {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 32rpx;
+  color: #2b2b2b;
+}
+
 // 分页指示器
 .category-brands-indicators {
   display: flex;
   justify-content: center;
   align-items: center;
   gap: var(--sp-xs, 4px);
-  margin-top: var(--sp-sm, 8px);
+  margin-top: 12rpx;
+  padding-bottom: 8rpx;
   position: relative;
   z-index: 1;
 }
