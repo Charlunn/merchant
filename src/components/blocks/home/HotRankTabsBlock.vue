@@ -187,7 +187,6 @@ const fetchBrandHotSpu = async (tabKey) => {
     // 调用 API
     const response = await getBrandHotSpu(params)
     
-    console.log(`品牌热租商品数据 [${tabKey}]:`, response)
     
     // 使用服务层提供的解析器处理数据
     const cards = parseHotSpuResponse(response)
