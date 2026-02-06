@@ -26,9 +26,10 @@
               >
                 <view class="category-nav-icon-wrapper">
                   <image
-                    :src="category.icon"
+                    :src="resolveCategoryIconLocal(category)"
                     class="category-nav-icon"
                     mode="aspectFit"
+                    @error="handleImageError"
                   />
                 </view>
                 <text class="category-nav-label">{{ category.title }}</text>
@@ -74,6 +75,9 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import { navigateTo } from "@/utils/router";
+import { resolveCategoryIconLocal } from "@/utils/assetUrl";
+import { getCategoryList } from "@/services/category";
+import { useCategoryStore } from "@/store/category";
 
 const props = defineProps({
   // 分类列表
@@ -195,11 +199,23 @@ const defaultCategories = [
   },
 ];
 
-// 使用接口数据或默认数据
+// 分类 store
+const categoryStore = useCategoryStore();
+
+// 本地加载的分类数据
+const categoriesLocal = ref([]);
+// 防重复请求标志
+const hasLoaded = ref(false);
+
+// 使用接口数据或默认数据（优先级：props.categories > categoriesLocal > defaultCategories）
 const categoriesList = computed(() => {
-  return props.categories && props.categories.length > 0
-    ? props.categories
-    : defaultCategories;
+  if (props.categories && props.categories.length > 0) {
+    return props.categories;
+  }
+  if (categoriesLocal.value && categoriesLocal.value.length > 0) {
+    return categoriesLocal.value;
+  }
+  return defaultCategories;
 });
 
 // 每页显示8个（2行4列）
@@ -291,29 +307,113 @@ const guarantees = ["品质严选", "平台担保", "敢租敢赔", "售后无�
 
 /**
  * 处理分类点击
+ * 只做跳转，不请求接口（数据已在首页 onLoad 时缓存到 store）
+ * 统一使用 cid 参数，不再使用 path 中的 type 参数
  */
 const handleCategoryClick = (category) => {
-  if (category.path) {
+  if (category.id) {
+    // 优先使用 id 生成带 cid 的跳转路径
+    const name = category.name || category.title || '分类';
+    const url = `/pages-sub/ops/category/index?cid=${category.id}&name=${encodeURIComponent(name)}`;
+    navigateTo(url);
+  } else if (category.path) {
+    // 兜底：如果没有 id，使用 path（兼容旧数据）
     navigateTo(category.path);
   } else {
-    // TODO: 根据分类ID跳转到对应分类页面
-    // console.log("点击分类", category);
+    console.warn('[CategoryNavBlock] 分类数据缺少 path 或 id', category);
   }
 };
 
 /**
- * 加载分类数据（后续对接接口）
+ * 处理图片加载错误（兜底逻辑）
+ * 如果本地路径也加载失败，使用默认图片
+ */
+const handleImageError = (e) => {
+  // 如果当前不是默认图片，尝试设置为默认图片
+  const defaultIcon = '/static/category/icons/default.png';
+  if (e.target && e.target.src && !e.target.src.includes('default.png')) {
+    // 注意：不同端对 e.target 的处理可能不同，这里只做日志记录
+    // 实际兜底由 resolveCategoryIconLocal 函数保证（始终返回有效路径）
+    console.warn('[CategoryNavBlock] 图片加载失败，应已回退到默认图片', e.target.src);
+  }
+};
+
+/**
+ * 加载分类数据
  */
 const loadCategories = async () => {
+  // 防重复请求
+  if (hasLoaded.value) return;
+  
   try {
-    // TODO: 后续对接真实接口
-    // import { getCategories } from '../../../services/category'
-    // const data = await getCategories()
-    // if (data && data.length > 0) {
-    //   categoriesList.value = data
-    // }
+    const res = await getCategoryList({ type: 1, __trace: 'HOME_loadCategories' });
+    
+    // 解析返回数据，兼容多种结构
+    let dataList = [];
+    
+    // 优先按 { code, data } 结构取 data
+    if (res && typeof res === 'object') {
+      if (res.code === 200 && res.data) {
+        // 如果 data 是数组，直接使用
+        if (Array.isArray(res.data)) {
+          dataList = res.data;
+        }
+        // 如果 data 是对象，尝试取 list 字段
+        else if (res.data.list && Array.isArray(res.data.list)) {
+          dataList = res.data.list;
+        }
+        // 如果 data 是对象，尝试取 data 字段（嵌套结构）
+        else if (res.data.data && Array.isArray(res.data.data)) {
+          dataList = res.data.data;
+        }
+      }
+      // 如果 res 本身就是数组（某些接口直接返回数组）
+      else if (Array.isArray(res)) {
+        dataList = res;
+      }
+      // 如果 res.data 是数组（无 code 字段的情况）
+      else if (res.data && Array.isArray(res.data)) {
+        dataList = res.data;
+      }
+    }
+    
+    // 如果解析到有效数据，更新本地数据
+    if (dataList && dataList.length > 0) {
+      // 数据映射：确保每个分类项有 id、title、path 等必要字段
+      categoriesLocal.value = dataList.map((item, index) => {
+        // 兼容不同的字段名
+        const id = item.id || item.categoryId || index + 1;
+        const title = item.name || item.title || item.categoryName || '分类';
+        const icon = item.icon || item.image || '';
+        // 统一使用 cid 生成 path，不再使用 type 参数
+        const path = `/pages-sub/ops/category/index?cid=${id}&name=${encodeURIComponent(title)}`;
+        
+        return {
+          id,
+          title,
+          icon,
+          path,
+          ...item // 保留其他字段
+        };
+      });
+      hasLoaded.value = true;
+      
+      // 同时把原始树数据写入 store（供详情页复用）
+      // 优先使用 res.data（原始数组），如果没有则使用 dataList
+      const rawTreeData = (res && res.code === 200 && Array.isArray(res.data)) 
+        ? res.data 
+        : dataList;
+      categoryStore.setCategoryTree(rawTreeData);
+      console.log('[HOME] set tree', {
+        len: categoryStore.categoryTree?.length,
+        loadedAt: categoryStore.loadedAt,
+        id: categoryStore.$id
+      });
+    }
   } catch (error) {
-    console.error("加载分类数据失败", error);
+    console.error("[CategoryNavBlock] 加载分类数据失败", error);
+    // 失败时不弹 toast，避免频繁提示影响体验
+    // 组件会继续使用 defaultCategories 作为兜底
   }
 };
 

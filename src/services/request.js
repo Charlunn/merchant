@@ -86,17 +86,30 @@ export function request(options) {
       console.log(`[request] -> ${options.method || 'GET'} ${url}`)
     }
 
+    // 追踪 /goods/category/list 的调用栈
+    if (url.includes('/goods/category/list')) {
+      console.log('[TRACE] /goods/category/list called from:', new Error().stack)
+    }
+
+    // 读取并打印调用来源标记（如果存在）
+    const requestData = options.data || {}
+    const trace = requestData.__trace
+    if (trace) {
+      console.log('[TRACE_TAG]', url, trace)
+      delete requestData.__trace
+    }
+
     uni.request({
       url,
       method: options.method || 'GET',
-      data: options.data || {},
+      data: requestData,
       header,
       success: (res) => {
         // 排错期间日志：仅 DEV 环境打印响应详情
         if (import.meta.env.DEV) {
           console.log(`[request] <- statusCode=${res.statusCode} res.data.code=${res.data?.code || 'N/A'}`)
         }
-        
+
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data)
         } else if (res.statusCode === 401) {
@@ -124,7 +137,7 @@ export function request(options) {
         if (import.meta.env.DEV) {
           console.error(`[request] fail errMsg=${err.errMsg || err.message || 'unknown'} url=${url}`)
         }
-        
+
         // 保留原始错误信息，特别是域名配置错误
         const error = new Error(err.errMsg || err.message || '请求失败')
         error.errMsg = err.errMsg || err.message || 'unknown error'
