@@ -49,5 +49,6 @@ export function brandSearch(pageParams = {}, body = {}) {
   
   // POST 请求：query 参数拼接到 URL，body 放在 data
   const url = `/user/brand/search?pageNum=${pageNum}&pageSize=${pageSize}`
+  console.log('品牌搜索请求:', { url, requestBody })
   return post(url, requestBody)
 }

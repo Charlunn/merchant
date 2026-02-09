@@ -54,7 +54,7 @@
       >
         <view
           v-for="(product, index) in productList"
-          :key="index"
+          :key="product.id"
           class="product-item"
           @click="handleProductClick(product)"
         >
@@ -401,7 +401,6 @@ function transformSearchConditionToPanels(attrList) {
 // B3: 组装请求体 buildSearchBody
 function buildSearchBody() {
   const body = {}
-  
   // name: 商品名称关键词
   if (keyword.value && keyword.value.trim()) {
     body.name = keyword.value.trim()
@@ -458,11 +457,17 @@ function buildSearchBody() {
   // goodsTagId: 成新度标签ID（从 condition 选项映射）
   const conditionKey = filterSelectedValues.value.condition?.[0] || selectedToolbarValues.value.condition
   if (conditionKey) {
-    // 假设 conditionKey 就是 tagId（如果你们的选项 value 是 tagId）
-    // 否则需要建立映射表
-    const tagId = Number(conditionKey)
-    if (!isNaN(tagId) && tagId > 0) {
-      body.goodsTagId = tagId
+    // 建立从字符串 key 到数字 ID 的映射表
+    const conditionMap = {
+      'brand_new': 1,
+      'like_new': 2,
+      '99_new': 3,
+      '95_new': 4,
+      '90_new': 5,
+      '80_new': 6
+    }
+    if (conditionMap[conditionKey]) {
+      body.goodsTagId = conditionMap[conditionKey]
     }
   }
   
@@ -489,7 +494,11 @@ function buildSearchBody() {
       .map(id => Number(id))
       .filter(id => !isNaN(id) && id > 0)
   }
-  
+  console.log('筛选条件构建:', {
+  conditionKey: filterSelectedValues.value.condition?.[0] || selectedToolbarValues.value.condition,
+  filterSelectedValues: filterSelectedValues.value,
+  selectedToolbarValues: selectedToolbarValues.value
+});
   return body
 }
 
