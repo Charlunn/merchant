@@ -43,22 +43,19 @@
           />
           <view class="product-detail-price-header">
             <view class="product-detail-price-left">
-              <text class="product-detail-price-current">¥5.21/天</text>
-              <text class="product-detail-price-origin">¥9.99/天</text>
+              <text class="product-detail-price-current">{{ priceText }}</text>
+              <text v-if="originPriceText" class="product-detail-price-origin">{{ originPriceText }}</text>
             </view>
           </view>
           <view class="product-detail-price-content">
-            <text class="product-detail-title">
-              Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新款
-              全新未拆封 官方正品
-            </text>
+            <text class="product-detail-title">{{ titleText }}</text>
             <view class="product-detail-tags">
               <text class="product-detail-tag">99新</text>
               <text class="product-detail-tag">iPhone</text>
             </view>
             <view class="product-detail-deposit-row">
-              <view class="product-detail-deposit-tag">信用免押</view>
-              <text class="product-detail-deposit-amount">商品押金 ¥6666</text>
+              <view v-if="creditFree" class="product-detail-deposit-tag">信用免押</view>
+              <text v-if="depositText" class="product-detail-deposit-amount">{{ depositText }}</text>
             </view>
           </view>
         </view>
@@ -172,6 +169,14 @@
       v-model:show="showSelector"
       :stock="999"
       :selected="selectedOptions"
+      :spuId="productId"
+      :modelOptions="selectorModelOptions"
+      :rentalOptions="selectorRentalOptions"
+      :colorOptions="selectorColorOptions"
+      :storageOptions="selectorStorageOptions"
+      :periodOptions="selectorPeriodOptions"
+      :baseDailyRent="baseDailyRent"
+      :depositAmount="depositAmount"
       :orderAddressText="orderAddressText"
       :defaultAddressText="defaultAddressText"
       @confirm="handleSelectorConfirm"
@@ -197,6 +202,7 @@ import ProductReviewPreview from "@/components/business/ProductReviewPreview.vue
 import { useAddressStore } from "@/store/address";
 import { useShopStore } from "@/store/shop";
 import { setWithTTL, getWithTTL } from "@/utils/native/storage";
+import { getSpuDetail, parseSpuDetailResponse } from "@/services/product";
 
 const addressStore = useAddressStore();
 const shopStore = useShopStore();
@@ -216,44 +222,43 @@ const isProductFavorited = ref(false) // 商品收藏状态（独立于店铺收
 
 const SWIPER_BASE_HEIGHT = 375;
 
-const productImages = ref([
-  "https://img.yzcdn.cn/vant/ipad.jpeg",
-  "https://img.yzcdn.cn/vant/cat.jpeg",
-  "https://img.yzcdn.cn/vant/ipad.jpeg",
-  "https://img.yzcdn.cn/vant/cat.jpeg",
-  "https://img.yzcdn.cn/vant/ipad.jpeg",
-]);
+const productImages = ref([]);
 
-const detailImages = ref([
-  "https://img.yzcdn.cn/vant/ipad.jpeg",
-  "https://img.yzcdn.cn/vant/cat.jpeg",
-  "https://img.yzcdn.cn/vant/ipad.jpeg",
-]);
+const detailImages = ref([]);
+
+const titleText = ref("");
+const priceText = ref("");
+const originPriceText = ref("");
+const creditFree = ref(false);
+const depositText = ref("");
+const depositAmount = ref(0);
+
+const baseDailyRent = ref(0);
+const selectorColorOptions = ref([]);
+const selectorStorageOptions = ref([]);
+const selectorModelOptions = ref([]);
+const selectorPeriodOptions = ref([]);
+const selectorRentalOptions = ref([]);
 
 const swiperHeight = computed(() => {
   return SWIPER_BASE_HEIGHT + safeTop.value;
 });
 
 const selectedText = computed(() => {
-  if (!selectedOptions.value) {
-    return "随租随还/随时购买; 银色...";
-  }
-  const opts = selectedOptions.value;
-  const rentalMap = {
-    flexible: "随租随还/随时购买",
-    "expire-return": "到期可归还/续租/购买",
-    "flexible-1month": "随租随还(1个月起)/随时购买",
-    "flexible-6month": "随租随还(6个月起)/随时购买",
-  };
-  const colorMap = {
-    silver: "银色",
-    orange: "星宇橙色",
-    blue: "深蓝色",
-    random: "随机颜色",
-  };
-  const rental = rentalMap[opts.rental] || opts.rental;
-  const color = colorMap[opts.color] || opts.color;
-  return `${rental}; ${color}...`;
+  const rental =
+    selectedOptions.value?.rental ||
+    selectorRentalOptions.value?.[0]?.label ||
+    selectorRentalOptions.value?.[0]?.value ||
+    "";
+  const color =
+    selectedOptions.value?.color ||
+    selectorColorOptions.value?.[0]?.label ||
+    selectorColorOptions.value?.[0]?.value ||
+    "";
+  if (!rental && !color) return "请选择";
+  const left = rental || "";
+  const right = color || "";
+  return `${left}; ${right ? `${right}...` : '...'}`;
 });
 
 // 从地址中提取省市区文本
@@ -445,38 +450,11 @@ const handleNavFavoriteClick = () => {
   })
 }
 
-// 参数数据转换函数：将商品详情数据转换为参数列表格式
-// 后续对接接口时，只需修改 productDetail 的来源（例如从接口获取）
-const getProductParams = (productDetail) => {
-  // 当前使用 mock 数据，后续替换为从 productDetail 提取
-  // 示例：return [{ label: "品牌", value: productDetail.brand }, ...]
-  return mockParams;
-};
-
-// Mock 参数数据（参考截图中的字段）
-const mockParams = [
-  { label: "品牌", value: "苹果" },
-  { label: "型号", value: "iPhone17 por" },
-  { label: "网络制式", value: "全网通" },
-  { label: "机身储存", value: "256G、512G" },
-  { label: "运行内存", value: "官方未公布" },
-  { label: "网络模式", value: "双卡双待" },
-  { label: "解锁方式", value: "面容识别" },
-  { label: "上市日期", value: "2025年9月19日" },
-  { label: "屏幕刷新率", value: "120Hz" },
-  { label: "屏幕尺寸", value: "6.3英寸" },
-  { label: "机器来源", value: "租赁服务设备 零售机" },
-  { label: "处理器", value: "A19仿生芯片" },
-  { label: "数据线接口", value: "Type-C" },
-  { label: "WLAN功能", value: "支持" },
-  { label: "机器版本", value: "国行" },
-];
-
-// 计算属性：获取参数列表（当前使用 mock，后续替换为 getProductParams(productDetail)）
+// 计算属性：商品参数列表（来源于接口 attributes）
+const attrs = ref([]);
 const productParams = computed(() => {
-  // 后续对接接口时，替换为：
-  // return getProductParams(productDetail.value);
-  return mockParams;
+  if (!attrs.value || attrs.value.length === 0) return [];
+  return attrs.value.map(a => ({ label: a.attrName || "", value: a.attrValue || "" }));
 });
 
 // ProductSelector 内地址点击跳转
@@ -547,9 +525,45 @@ onUnmounted(() => {
 onLoad(async (options) => {
   productId.value = options.id || "";
 
-  if (options.image) {
-    const firstImage = decodeURIComponent(options.image);
-    productImages.value[0] = firstImage;
+  // 加载商品详情
+  if (productId.value) {
+    try {
+      const resp = await getSpuDetail(productId.value);
+      const detail = parseSpuDetailResponse(resp);
+      if (detail) {
+        titleText.value = detail.name || "";
+        const daily = detail.dailyRent ?? detail.rentalPrice;
+        priceText.value = daily != null ? `¥${daily}/天` : "";
+        baseDailyRent.value = Number(daily) || 0;
+        originPriceText.value = detail.originalPrice != null ? `¥${detail.originalPrice}/天` : "";
+        creditFree.value = !!detail.creditFree;
+        depositAmount.value = Number(detail.deposit) || 0;
+        depositText.value = detail.deposit != null ? `商品押金 ¥${depositAmount.value}` : "";
+        productImages.value = detail.images || [];
+        detailImages.value = detail.images || [];
+        attrs.value = detail.attributes || [];
+        // 规格选项映射到选择器
+        const opt = detail.optionMap || {};
+        const toOpts = (arr) => Array.from(arr || []).map(v => ({ label: v, value: v }));
+        selectorColorOptions.value = detail.colorOptions?.length ? detail.colorOptions : toOpts(opt["颜色"]);
+        selectorStorageOptions.value = detail.storageOptions?.length ? detail.storageOptions : toOpts(opt["内存"]);
+        selectorModelOptions.value = detail.modelOptions || [];
+        selectorPeriodOptions.value = detail.periodOptions || [];
+        selectorRentalOptions.value = detail.rentalOptions || [];
+      }
+    } catch (e) {
+      // ignore
+    }
+  }
+  // 设置默认选项，避免显示 undefined
+  if (!selectedOptions.value) {
+    selectedOptions.value = {
+      rental: selectorRentalOptions.value?.[0]?.value,
+      color: selectorColorOptions.value?.[0]?.value,
+      model: selectorModelOptions.value?.[0]?.value,
+      storage: selectorStorageOptions.value?.[0]?.value,
+      period: (selectorPeriodOptions.value.find(opt => opt.value !== 'custom') || selectorPeriodOptions.value?.[0])?.value,
+    };
   }
 
   // 加载本单地址（如果存在）

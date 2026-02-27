@@ -132,6 +132,7 @@
               class="product-selector-btn"
               :class="{
                 'product-selector-btn-active': selectedColor === option.value,
+                'product-selector-btn-disabled': outOfStockColor.has(option.value),
               }"
               @click="handleColorChange(option.value)"
             >
@@ -150,6 +151,7 @@
               class="product-selector-btn"
               :class="{
                 'product-selector-btn-active': selectedStorage === option.value,
+                'product-selector-btn-disabled': outOfStockStorage.has(option.value),
               }"
               @click="handleStorageChange(option.value)"
             >
@@ -323,11 +325,20 @@
 import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import { getEnvConfig } from "@/config/env";
 import { navigateTo } from "@/utils/router";
+import { getSkuStock, countRent } from "@/services/product";
 
 const props = defineProps({
   show: {
     type: Boolean,
     default: false,
+  },
+  baseDailyRent: {
+    type: [Number, String],
+    default: 0
+  },
+  spuId: {
+    type: [String, Number],
+    default: ''
   },
   stock: {
     type: Number,
@@ -518,42 +529,58 @@ const addressDisplayText = computed(() => {
 });
 
 const dailyPrice = computed(() => {
-  return "5.21";
+  const val = Number(props.baseDailyRent)
+  return isNaN(val) ? '0.00' : val.toFixed(2)
 });
 
+const firstPaymentOverride = ref(null);
+const totalRentOverride = ref(null);
+const expirePurchaseOverride = ref(null);
+
 const firstPayment = computed(() => {
-  const basePrice = 5.21;
-  const period = parseInt(selectedPeriod.value);
+  if (firstPaymentOverride.value !== null) return firstPaymentOverride.value;
+  const basePrice = Number(props.baseDailyRent) || 0;
+  const period = parseInt(selectedPeriod.value || rentConfig.value?.rentDays || '0') || 0;
   return (basePrice * period).toFixed(2);
 });
 
 const totalRent = computed(() => {
-  const basePrice = 5.21;
-  const period = parseInt(selectedPeriod.value);
+  if (totalRentOverride.value !== null) return totalRentOverride.value;
+  const basePrice = Number(props.baseDailyRent) || 0;
+  const period = parseInt(selectedPeriod.value || rentConfig.value?.rentDays || '0') || 0;
   return (basePrice * period).toFixed(2);
 });
 
 const expirePurchase = computed(() => {
-  const basePrice = 5.21;
-  const period = parseInt(selectedPeriod.value);
+  if (expirePurchaseOverride.value !== null) return expirePurchaseOverride.value;
+  const basePrice = Number(props.baseDailyRent) || 0;
+  const period = parseInt(selectedPeriod.value || rentConfig.value?.rentDays || '0') || 0;
   const purchasePrice = basePrice * period * 1.5;
   return purchasePrice.toFixed(2);
 });
 
 const handleModelChange = (value) => {
   selectedModel.value = value;
+  fetchSkusByAttrId(value);
+  updateAvailabilityByPath();
+  fetchRentCalculation();
 };
 
 const handleRentalSelect = (value) => {
   selectedRental.value = value;
+  fetchRentCalculation();
 };
 
 const handleColorChange = (value) => {
   selectedColor.value = value;
+  fetchSkusByAttrId(value);
+  updateAvailabilityByPath();
 };
 
 const handleStorageChange = (value) => {
   selectedStorage.value = value;
+  fetchSkusByAttrId(value);
+  updateAvailabilityByPath();
 };
 
 const handlePeriodChange = (value) => {
@@ -568,11 +595,207 @@ const handlePeriodChange = (value) => {
   }
   selectedPeriod.value = value;
   updateEndDate();
+  fetchRentCalculation();
+};
+
+const inventory = ref(null);
+const isCheckingStock = ref(false);
+const isOutOfStock = computed(() => {
+  return inventory.value !== null && Number(inventory.value) <= 0;
+});
+
+const buildAttrIds = () => {
+  const ids = [];
+  if (selectedModel.value) ids.push(String(selectedModel.value));
+  if (selectedColor.value) ids.push(String(selectedColor.value));
+  if (selectedStorage.value) ids.push(String(selectedStorage.value));
+  return ids;
+};
+
+const fetchSkuStock = async () => {
+  if (!props.spuId) return;
+  const attrIds = buildAttrIds();
+  if (attrIds.length === 0) {
+    inventory.value = null;
+    return;
+  }
+  isCheckingStock.value = true;
+  try {
+    const params = { goodsSpuId: props.spuId };
+    if (attrIds.length > 0) params.attrId = attrIds;
+    const resp = await getSkuStock(params);
+    const data = resp?.data || null;
+    const inv = data === false ? 0 : data?.inventory ?? null;
+    inventory.value = inv;
+  } catch (_) {
+    inventory.value = null;
+  } finally {
+    isCheckingStock.value = false;
+  }
+};
+
+const fetchRentCalculation = async () => {
+  const leasePlanId = selectedRental.value || (rentalOptions.value[0]?.value);
+  const rentDate = parseInt(selectedPeriod.value || rentConfig.value?.rentDays || '0') || 0;
+  const buyNum = quantity.value || 1;
+  const deposit = Number(props.depositAmount || 0);
+  if (!props.spuId || !leasePlanId || rentDate <= 0 || buyNum <= 0) {
+    firstPaymentOverride.value = null;
+    totalRentOverride.value = null;
+    expirePurchaseOverride.value = null;
+    return;
+  }
+  try {
+    const resp = await countRent({
+      id: Number(props.spuId),
+      leasePlanId: Number(leasePlanId),
+      rentDate,
+      buyNum,
+      deposit
+    });
+    const d = resp?.data || null;
+    if (d) {
+      totalRentOverride.value = d.totalRentAmount || null;
+      firstPaymentOverride.value = d.firstPeriodRent || null;
+      expirePurchaseOverride.value = d.expiryPurchase || null;
+    } else {
+      firstPaymentOverride.value = null;
+      totalRentOverride.value = null;
+      expirePurchaseOverride.value = null;
+    }
+  } catch (_) {
+    firstPaymentOverride.value = null;
+    totalRentOverride.value = null;
+    expirePurchaseOverride.value = null;
+  }
+};
+
+const allSkus = ref([]);
+const outOfStockColor = ref(new Set());
+const outOfStockStorage = ref(new Set());
+const outOfStockModel = ref(new Set());
+
+const fetchAllSkus = async () => {
+  try {
+    const resp = await getSkuStock({ goodsSpuId: props.spuId });
+    const arr = Array.isArray(resp?.data) ? resp.data : [];
+    allSkus.value = arr;
+  } catch (_) {
+    allSkus.value = [];
+  }
+};
+
+const fetchSkusByAttrId = async (attrId) => {
+  if (!props.spuId || !attrId) return;
+  try {
+    const resp = await getSkuStock({ goodsSpuId: props.spuId, attrId: String(attrId) });
+    const arr = Array.isArray(resp?.data) ? resp.data : (resp?.data ? [resp.data] : []);
+    allSkus.value = arr;
+  } catch (_) {
+    // 失败则不更新
+  }
+};
+
+const parseSegments = (seg) => {
+  const s = String(seg || '');
+  const idx = s.indexOf('_');
+  if (idx === -1) return { key: s.toUpperCase(), val: '' };
+  return { key: s.slice(0, idx).toUpperCase(), val: s.slice(idx + 1) };
+};
+
+const updateAvailabilityByPath = () => {
+  if (!allSkus.value || allSkus.value.length === 0) return;
+  let filtered = allSkus.value.slice();
+  if (selectedModel.value) {
+    filtered = filtered.filter(sku => {
+      const segs = String(sku.categoryAttrId || '').split('|').map(parseSegments);
+      return segs.some(x => x.key.includes('MODEL') && x.val === selectedModel.value);
+    });
+  }
+  const availColors = new Set();
+  const availStorage = new Set();
+  filtered.forEach(sku => {
+    const segs = String(sku.categoryAttrId || '').split('|').map(parseSegments);
+    const colorSeg = segs.find(x => x.key.includes('COLOR'));
+    const storageSeg = segs.find(x => x.key.includes('SIZE') || x.key.includes('STORAGE'));
+    if (Number(sku.inventory) > 0) {
+      if (colorSeg && colorSeg.val) availColors.add(colorSeg.val);
+      if (storageSeg && storageSeg.val) availStorage.add(storageSeg.val);
+    }
+  });
+  outOfStockColor.value = new Set();
+  (colorOptions.value || []).forEach(opt => {
+    if (!availColors.has(opt.value)) outOfStockColor.value.add(opt.value);
+  });
+  let filtered2 = filtered;
+  if (selectedColor.value) {
+    filtered2 = filtered2.filter(sku => {
+      const segs = String(sku.categoryAttrId || '').split('|').map(parseSegments);
+      return segs.some(x => x.key.includes('COLOR') && x.val === selectedColor.value);
+    });
+  }
+  const availStorage2 = new Set();
+  filtered2.forEach(sku => {
+    const segs = String(sku.categoryAttrId || '').split('|').map(parseSegments);
+    const storageSeg = segs.find(x => x.key.includes('SIZE') || x.key.includes('STORAGE'));
+    if (Number(sku.inventory) > 0 && storageSeg && storageSeg.val) {
+      availStorage2.add(storageSeg.val);
+    }
+  });
+  outOfStockStorage.value = new Set();
+  (storageOptions.value || []).forEach(opt => {
+    if (!availStorage2.has(opt.value)) outOfStockStorage.value.add(opt.value);
+  });
+};
+
+const handleModelCandidate = async (value) => {
+  const ok = await fetchCandidateStock('model', value);
+  if (!ok) {
+    outOfStockModel.value.add(value);
+    uni.showToast({ title: '缺货', icon: 'none' });
+    return;
+  }
+  if (outOfStockModel.value.has(value)) outOfStockModel.value.delete(value);
+  handleModelChange(value);
+  updateAvailabilityByPath();
+};
+
+const handleColorCandidate = async (value) => {
+  const ok = await fetchCandidateStock('color', value);
+  if (!ok) {
+    outOfStockColor.value.add(value);
+    uni.showToast({ title: '缺货', icon: 'none' });
+    return;
+  }
+  if (outOfStockColor.value.has(value)) outOfStockColor.value.delete(value);
+  handleColorChange(value);
+  updateAvailabilityByPath();
+};
+
+const handleStorageCandidate = async (value) => {
+  const ok = await fetchCandidateStock('storage', value);
+  if (!ok) {
+    outOfStockStorage.value.add(value);
+    uni.showToast({ title: '缺货', icon: 'none' });
+    return;
+  }
+  if (outOfStockStorage.value.has(value)) outOfStockStorage.value.delete(value);
+  handleStorageChange(value);
+  updateAvailabilityByPath();
 };
 
 const updateEndDate = () => {
-  const period = parseInt(selectedPeriod.value);
-  const start = new Date(startDate.value.replace(/\./g, "-"));
+  const period = parseInt(selectedPeriod.value || rentConfig.value?.rentDays || '0');
+  const startStr = startDate.value;
+  if (!startStr) {
+    endDate.value = '';
+    return;
+  }
+  const start = new Date(startStr.replace(/\./g, "-"));
+  if (isNaN(period) || period <= 0 || isNaN(start.getTime())) {
+    endDate.value = startStr;
+    return;
+  }
   const end = new Date(start);
   end.setDate(end.getDate() + period);
   endDate.value = formatDate(end);
@@ -722,6 +945,13 @@ const handleExpirePurchaseClick = () => {
 }
 
 const handleConfirm = () => {
+  if (isOutOfStock.value) {
+    uni.showToast({
+      title: "当前规格无库存",
+      icon: "none",
+    });
+    return;
+  }
   if (!agreementChecked.value) {
     uni.showToast({
       title: "请先同意租赁服务协议",
@@ -824,7 +1054,8 @@ const resetToFirstOptions = () => {
     selectedStorage.value = storageOptions.value[0].value;
   }
   if (periodOptions.value.length > 0) {
-    selectedPeriod.value = periodOptions.value[0].value;
+    const firstValid = periodOptions.value.find(opt => opt.value !== 'custom') || periodOptions.value[0];
+    selectedPeriod.value = firstValid.value;
   }
   quantity.value = 1;
   updateEndDate();
@@ -899,6 +1130,19 @@ watch(
     if (newVal) {
       // 打开弹窗时：优先使用外部传入的 selected，否则使用默认值
       applySelectedOptions(props.selected);
+      // 若已有选中项，按单一 attrId 查询对应SKU
+      const initAttr =
+        selectedModel.value ||
+        selectedColor.value ||
+        selectedStorage.value;
+      if (initAttr) {
+        fetchSkusByAttrId(initAttr);
+      } else {
+        fetchAllSkus().then(() => {
+          updateAvailabilityByPath();
+        });
+      }
+      fetchRentCalculation();
     }
   }
 );
@@ -1219,6 +1463,11 @@ watch(
 
 .product-selector-btn-active .product-selector-btn-text {
   color: #ffffff;
+}
+ 
+.product-selector-btn-disabled {
+  opacity: 0.5;
+  pointer-events: none;
 }
 
 .product-selector-date {

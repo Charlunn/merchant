@@ -26,6 +26,8 @@ const props = defineProps({
   },
 });
 
+console.log("商品流商品卡片组件", props.product);
+
 const handleClick = () => {
   if (props.product.id) {
     navigateTo("/pages-sub/trade/product/detail", {

@@ -15,10 +15,16 @@ const { baseURL } = getEnvConfig()
  */
 const resolveImageUrl = (url) => {
   if (!url) return '/static/icons/placeholder.png'
-  if (url.startsWith('http') || url.startsWith('https')) {
-    return url
+  let s = String(url).trim()
+  // 清理反引号/引号/空格
+  s = s.replace(/^`+|`+$/g, '')
+  s = s.replace(/^"+|"+$/g, '')
+  s = s.replace(/^'+|'+$/g, '')
+  s = s.replace(/\s+/g, '')
+  if (s.startsWith('http') || s.startsWith('https')) {
+    return s
   }
-  return `${baseURL}${url}`
+  return `${baseURL}${s}`
 }
 
 /**
@@ -121,4 +127,119 @@ export function searchProducts(params) {
  */
 export function getHomeProductFeed(params) {
   return get('/api/products/home-feed', params)
+}
+
+export function getSpuPage(params = {}) {
+  const query = {
+    categoryId: params.categoryId,
+    brandId: params.brandId,
+    name: params.name,
+    status: params.status ?? 1,
+    pageNum: params.pageNum ?? 1,
+    pageSize: params.pageSize ?? 20
+  }
+  Object.keys(query).forEach(k => query[k] === undefined && delete query[k])
+  return get('/user/index/spuPage', query)
+}
+
+export function parseSpuPageToFeed(resp) {
+  if (!resp || resp.code !== 200 || !resp.data) {
+    return []
+  }
+  const rows = Array.isArray(resp.data.rows) ? resp.data.rows : []
+  return rows.map(item => ({
+    id: item.spuId,
+    image: resolveImageUrl(item.mainImage),
+    title: item.name || '',
+    price: item.dailyRent != null ? `¥ ${item.dailyRent}/天` : '暂无报价',
+    originPrice: item.originalPrice != null ? `¥ ${item.originalPrice}/天` : ''
+  }))
+}
+
+/**
+ * 获取商品详情
+ * @param {number|string} spuId 商品 SPU ID
+ * @returns {Promise<Object>}
+ */
+export function getSpuDetail(spuId) {
+  return get('/user/goods/detail', { spuId })
+}
+
+/**
+ * 解析商品详情响应
+ * @param {Object} resp 接口响应
+ * @returns {Object|null} 规范化后的详情
+ */
+export function parseSpuDetailResponse(resp) {
+  if (!resp || resp.code !== 200 || !resp.data) return null
+  const d = resp.data
+  const images = []
+  if (d.mainImage) images.push(resolveImageUrl(d.mainImage))
+  if (Array.isArray(d.subImages)) {
+    d.subImages.forEach(img => images.push(resolveImageUrl(img)))
+  }
+  // 解析规格 -> 维度选项
+  const optionMap = {} // { '颜色': Set([...]), '内存': Set([...]) }
+  if (Array.isArray(d.skus)) {
+    d.skus.forEach(sku => {
+      const spec = sku.specifications || ''
+      spec.split(';').forEach(pair => {
+        const [k, v] = pair.split(':').map(s => (s || '').trim()).filter(Boolean)
+        if (k && v) {
+          if (!optionMap[k]) optionMap[k] = new Set()
+          optionMap[k].add(v)
+        }
+      })
+    })
+  }
+  // 解析 attributeVo -> 颜色/内存/租期/型号
+  const attrList = Array.isArray(d.attributeVo) ? d.attributeVo : []
+  const pickOpts = (attrId) =>
+    attrList
+      .filter(a => a.attrId === attrId)
+      .map(a => ({ label: a.value, value: String(a.id) }))
+  const modelOptions = pickOpts(3) // 型号（值为规格值ID）
+  const colorOptions = pickOpts(1) // 颜色（值为规格值ID）
+  const storageOptions = pickOpts(2) // 内存（值为规格值ID）
+  const periodOptions = pickOpts(4) // 租期（值为规格值ID，如果仅文案可用则保留文案）
+  // 租赁方案
+  const rentalOptions = Array.isArray(d.leasePlanList)
+    ? d.leasePlanList.map(p => ({
+        label: p.planName || '',
+        value: p.id, // 使用方案ID作为值
+        billingCycle: p.billingCycle
+      }))
+    : []
+  return {
+    spuId: d.spuId,
+    name: d.name || '',
+    images,
+    rentalPrice: d.rentalPrice,
+    dailyRent: d.dailyRent,
+    originalPrice: d.originalPrice,
+    deposit: d.deposit,
+    creditFree: d.creditDeposit === 1,
+    attributes: Array.isArray(d.attributes) ? d.attributes : [],
+    optionMap,
+    modelOptions,
+    colorOptions,
+    storageOptions,
+    periodOptions,
+    rentalOptions
+  }
+}
+
+export function getSkuStock(params = {}) {
+  const query = {}
+  if (params.goodsSpuId !== undefined && params.goodsSpuId !== null) {
+    query.goodsSpuId = params.goodsSpuId
+  }
+  if (params.attrId !== undefined && params.attrId !== null) {
+    query.attrId = params.attrId
+  }
+  return get('/user/goods/skuStock', query)
+}
+
+export function countRent(body = {}) {
+  return post('/user/goods/countRent', body)
 }

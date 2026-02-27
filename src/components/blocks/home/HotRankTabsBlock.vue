@@ -123,7 +123,7 @@ import { navigateTo } from "@/utils/router";
 import CarouselCard from "@/components/business/CarouselCard.vue";
 import FeedProductCard from "@/components/business/FeedProductCard.vue";
 import ConnectionRetryPanel from "@/components/global/ConnectionRetryPanel.vue";
-import { getBrandHotSpu, parseHotSpuResponse } from "@/services/product.js";
+import { getBrandHotSpu, parseHotSpuResponse, getSpuPage, parseSpuPageToFeed } from "@/services/product.js";
 
 // 导航标签映射 (前端Key -> 后端Type ID)
 // 根据报错信息 "Failed to convert... to Integer"，后端需要 Integer 类型的 type 参数
@@ -326,135 +326,15 @@ const carouselPosters = ref([
   { image: "https://img.yzcdn.cn/vant/ipad.jpeg", link: "" },
 ]);
 
-// 商品流数据（左侧和右侧）
-const feedProducts = ref([
-  {
-    id: "feed-1",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-2",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-3",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-4",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-5",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-6",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-7",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-8",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-9",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-10",
-    image: "https://img.yzcdn.cn/vant/ipad.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-11",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-12",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-13",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-14",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-15",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-16",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-17",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-  {
-    id: "feed-18",
-    image: "https://img.yzcdn.cn/vant/cat.jpeg",
-    title: "全新 iPhone17 Pro 首月低至 5.21 元/天",
-    price: "¥ 5.21/天",
-    originPrice: "¥ 9.22/天",
-  },
-]);
+const feedProducts = ref([]);
+
+const fetchFeedProducts = async () => {
+  try {
+    const resp = await getSpuPage({ status: 1, pageNum: 1, pageSize: 20 });
+    const list = parseSpuPageToFeed(resp);
+    feedProducts.value = list;
+  } catch (e) {}
+};
 
 // 左侧商品列表（轮播下面的，索引为奇数：1, 3, 5, 7...）
 const leftProducts = computed(() => {
@@ -555,6 +435,7 @@ onMounted(() => {
   if (tabs.value.length > 0) {
     fetchBrandHotSpu(tabs.value[0].key)
   }
+  fetchFeedProducts()
 });
 </script>
 

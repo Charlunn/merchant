@@ -28,9 +28,10 @@ const props = defineProps({
 
 const scene = computed(() => {
   return props.block.group || props.block.scene || props.scene || "common";
-});
+}
+);
 </script>
 
 <style lang="scss" scoped>
-// BlockRenderer 本身不包含样式，样式由各个 block 组件自行定义
-</style>
+// BlockRenderer 本身不包含样式，样式由各个 block 组件自行定义</style>
+
