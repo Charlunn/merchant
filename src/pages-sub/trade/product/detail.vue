@@ -177,6 +177,8 @@
       :periodOptions="selectorPeriodOptions"
       :baseDailyRent="baseDailyRent"
       :depositAmount="depositAmount"
+      :goodsName="titleText"
+      :merchantId="shopId"
       :orderAddressText="orderAddressText"
       :defaultAddressText="defaultAddressText"
       @confirm="handleSelectorConfirm"
@@ -550,6 +552,9 @@ onLoad(async (options) => {
         selectorModelOptions.value = detail.modelOptions || [];
         selectorPeriodOptions.value = detail.periodOptions || [];
         selectorRentalOptions.value = detail.rentalOptions || [];
+        if (detail.merchantId) {
+          shopId.value = String(detail.merchantId)
+        }
       }
     } catch (e) {
       // ignore

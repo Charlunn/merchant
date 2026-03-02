@@ -87,6 +87,7 @@
               class="product-selector-btn"
               :class="{
                 'product-selector-btn-active': selectedModel === option.value,
+                'product-selector-btn-disabled': outOfStockModel.has(option.value),
               }"
               @click="handleModelChange(option.value)"
             >
@@ -169,7 +170,7 @@
               :key="index"
               class="product-selector-btn"
               :class="{
-                'product-selector-btn-active': selectedPeriod === option.value,
+                'product-selector-btn-active': isPeriodSelected(option),
               }"
               @click="handlePeriodChange(option.value)"
             >
@@ -247,7 +248,9 @@
             >我已阅读并同意《租赁服务协议及相关协议》</text
           >
         </view>
-        <view class="product-selector-footer-btn" @click="handleConfirm"
+        <view class="product-selector-footer-btn"
+          :class="{ 'product-selector-footer-btn-disabled': isConfirmDisabled }"
+          @click="handleConfirm"
           >确定</view
         >
       </view>
@@ -326,6 +329,9 @@ import { ref, computed, watch, nextTick, onMounted, onUnmounted } from "vue";
 import { getEnvConfig } from "@/config/env";
 import { navigateTo } from "@/utils/router";
 import { getSkuStock, countRent } from "@/services/product";
+import { createOrder } from "@/services/order";
+import { getLocationSafe } from "@/utils/native/location";
+import { getAuthenticationInfo } from "@/services/authentication";
 
 const props = defineProps({
   show: {
@@ -339,6 +345,14 @@ const props = defineProps({
   spuId: {
     type: [String, Number],
     default: ''
+  },
+  goodsName: {
+    type: String,
+    default: ''
+  },
+  merchantId: {
+    type: [String, Number],
+    default: 0
   },
   stock: {
     type: Number,
@@ -559,6 +573,26 @@ const expirePurchase = computed(() => {
   return purchasePrice.toFixed(2);
 });
 
+const isPeriodSelected = (option) => {
+  // 1. 直接匹配
+  if (String(selectedPeriod.value) === String(option.value)) {
+    return true;
+  }
+  
+  // 2. 特殊处理"自选租期"按钮
+  // 如果当前按钮是"自选租期" (value='custom')
+  // 且当前选中的值 (selectedPeriod) 不是任何一个标准选项
+  // 且 selectedPeriod 有值
+  if (option.value === 'custom') {
+    const isStandard = periodOptions.value.some(opt => 
+      opt.value !== 'custom' && String(opt.value) === String(selectedPeriod.value)
+    );
+    return !isStandard && !!selectedPeriod.value;
+  }
+  
+  return false;
+}
+
 const handleModelChange = (value) => {
   selectedModel.value = value;
   fetchSkusByAttrId(value);
@@ -586,9 +620,18 @@ const handleStorageChange = (value) => {
 const handlePeriodChange = (value) => {
   // 如果选择的是"自选租期"，跳转到租期选择页面（选择租期天数）
   if (value === "custom") {
+    selectedPeriod.value = "custom";
+    const plan = (props.rentalOptions || []).find(opt => String(opt.value) === String(selectedRental.value))
     const params = {
       mode: 'period', // 标识是选择租期天数
-      rentDays: selectedPeriod.value || rentConfig.value?.rentDays || '365'
+      rentDays: selectedPeriod.value || rentConfig.value?.rentDays || '365',
+      spuId: props.spuId,
+      leasePlanId: selectedRental.value,
+      buyNum: quantity.value,
+      deposit: props.depositAmount || 0,
+      baseDailyRent: props.baseDailyRent,
+      minDays: plan?.minDays,
+      maxDays: plan?.maxDays
     }
     navigateTo('/pages-sub/trade/rental-period-select/index', params)
     return;
@@ -674,6 +717,13 @@ const allSkus = ref([]);
 const outOfStockColor = ref(new Set());
 const outOfStockStorage = ref(new Set());
 const outOfStockModel = ref(new Set());
+const availableColorIds = ref(new Set());
+const availableStorageIds = ref(new Set());
+const availableModelIds = ref(new Set());
+const combinationEmpty = ref(false);
+const isConfirmDisabled = computed(() => {
+  return isOutOfStock.value || combinationEmpty.value;
+});
 
 const fetchAllSkus = async () => {
   try {
@@ -686,14 +736,60 @@ const fetchAllSkus = async () => {
 };
 
 const fetchSkusByAttrId = async (attrId) => {
-  if (!props.spuId || !attrId) return;
+  if (!props.spuId) return;
+  const ids = new Set();
+  if (attrId) ids.add(String(attrId));
+  if (selectedModel.value) ids.add(String(selectedModel.value));
+  if (selectedColor.value) ids.add(String(selectedColor.value));
+  if (selectedStorage.value) ids.add(String(selectedStorage.value));
+  const csv = Array.from(ids).filter(Boolean).join(',');
   try {
-    const resp = await getSkuStock({ goodsSpuId: props.spuId, attrId: String(attrId) });
+    const resp = await getSkuStock({
+      goodsSpuId: props.spuId,
+      attrId: csv.length > 0 ? csv : undefined
+    });
     const arr = Array.isArray(resp?.data) ? resp.data : (resp?.data ? [resp.data] : []);
     allSkus.value = arr;
+    combinationEmpty.value = arr.length === 0;
+    updateAvailabilityFromResponse(arr);
   } catch (_) {
     // 失败则不更新
   }
+};
+
+const updateAvailabilityFromResponse = (arr) => {
+  const colorSet = new Set();
+  const storageSet = new Set();
+  const modelSet = new Set();
+  (arr || []).forEach(item => {
+    const aid = Number(item?.attrId);
+    const vid = String(item?.id);
+    if (!vid) return;
+    if (aid === 1) colorSet.add(vid);
+    else if (aid === 2) storageSet.add(vid);
+    else if (aid === 3) modelSet.add(vid);
+  });
+  availableColorIds.value = colorSet;
+  availableStorageIds.value = storageSet;
+  availableModelIds.value = modelSet;
+  outOfStockColor.value = new Set();
+  (colorOptions.value || []).forEach(opt => {
+    if (colorSet.size > 0 && !colorSet.has(String(opt.value))) {
+      outOfStockColor.value.add(String(opt.value));
+    }
+  });
+  outOfStockStorage.value = new Set();
+  (storageOptions.value || []).forEach(opt => {
+    if (storageSet.size > 0 && !storageSet.has(String(opt.value))) {
+      outOfStockStorage.value.add(String(opt.value));
+    }
+  });
+  outOfStockModel.value = new Set();
+  (modelOptions.value || []).forEach(opt => {
+    if (modelSet.size > 0 && !modelSet.has(String(opt.value))) {
+      outOfStockModel.value.add(String(opt.value));
+    }
+  });
 };
 
 const parseSegments = (seg) => {
@@ -811,8 +907,14 @@ const formatDate = (date) => {
 const handleDateSelect = () => {
   // 跳转到租期选择页面
   const params = {
+    mode: 'period',
     rentDays: selectedPeriod.value || rentConfig.value?.rentDays || '365',
-    startDate: rentConfig.value?.startDate || startDate.value.replace(/\./g, '-') || ''
+    startDate: rentConfig.value?.startDate || startDate.value.replace(/\./g, '-') || '',
+    spuId: props.spuId,
+    leasePlanId: selectedRental.value,
+    buyNum: quantity.value,
+    deposit: props.depositAmount || 0,
+    baseDailyRent: props.baseDailyRent
   }
   navigateTo('/pages-sub/trade/rental-period-select/index', params)
 };
@@ -848,6 +950,7 @@ const handleRentalPeriodSelected = (result) => {
       // 更新租期天数
       selectedPeriod.value = String(result.rentDays)
       updateEndDate()
+      fetchRentCalculation()
       return
     }
     
@@ -870,6 +973,7 @@ const handleRentalPeriodSelected = (result) => {
     if (result.rentDays) {
       selectedPeriod.value = String(result.rentDays)
     }
+    fetchRentCalculation()
   }
 }
 
@@ -944,10 +1048,24 @@ const handleExpirePurchaseClick = () => {
   navigateTo('/pages-sub/trade/order/purchase-price')
 }
 
-const handleConfirm = () => {
+const handleConfirm = async () => {
+  if (isConfirmDisabled.value) {
+    uni.showToast({
+      title: "商品补货中",
+      icon: "none",
+    });
+    return;
+  }
+  if (combinationEmpty.value) {
+    uni.showToast({
+      title: "商品补货中",
+      icon: "none",
+    });
+    return;
+  }
   if (isOutOfStock.value) {
     uni.showToast({
-      title: "当前规格无库存",
+      title: "商品补货中",
       icon: "none",
     });
     return;
@@ -959,6 +1077,36 @@ const handleConfirm = () => {
     });
     return;
   }
+
+  // 检查实名认证状态
+  try {
+    const authInfo = await getAuthenticationInfo();
+    // 假设 verified === 1 表示已认证
+    if (!authInfo || !authInfo.data || authInfo.data.verified !== 1) {
+      uni.showModal({
+        title: '实名认证',
+        content: '为了保障您的权益，下单前请先完成实名认证',
+        confirmText: '去认证',
+        success: (res) => {
+          if (res.confirm) {
+            navigateTo('/pages-sub/user/verify/index');
+            handleClose(); // 关闭选择器
+          }
+        }
+      });
+      return;
+    }
+  } catch (error) {
+    console.error('Check auth failed', error);
+    // 接口异常时，为了不阻塞用户下单，可以选择提示重试或暂时放行
+    // 这里选择提示用户，因为实名认证是必须的
+    uni.showToast({
+      title: '认证状态检查失败，请稍后重试',
+      icon: 'none'
+    });
+    return;
+  }
+
   const result = {
     model: selectedModel.value,
     rental: selectedRental.value,
@@ -986,9 +1134,60 @@ const handleConfirm = () => {
     result.addressText = props.selected.addressText;
   }
   
-  // 跳转到确定订单页
-  // TODO: 将选择结果作为参数传递
-  navigateTo('/pages-sub/trade/order/confirm', result)
+  // 直接在详情页发起下单，再带 orderId 跳订单详情页
+  (async () => {
+    let lng = 0, lat = 0
+    try {
+      const loc = await getLocationSafe()
+      lng = loc.longitude
+      lat = loc.latitude
+    } catch (_) {}
+    const payload = {
+      goodsSpuId: Number(props.spuId),
+      goodsSkuId: Number(0),
+      merchantId: String(props.merchantId || ''),
+      leasePlanId: Number(selectedRental.value),
+      rentTime: Number(result.period || result.rentConfig?.rentDays || 0),
+      totalRentAmount: Number(result.totalRent || 0),
+      originalPrice: Number(0),
+      rentPerPeriod: '',
+      totalPeriod: '',
+      buyNum: Number(result.quantity || 1),
+      userAddressId: Number(result.addressId || 0),
+      lng,
+      lat,
+      goodsName: String(props.goodsName || '')
+    }
+    // 计算总期数与每期租金：向上取整(rentTime / 计费周期)
+    try {
+      const cycle = Number((props.rentalOptions || []).find(opt => String(opt.value) === String(selectedRental.value))?.billingCycle) || 0
+      const rentDays = Number(payload.rentTime || 0)
+      const totalPeriod = cycle > 0 ? Math.ceil(rentDays / cycle) : 1
+      payload.totalPeriod = String(totalPeriod)
+      const per = totalPeriod > 0 ? Number(payload.totalRentAmount || 0) / totalPeriod : 0
+      payload.rentPerPeriod = String(per.toFixed(2))
+    } catch (_) {}
+    try {
+      const cateIds = [selectedModel.value, selectedColor.value, selectedStorage.value]
+        .filter(Boolean)
+        .map(v => String(v))
+        .join(',')
+      if (cateIds) {
+        payload.goodsCateId = cateIds
+      }
+    } catch (_) {}
+    try {
+      const resp = await createOrder(payload)
+      const oid = resp?.data?.orderId || resp?.data?.id || null
+      if (oid) {
+        navigateTo('/pages-sub/trade/order/confirm', { orderId: oid })
+      } else {
+        uni.showToast({ title: resp?.msg || '下单失败', icon: 'none' })
+      }
+    } catch (e) {
+      uni.showToast({ title: '下单失败', icon: 'none' })
+    }
+  })()
   
   // 关闭弹窗
   handleClose()
@@ -1047,16 +1246,10 @@ const resetToFirstOptions = () => {
   if (rentalOptions.value.length > 0) {
     selectedRental.value = rentalOptions.value[0].value;
   }
-  if (colorOptions.value.length > 0) {
-    selectedColor.value = colorOptions.value[0].value;
-  }
-  if (storageOptions.value.length > 0) {
-    selectedStorage.value = storageOptions.value[0].value;
-  }
-  if (periodOptions.value.length > 0) {
-    const firstValid = periodOptions.value.find(opt => opt.value !== 'custom') || periodOptions.value[0];
-    selectedPeriod.value = firstValid.value;
-  }
+  // 初始化不选中颜色、内存、租期
+  selectedColor.value = null;
+  selectedStorage.value = null;
+  selectedPeriod.value = null;
   quantity.value = 1;
   updateEndDate();
 };
@@ -1088,17 +1281,20 @@ const applySelectedOptions = (selected) => {
     if (validated.rental !== undefined) selectedRental.value = validated.rental;
     else if (rentalOptions.value.length > 0) selectedRental.value = rentalOptions.value[0].value;
     
+    // 初始化不选中颜色
     if (validated.color !== undefined) selectedColor.value = validated.color;
-    else if (colorOptions.value.length > 0) selectedColor.value = colorOptions.value[0].value;
+    else selectedColor.value = null;
     
+    // 初始化不选中内存
     if (validated.storage !== undefined) selectedStorage.value = validated.storage;
-    else if (storageOptions.value.length > 0) selectedStorage.value = storageOptions.value[0].value;
+    else selectedStorage.value = null;
     
+    // 初始化不选中租期
     if (validated.period !== undefined) {
       selectedPeriod.value = validated.period;
       updateEndDate();
-    } else if (periodOptions.value.length > 0) {
-      selectedPeriod.value = periodOptions.value[0].value;
+    } else {
+      selectedPeriod.value = null;
       updateEndDate();
     }
     
@@ -1645,6 +1841,11 @@ watch(
   font-weight: 500;
   text-align: center;
   cursor: pointer;
+}
+.product-selector-footer-btn-disabled {
+  background-color: #d7d8da;
+  color: #ffffff;
+  cursor: not-allowed;
 }
 
 /* 租金付款计划弹窗 */

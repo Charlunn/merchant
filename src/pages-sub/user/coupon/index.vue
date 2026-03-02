@@ -45,7 +45,7 @@
                     <text class="coupon-title">{{ item.title }}</text>
                     <text class="coupon-validity">{{ item.validity }}</text>
                 </view>
-                <button class="use-btn">去使用</button>
+                <button class="use-btn" @click="handleUseCoupon(item)">去使用</button>
               </view>
 
               <!-- 右上角角标 -->
@@ -82,6 +82,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
+import { getUserAvailableCoupons } from '@/services/coupon'
 
 const activeTab = ref('all')
 
@@ -92,114 +93,133 @@ const tabs = ref([
   { key: 'renewal', label: '续租券' }
 ])
 
-// 模拟数据
-const allCoupons = ref([
-    {
-        id: 1,
-        type: 'discount', // discount or amount
-        value: '9.5',
-        condition: '续租满180天可用',
-        title: '苹果手机专属续租租金券',
-        validity: '距到期时间仅剩9小时',
-        category: 'renewal', // rental, purchase, renewal
-        categoryText: '续租券',
-        expanded: false,
-        rules: [
-            '此优惠券应在券面标示或/及系统提示的有效期内使用，过期则自动作废；',
-            '此优惠券只可抵扣下单租金；即此优惠券不可抵扣续租租金、运费等，亦不可用于兑换现金，不可找零等；',
-            '此优惠券不支持拆分使用，且不能叠加平台其他优惠进行使用；',
-            '此优惠券实际可抵扣的金额，以订单详情页显示的优惠金额为准；对于已优惠部分的金额，不可开具发票；',
-            '若租赁方案中存在不可使用此优惠券的限制，即使满足其他使用条件，只要此券无法使用，即视为该限制生效；',
-            '此优惠券一经使用，且若订单未取消，任何情况均无法退回；',
-            '如用户通过非法手段获取、使用此优惠券，租赁平台有权直接取消或限制用户参与相关优惠活动的资格，并保留追究用户相关法律责任的权利',
-            '租赁平台对此优惠券拥有最终的解释权。'
-        ]
-    },
-    {
-        id: 2,
-        type: 'discount',
-        value: '9.5',
-        condition: '续租满180天可用',
-        title: '苹果手机专属续租租金券金...',
-        validity: '有效期至2026.03.31 23:59',
-        category: 'purchase',
-        categoryText: '购买券',
-        expanded: false, // 默认展开第二个演示效果
-        rules: [
-            '1.此优惠券应在券面标示或/及系统提示的有效期内使用，过期则自动作废；',
-            '2.此优惠券只可抵扣下单租金；即此优惠券不可抵扣续租租金、运费等，亦不可用于兑换现金，不可找零等；',
-            '3.此优惠券不支持拆分使用，且不能叠加平台其他优惠进行使用；',
-            '4.此优惠券实际可抵扣的金额，以订单详情页显示的优惠金额为准；对于已优惠部分的金额，不可开具发票；',
-            '5.若租赁方案中存在不可使用此优惠券的限制，即使满足其他使用条件，只要此券无法使用，即视为该限制生效；',
-            '6.此优惠券一经使用，且若订单未取消，任何情况均无法退回；',
-            '7.如用户通过非法手段获取、使用此优惠券，租赁平台有权直接取消或限制用户参与相关优惠活动的资格，并保留追究用户相关法律责任的权利',
-            '8.租赁平台对此优惠券拥有最终的解释权。'
-        ]
-    },
-    {
-        id: 3,
-        type: 'amount',
-        value: '3000',
-        condition: '满10000元可用',
-        title: '苹果手机专属续租租金券',
-        validity: '距到期时间仅剩9小时',
-        category: 'renewal',
-        categoryText: '续租券',
-        expanded: false,
-        rules: [
-            '1.此优惠券应在券面标示或/及系统提示的有效期内使用，过期则自动作废；',
-            '2.此优惠券只可抵扣下单租金；即此优惠券不可抵扣续租租金、运费等，亦不可用于兑换现金，不可找零等；',
-            '3.此优惠券不支持拆分使用，且不能叠加平台其他优惠进行使用；',
-            '4.此优惠券实际可抵扣的金额，以订单详情页显示的优惠金额为准；对于已优惠部分的金额，不可开具发票；',
-            '5.若租赁方案中存在不可使用此优惠券的限制，即使满足其他使用条件，只要此券无法使用，即视为该限制生效；',
-            '6.此优惠券一经使用，且若订单未取消，任何情况均无法退回；',
-            '7.如用户通过非法手段获取、使用此优惠券，租赁平台有权直接取消或限制用户参与相关优惠活动的资格，并保留追究用户相关法律责任的权利',
-            '8.租赁平台对此优惠券拥有最终的解释权。'
-        ]
-    },
-    {
-        id: 4,
-        type: 'amount',
-        value: '50',
-        condition: '满500元可用',
-        title: '全场通用租赁优惠券',
-        validity: '有效期至2026.12.31',
-        category: 'rental',
-        categoryText: '租赁券',
-        expanded: false,
-        rules: [
-            '1.此优惠券应在券面标示或/及系统提示的有效期内使用，过期则自动作废；',
-            '2.此优惠券只可抵扣下单租金；即此优惠券不可抵扣续租租金、运费等，亦不可用于兑换现金，不可找零等；',
-            '3.此优惠券不支持拆分使用，且不能叠加平台其他优惠进行使用；',
-            '4.此优惠券实际可抵扣的金额，以订单详情页显示的优惠金额为准；对于已优惠部分的金额，不可开具发票；',
-            '5.若租赁方案中存在不可使用此优惠券的限制，即使满足其他使用条件，只要此券无法使用，即视为该限制生效；',
-            '6.此优惠券一经使用，且若订单未取消，任何情况均无法退回；',
-            '7.如用户通过非法手段获取、使用此优惠券，租赁平台有权直接取消或限制用户参与相关优惠活动的资格，并保留追究用户相关法律责任的权利',
-            '8.租赁平台对此优惠券拥有最终的解释权。'
-        ]
-    }
-])
+const allCoupons = ref([])
+const loading = ref(false)
 
 const filteredCoupons = computed(() => {
-    if (activeTab.value === 'all') {
-        return allCoupons.value
-    }
-    return allCoupons.value.filter(c => c.category === activeTab.value)
+    return allCoupons.value
 })
+
+const fetchCoupons = async () => {
+    if (loading.value) return
+    loading.value = true
+    try {
+        const params = {
+            pageNum: 1,
+            pageSize: 100
+        }
+        
+        // 映射 couponType: 1租赁卷，2购买卷，3续租卷
+        if (activeTab.value !== 'all') {
+            const typeMap = {
+                'rental': 1,
+                'purchase': 2,
+                'renewal': 3
+            }
+            params.couponType = typeMap[activeTab.value]
+        }
+        
+        const res = await getUserAvailableCoupons(params)
+        
+        if (res && res.rows) {
+            allCoupons.value = res.rows.map(item => {
+                // 构造规则说明
+                const rules = []
+                if (item.minPrice > 0) {
+                    rules.push(`满${item.minPrice}元可用`)
+                } else {
+                    rules.push('无门槛使用')
+                }
+                
+                if (item.useType === 1) {
+                    rules.push('全场通用')
+                } else if (item.useType === 2) {
+                    rules.push('指定商品可用')
+                }
+                
+                if (item.days > 0) {
+                    rules.push(`领取后${item.days}天内有效`)
+                } else if (item.useStartTime && item.useEndTime) {
+                    rules.push(`有效期：${formatDate(item.useStartTime)} - ${formatDate(item.useEndTime)}`)
+                }
+                
+                return {
+                    id: item.id,
+                    type: item.discount ? 'discount' : 'amount',
+                    value: item.discount || item.money,
+                    condition: item.minPrice > 0 ? `满${item.minPrice}元可用` : '无门槛',
+                    title: item.name,
+                    validity: getValidityText(item),
+                    category: getCategoryKey(item.couponType),
+                    categoryText: item.couponTypeText,
+                    expanded: false,
+                    rules: rules,
+                    // 保留原始数据以备后用
+                    _raw: item
+                }
+            })
+        } else {
+            allCoupons.value = []
+        }
+    } catch (error) {
+        console.error('获取优惠券失败', error)
+        uni.showToast({
+            title: '获取优惠券失败',
+            icon: 'none'
+        })
+    } finally {
+        loading.value = false
+    }
+}
+
+const formatDate = (dateStr) => {
+    if (!dateStr) return ''
+    return dateStr.replace('T', ' ').substring(0, 16)
+}
+
+const getValidityText = (item) => {
+    if (item.days > 0) {
+        return `领取后${item.days}天内有效`
+    }
+    if (item.useEndTime) {
+        return `有效期至 ${formatDate(item.useEndTime)}`
+    }
+    return '长期有效'
+}
+
+const getCategoryKey = (type) => {
+    const map = {
+        1: 'rental',
+        2: 'purchase',
+        3: 'renewal'
+    }
+    return map[type] || 'other'
+}
 
 onMounted(() => {
   // 导航栏已由 OverlayNavBar 组件处理
+  fetchCoupons()
 })
 
 const handleTabClick = (tab) => {
+  if (activeTab.value === tab.key) return
   activeTab.value = tab.key
+  // 切换 tab 时重新请求数据
+  fetchCoupons()
 }
 
 const toggleExpand = (index) => {
-    // 因为filteredCoupons是计算属性，直接修改可能有问题，这里我们找到原始数据进行修改
-    // 或者简单点，我们假设index对应的是当前显示的列表
     const item = filteredCoupons.value[index]
-    item.expanded = !item.expanded
+    if (item) {
+        item.expanded = !item.expanded
+    }
+}
+
+const handleUseCoupon = (item) => {
+    console.log('使用优惠券：', item)
+    uni.switchTab({
+        url: '/pages/home/index'
+    })
 }
 
 const getTagClass = (category) => {

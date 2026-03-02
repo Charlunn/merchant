@@ -168,6 +168,7 @@ import { ref, computed, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { navigateBack } from '@/utils/router'
 import { useStatusBarHeight } from '@/composables/useStatusBarHeight'
+import { countRent } from '@/services/product'
 
 // 状态栏高度
 const statusBarHeight = useStatusBarHeight()
@@ -188,6 +189,8 @@ const selectStage = ref('start') // 选择阶段：'start' 选择起租日，'en
 const rentDays = ref(365) // 租期天数（从外部传入或默认值）
 const selectedRentDays = ref('365') // 选中的租期天数
 const customRentDays = ref('') // 自定义租期天数
+const minDays = ref(0)
+const maxDays = ref(0)
 
 // 租期天数选项
 const periodDayOptions = [
@@ -206,6 +209,14 @@ const minStartDateObj = ref(null)
 // 价格信息
 const dailyPrice = ref('17.48')
 const discountedPrice = ref('16.66')
+const totalRentAmount = ref('')
+const firstPeriodRent = ref('')
+const expiryPurchase = ref('')
+const rentPerPeriod = ref('')
+const spuId = ref(null)
+const leasePlanId = ref(null)
+const buyNum = ref(1)
+const depositAmount = ref(0)
 
 // 当前月份文本
 const currentMonthText = computed(() => {
@@ -258,7 +269,12 @@ const isValidRentPeriod = computed(() => {
   }
   const diffTime = selectedEndDateValue.value.getTime() - confirmedStartDate.value.getTime()
   const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-  return diffDays >= 7
+  const min = Number(minDays.value || 0) || 0
+  const max = Number(maxDays.value || 0) || 0
+  if (max > 0) {
+    return diffDays >= Math.max(min, 1) && diffDays <= max
+  }
+  return diffDays >= Math.max(min, 1)
 })
 
 // 获取月份的第一天是星期几
@@ -531,9 +547,11 @@ const handleDayClick = (day) => {
       // 计算租期天数
       const diffTime = day.fullDate.getTime() - confirmedStartDate.value.getTime()
       const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-      if (diffDays < 7) {
+      const min = Number(minDays.value || 0) || 0
+      const max = Number(maxDays.value || 0) || 0
+      if (diffDays < Math.max(min, 1) || (max > 0 && diffDays > max)) {
         uni.showToast({
-          title: '租期至少7天',
+          title: `租期需在${min || 1}-${max || '∞'}天`,
           icon: 'none',
           duration: 2000
         })
@@ -560,34 +578,25 @@ const handlePrevMonth = () => {
 const handleNextMonth = () => {
   const newDate = new Date(currentMonth.value)
   newDate.setMonth(newDate.getMonth() + 1)
-  
-  // 自选租期模式下，选择到期日时不受一个月限制
-  if (pageMode.value === 'period' && selectStage.value === 'end') {
-    currentMonth.value = newDate
-    return
-  }
-  
-  // 限制只能选择一个月内的日期（选择起租日时）
-  const maxDate = new Date()
-  maxDate.setMonth(maxDate.getMonth() + 1)
-  maxDate.setDate(0) // 设置为上个月的最后一天，这样下个月的第一天就是一个月内
-  
-  if (newDate.getTime() > maxDate.getTime()) {
-    uni.showToast({
-      title: '仅支持一个月内的起租时间',
-      icon: 'none'
-    })
-    return
-  }
-  
   currentMonth.value = newDate
 }
 
 // 选择租期天数
 const handleRentDaysSelect = (value) => {
+  const v = parseInt(value)
+  const min = Number(minDays.value || 0) || 0
+  const max = Number(maxDays.value || 0) || 0
+  if ((min > 0 && v < min) || (max > 0 && v > max)) {
+    uni.showToast({
+      title: `租期需在${min || 1}-${max || '∞'}天`,
+      icon: 'none'
+    })
+    return
+  }
   selectedRentDays.value = value
   customRentDays.value = '' // 清空自定义输入
-  rentDays.value = parseInt(value)
+  rentDays.value = v
+  fetchRentCalc()
 }
 
 // 自定义租期天数输入
@@ -596,8 +605,18 @@ const handleCustomRentDaysInput = (e) => {
   if (value) {
     const days = parseInt(value)
     if (!isNaN(days) && days > 0) {
+      const min = Number(minDays.value || 0) || 0
+      const max = Number(maxDays.value || 0) || 0
+      if ((min > 0 && days < min) || (max > 0 && days > max)) {
+        uni.showToast({
+          title: `租期需在${min || 1}-${max || '∞'}天`,
+          icon: 'none'
+        })
+        return
+      }
       selectedRentDays.value = '' // 清空预设选择
       rentDays.value = days
+      fetchRentCalc()
     }
   }
 }
@@ -667,6 +686,35 @@ const handleConfirm = () => {
   
   navigateBack()
 }
+const fetchRentCalc = async () => {
+  if (!spuId.value || !leasePlanId.value || !rentDays.value || buyNum.value <= 0) return
+  try {
+    const resp = await countRent({
+      id: Number(spuId.value),
+      leasePlanId: Number(leasePlanId.value),
+      rentDate: Number(rentDays.value),
+      buyNum: Number(buyNum.value),
+      deposit: Number(depositAmount.value || 0)
+    })
+    const d = resp?.data || null
+    if (d) {
+      totalRentAmount.value = d.totalRentAmount || ''
+      firstPeriodRent.value = d.firstPeriodRent || ''
+      expiryPurchase.value = d.expiryPurchase || ''
+      rentPerPeriod.value = d.rentPerPeriod || ''
+      const days = Number(rentDays.value) || 1
+      if (d.totalRentAmount) {
+        const pr = parseFloat(d.totalRentAmount)
+        if (!isNaN(pr) && days > 0) {
+          dailyPrice.value = (pr / days).toFixed(2)
+        }
+      }
+      if (d.rentPerPeriod) {
+        discountedPrice.value = String(d.rentPerPeriod)
+      }
+    }
+  } catch (_) {}
+}
 
 onLoad((options) => {
   // 接收参数，判断页面模式
@@ -685,12 +733,26 @@ onLoad((options) => {
         selectedRentDays.value = ''
       }
     }
+    if (options.spuId) spuId.value = options.spuId
+    if (options.leasePlanId) leasePlanId.value = options.leasePlanId
+    if (options.buyNum) buyNum.value = parseInt(options.buyNum) || 1
+    if (options.deposit) depositAmount.value = Number(options.deposit) || 0
+    if (options.minDays) minDays.value = parseInt(options.minDays) || 0
+    if (options.maxDays) maxDays.value = parseInt(options.maxDays) || 0
     // 计算最低起租日期（今天+4天，即物流+签收+1天）
     const today = new Date()
     const minDate = new Date(today)
     minDate.setDate(minDate.getDate() + 4)
     minStartDateObj.value = minDate
     minStartDate.value = formatDate(minDate)
+    if (options.baseDailyRent) {
+      const v = Number(options.baseDailyRent)
+      if (!isNaN(v)) {
+        dailyPrice.value = v.toFixed(2)
+        discountedPrice.value = v.toFixed(2)
+      }
+    }
+    fetchRentCalc()
     return // 选择租期模式不需要初始化其他日期相关逻辑
   }
   
@@ -701,6 +763,12 @@ onLoad((options) => {
   if (options.rentDays) {
     rentDays.value = parseInt(options.rentDays) || 365
   }
+  if (options.minDays) minDays.value = parseInt(options.minDays) || 0
+  if (options.maxDays) maxDays.value = parseInt(options.maxDays) || 0
+  if (options.spuId) spuId.value = options.spuId
+  if (options.leasePlanId) leasePlanId.value = options.leasePlanId
+  if (options.buyNum) buyNum.value = parseInt(options.buyNum) || 1
+  if (options.deposit) depositAmount.value = Number(options.deposit) || 0
   
   // 计算最低起租日期（今天+4天，即物流+签收+1天）
   const today = new Date()
@@ -708,6 +776,13 @@ onLoad((options) => {
   minDate.setDate(minDate.getDate() + 4)
   minStartDateObj.value = minDate
   minStartDate.value = formatDate(minDate)
+  if (options.baseDailyRent) {
+    const v = Number(options.baseDailyRent)
+    if (!isNaN(v)) {
+      dailyPrice.value = v.toFixed(2)
+      discountedPrice.value = v.toFixed(2)
+    }
+  }
   
   // 处理传入的起租日期
   if (options.startDate) {
@@ -724,6 +799,7 @@ onLoad((options) => {
     selectedDate.value = new Date(minDate)
     currentMonth.value = new Date(minDate.getFullYear(), minDate.getMonth(), 1)
   }
+  fetchRentCalc()
 })
 </script>
 

@@ -129,17 +129,22 @@
 
       <!-- 优惠券区 -->
       <view class="order-pay-detail-coupon-card">
-        <view class="order-pay-detail-coupon-item order-pay-detail-coupon-item-first">
+        <view class="order-pay-detail-coupon-item order-pay-detail-coupon-item-first" @click="handleCouponClick">
           <text class="order-pay-detail-coupon-item-label order-pay-detail-coupon-item-label-first">优惠券</text>
-          <text class="order-pay-detail-coupon-item-value order-pay-detail-coupon-item-value-first">− ¥{{ totalDiscount }}</text>
+          <view class="order-pay-detail-fee-item-right">
+             <text class="order-pay-detail-coupon-item-value order-pay-detail-coupon-item-value-first">
+               {{ selectedCoupon ? `- ¥${selectedCoupon.money}` : (couponList.length > 0 ? `${couponList.length}张可用` : '暂无可用') }}
+             </text>
+             <text class="order-pay-detail-fee-item-arrow">›</text>
+          </view>
         </view>
         <view class="order-pay-detail-coupon-item">
           <text class="order-pay-detail-coupon-item-label">店铺优惠</text>
-          <text class="order-pay-detail-coupon-item-value">− ¥{{ orderDetail.shopDiscount || '200.00' }}</text>
+          <text class="order-pay-detail-coupon-item-value">− ¥{{ orderDetail.shopDiscount || '0.00' }}</text>
         </view>
         <view class="order-pay-detail-coupon-item">
           <text class="order-pay-detail-coupon-item-label">平台优惠</text>
-          <text class="order-pay-detail-coupon-item-value">− ¥{{ orderDetail.platformDiscount || '200.00' }}</text>
+          <text class="order-pay-detail-coupon-item-value">− ¥{{ orderDetail.platformDiscount || '0.00' }}</text>
         </view>
       </view>
 
@@ -279,6 +284,49 @@
         </view>
       </view>
     </view>
+    <!-- 优惠券选择弹窗 -->
+    <view v-if="showCouponPopup" class="coupon-popup-mask" @click="showCouponPopup = false">
+      <view class="coupon-popup" @click.stop>
+        <view class="coupon-popup-header">
+          <text class="coupon-popup-title">选择优惠券</text>
+          <view class="coupon-popup-close" @click="showCouponPopup = false">×</view>
+        </view>
+        
+        <scroll-view scroll-y class="coupon-popup-list">
+          <view v-if="couponList.length === 0" class="coupon-empty">
+            <text>暂无可用优惠券</text>
+          </view>
+          
+          <view 
+            v-for="(item, index) in couponList" 
+            :key="index"
+            class="coupon-popup-item"
+            :class="{ 'coupon-item-disabled': !item.isAvailable, 'coupon-item-selected': selectedCoupon && selectedCoupon.id === item.id }"
+            @click="handleSelectCoupon(item)"
+          >
+            <view class="coupon-item-left">
+              <view class="coupon-item-amount">
+                <text class="symbol">¥</text>
+                <text class="num">{{ item.money }}</text>
+              </view>
+              <view class="coupon-item-condition">满{{ item.minPrice }}元可用</view>
+            </view>
+            <view class="coupon-item-right">
+              <view class="coupon-item-name">{{ item.name }}</view>
+              <view class="coupon-item-date">{{ item.useStartTime ? item.useStartTime.substring(0,10) : '' }}-{{ item.useEndTime ? item.useEndTime.substring(0,10) : '' }}</view>
+              <view v-if="!item.isAvailable" class="coupon-item-reason">{{ item.unavailableReason }}</view>
+            </view>
+            <view class="coupon-item-radio">
+              <view class="radio-circle" :class="{ 'radio-checked': selectedCoupon && selectedCoupon.id === item.id }"></view>
+            </view>
+          </view>
+        </scroll-view>
+        
+        <view class="coupon-popup-footer">
+          <view class="coupon-no-use" @click="handleSelectCoupon(null)">不使用优惠券</view>
+        </view>
+      </view>
+    </view>
   </view>
 </template>
 
@@ -286,6 +334,9 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { navigateTo } from '@/utils/router'
+import { createOrder, getOrderDetail, sfPreOrder } from '@/services/order'
+import { getUserAvailableCoupons } from '@/services/coupon'
+import { getLocationSafe } from '@/utils/native/location'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 import { useAddressStore } from '@/store/address'
@@ -333,6 +384,11 @@ const orderDetail = ref({
   purchasePrice: '3160.12',
   note: ''
 })
+
+// 优惠券相关
+const selectedCoupon = ref(null)
+const couponList = ref([])
+const showCouponPopup = ref(false)
 
 // 判断是否有地址
 const hasAddress = computed(() => {
@@ -505,12 +561,48 @@ const handlePurchasePriceClick = () => {
 }
 
 // 提交订单
-const handleSubmitOrder = () => {
-  // TODO: 提交订单逻辑
-  uni.showToast({
-    title: '提交订单',
-    icon: 'none'
-  })
+const handleSubmitOrder = async () => {
+  const params = pendingParams.value
+  if (!params || !params.spuId || !params.leasePlanId || !params.rentDays) {
+    uni.showToast({ title: '订单信息不完整', icon: 'none' })
+    return
+  }
+  try {
+    if (!params.lng || !params.lat) {
+      try {
+        const loc = await getLocationSafe()
+        params.lng = loc.longitude
+        params.lat = loc.latitude
+      } catch (_) {}
+    }
+    const payload = {
+      goodsSpuId: Number(params.spuId),
+      goodsSkuId: Number(params.goodsSkuId || 0),
+      merchantId: Number(params.merchantId || 0),
+      leasePlanId: Number(params.leasePlanId),
+      rentTime: Number(params.rentDays),
+      totalRentAmount: Number(params.totalRent || 0),
+      originalPrice: Number(params.originalPrice || 0),
+      rentPerPeriod: String(params.rentPerPeriod || orderDetail.value.finalRent || '0'),
+      totalPeriod: String(params.totalPeriod || orderDetail.value.remainingRentPeriods || 1),
+      buyNum: Number(params.buyNum || 1),
+      userAddressId: Number(params.addressId || 0),
+      lng: Number(params.lng || 0),
+      lat: Number(params.lat || 0),
+      couponId: selectedCoupon.value ? Number(selectedCoupon.value.id) : 0,
+      goodsName: params.goodsName || orderDetail.value.productTitle || ''
+    }
+    const resp = await createOrder(payload)
+    const oid = resp?.data?.orderId || resp?.data?.id || null
+    if (!oid) {
+      uni.showToast({ title: resp?.msg || '下单失败', icon: 'none' })
+      return
+    }
+    uni.showToast({ title: '下单成功', icon: 'success' })
+    navigateTo('/pages-sub/trade/order/confirm', { orderId: oid }, 'redirect')
+  } catch (e) {
+    uni.showToast({ title: '下单失败', icon: 'none' })
+  }
 }
 
 // 加载默认地址
@@ -538,16 +630,185 @@ const loadDefaultAddress = async () => {
   }
 }
 
+const pendingParams = ref(null)
 onLoad(async (options) => {
   if (options.orderId) {
     orderId.value = options.orderId
-    // TODO: 加载订单详情
+    try {
+      const resp = await getOrderDetail(orderId.value)
+      const d = resp?.data || null
+      if (d) {
+        const sanitizeImage = (s) => {
+          if (!s) return ''
+          let v = String(s).trim()
+          v = v.replace(/`/g, '').trim()
+          v = v.replace(/\s+/g, '')
+          return v
+        }
+        orderDetail.value = {
+          ...orderDetail.value,
+          orderNumber: String(d.orderId || ''),
+          productTitle: d.goodsName || orderDetail.value.productTitle,
+          productImage: sanitizeImage(d.mainImage) || orderDetail.value.productImage,
+          productSpecs: d.goodsTagId || orderDetail.value.productSpecs,
+          productTags: d.tagName ? String(d.tagName).split(',').map(t => t.trim()).filter(Boolean) : orderDetail.value.productTags,
+          productPrice: d.periodRentAmount != null ? String(d.periodRentAmount) : orderDetail.value.productPrice,
+          productCount: Number(d.buyNum || orderDetail.value.productCount || 1),
+          isCreditFree: d.creditDeposit === 1,
+          deposit: d.deposit != null ? String(d.deposit) : orderDetail.value.deposit,
+          firstPayment: d.firstPeriodRent != null ? String(d.firstPeriodRent) : orderDetail.value.firstPayment,
+          totalRent: d.totalRentAmount != null ? String(d.totalRentAmount) : orderDetail.value.totalRent,
+          finalRent: d.periodRentAmount != null ? String(d.periodRentAmount) : orderDetail.value.finalRent,
+          rentStartDate: d.leaseStartDate || orderDetail.value.rentStartDate,
+          rentEndDate: d.leaseEndDate || orderDetail.value.rentEndDate,
+          purchasePrice: d.expiryPurchase != null ? String(d.expiryPurchase) : orderDetail.value.purchasePrice,
+          shopName: d.merchantName || orderDetail.value.shopName,
+          createTime: d.createTime || orderDetail.value.createTime,
+          deliveryMethod: d.shippingTypeText || orderDetail.value.deliveryMethod
+        }
+        if (d.userAddressVo) {
+          orderAddress.value = {
+            name: d.userAddressVo.receiverName,
+            phone: d.userAddressVo.phone,
+            province: d.userAddressVo.province,
+            city: d.userAddressVo.city,
+            district: d.userAddressVo.district,
+            detail: d.userAddressVo.detail
+          }
+        } else if (d.receiverName || d.receiverMobile || d.street) {
+          orderAddress.value = {
+            name: d.receiverName || '',
+            phone: d.receiverMobile || '',
+            province: '',
+            city: '',
+            district: '',
+            detail: d.street || ''
+          }
+        }
+        
+        // 调用顺丰预下单接口获取预计送达和归还时间
+        try {
+          const sfPayload = {
+            orderId: String(orderId.value),
+            goodsName: orderDetail.value.productTitle
+          }
+          const sfResp = await sfPreOrder(sfPayload)
+          const sfData = sfResp?.data
+          if (sfData) {
+            if (sfData.estimateDeliveryDate) {
+              orderDetail.value.rentStartDate = String(sfData.estimateDeliveryDate).replace(/-/g, '.')
+            }
+            if (sfData.estimateReturnTime) {
+              orderDetail.value.rentEndDate = String(sfData.estimateReturnTime).replace(/-/g, '.')
+            }
+          }
+        } catch (e) {
+          console.error('SF PreOrder failed', e)
+        }
+      }
+    } catch (_) {}
   }
-  // TODO: 从 ProductSelector 传递的参数中获取订单信息
+  // 从选择器传递的参数
+  if (!options.orderId) {
+    pendingParams.value = {
+      spuId: options.spuId,
+      leasePlanId: options.leasePlanId,
+      rentDays: options.period || options.rentDays,
+      totalRent: options.totalRent,
+      buyNum: options.quantity,
+      goodsName: options.goodsName,
+      addressId: options.addressId,
+      lng: options.lng,
+      lat: options.lat,
+      rentPerPeriod: options.rentPerPeriod,
+      totalPeriod: options.totalPeriod,
+      originalPrice: options.originalPrice
+    }
+    orderDetail.value.productCount = Number(options.quantity || 1)
+    orderDetail.value.totalRent = options.totalRent || orderDetail.value.totalRent
+    orderDetail.value.deposit = options.deposit || orderDetail.value.deposit
+    orderDetail.value.productTitle = orderDetail.value.productTitle
+  }
   
   // 加载默认地址
   await loadDefaultAddress()
+  // 加载可用优惠券
+  await loadAvailableCoupons()
 })
+
+const handleCouponClick = () => {
+  if (couponList.value.length > 0) {
+    showCouponPopup.value = true
+  } else {
+    uni.showToast({ title: '暂无可用优惠券', icon: 'none' })
+  }
+}
+
+const handleSelectCoupon = (item) => {
+  if (item && !item.isAvailable) return
+  
+  // 如果点击已选中的，则取消选择
+  if (selectedCoupon.value && item && selectedCoupon.value.id === item.id) {
+    selectedCoupon.value = null
+  } else {
+    selectedCoupon.value = item
+  }
+  showCouponPopup.value = false
+}
+
+// 加载可用优惠券
+const loadAvailableCoupons = async () => {
+  try {
+    const params = {
+      pageNum: 1,
+      pageSize: 100,
+      couponType: 1 // 1租赁券
+    }
+    const res = await getUserAvailableCoupons(params)
+    if (res && res.rows) {
+      // 获取当前订单总租金
+      const currentRent = parseFloat(orderDetail.value.totalRent || 0)
+      
+      couponList.value = res.rows.map(item => {
+        // 判断是否可用
+        let isAvailable = true
+        let unavailableReason = ''
+        
+        // 1. 门槛校验
+        if (item.minPrice > 0 && currentRent < item.minPrice) {
+          isAvailable = false
+          unavailableReason = `总租金不满${item.minPrice}元`
+        }
+        
+        // 2. 有效期校验 (接口通常已经过滤了过期券，这里做双重保险)
+        if (item.useEndTime && new Date(item.useEndTime) < new Date()) {
+           isAvailable = false
+           unavailableReason = '已过期'
+        }
+
+        return {
+          ...item,
+          isAvailable,
+          unavailableReason
+        }
+      }).sort((a, b) => {
+        // 排序：可用的排前面，金额大的排前面
+        if (a.isAvailable !== b.isAvailable) {
+          return a.isAvailable ? -1 : 1
+        }
+        return b.money - a.money
+      })
+      
+      // 默认选中最优优惠券
+      const availableCoupons = couponList.value.filter(c => c.isAvailable)
+      if (availableCoupons.length > 0 && !selectedCoupon.value) {
+        selectedCoupon.value = availableCoupons[0]
+      }
+    }
+  } catch (error) {
+    console.error('加载优惠券失败', error)
+  }
+}
 
 onShow(async () => {
   // 每次显示页面时，如果还没有地址，尝试加载默认地址
@@ -1383,9 +1644,190 @@ onShow(async () => {
 }
 
 .rent-plan-modal-btn-text {
-  font-size: 32rpx;
-  font-weight: 600;
-  color: #ffffff;
-  letter-spacing: 1rpx;
+  font-size: var(--fs-base, 16px);
+  font-weight: var(--fw-medium, 500);
+  color: var(--c-text-inverse, #ffffff);
+}
+
+/* 优惠券弹窗样式 */
+.coupon-popup-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.coupon-popup {
+  background-color: #f5f5f5;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  min-height: 400px;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.coupon-popup-header {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background-color: #fff;
+  border-bottom: 1px solid #eee;
+  border-radius: 16px 16px 0 0;
+}
+
+.coupon-popup-title {
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.coupon-popup-close {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  font-size: 24px;
+  color: #999;
+  padding: 0 10px;
+}
+
+.coupon-popup-list {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.coupon-empty {
+  text-align: center;
+  padding: 40px 0;
+  color: #999;
+}
+
+.coupon-popup-item {
+  background-color: #fff;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  display: flex;
+  padding: 16px;
+  position: relative;
+  overflow: hidden;
+}
+
+.coupon-item-left {
+  width: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px dashed #eee;
+  margin-right: 16px;
+  color: #ff5500;
+}
+
+.coupon-item-amount .symbol {
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.coupon-item-amount .num {
+  font-size: 28px;
+  font-weight: bold;
+}
+
+.coupon-item-condition {
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.coupon-item-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.coupon-item-name {
+  font-size: 15px;
+  font-weight: bold;
+  color: #333;
+  margin-bottom: 4px;
+}
+
+.coupon-item-date {
+  font-size: 12px;
+  color: #999;
+}
+
+.coupon-item-reason {
+  font-size: 12px;
+  color: #ff5500;
+  margin-top: 4px;
+}
+
+.coupon-item-radio {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.radio-circle {
+  width: 20px;
+  height: 20px;
+  border: 1px solid #ccc;
+  border-radius: 50%;
+}
+
+.radio-checked {
+  background-color: #ff5500;
+  border-color: #ff5500;
+  position: relative;
+}
+
+.radio-checked::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  width: 8px;
+  height: 4px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg);
+}
+
+.coupon-item-disabled {
+  opacity: 0.6;
+  background-color: #f9f9f9;
+}
+
+.coupon-item-disabled .coupon-item-left {
+  color: #999;
+}
+
+.coupon-popup-footer {
+  padding: 16px;
+  background-color: #fff;
+  border-top: 1px solid #eee;
+}
+
+.coupon-no-use {
+  height: 44px;
+  line-height: 44px;
+  text-align: center;
+  border: 1px solid #ddd;
+  border-radius: 22px;
+  font-size: 14px;
+  color: #666;
 }
 </style>

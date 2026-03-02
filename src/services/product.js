@@ -3,7 +3,7 @@
  * 职责：提供商品相关的 API（商品列表、详情、搜索等）
  * 使用者：商品列表/详情页面、首页商品流
  */
-import { get, post } from './request'
+import { get, post, request } from './request'
 import { getEnvConfig } from '@/config/env'
 
 const { baseURL } = getEnvConfig()
@@ -201,17 +201,25 @@ export function parseSpuDetailResponse(resp) {
   const modelOptions = pickOpts(3) // 型号（值为规格值ID）
   const colorOptions = pickOpts(1) // 颜色（值为规格值ID）
   const storageOptions = pickOpts(2) // 内存（值为规格值ID）
-  const periodOptions = pickOpts(4) // 租期（值为规格值ID，如果仅文案可用则保留文案）
+  const periodOptions = (attrList
+    .filter(a => a.attrId === 4)
+    .map(a => {
+      const days = String(a.valueKey ?? String(a.value || '').replace(/[^0-9]/g, ''))
+      return { label: a.value, value: days }
+    }))
   // 租赁方案
   const rentalOptions = Array.isArray(d.leasePlanList)
     ? d.leasePlanList.map(p => ({
         label: p.planName || '',
         value: p.id, // 使用方案ID作为值
-        billingCycle: p.billingCycle
+        billingCycle: p.billingCycle,
+        minDays: p.minDays,
+        maxDays: p.maxDays
       }))
     : []
   return {
     spuId: d.spuId,
+    merchantId: d.merchantId,
     name: d.name || '',
     images,
     rentalPrice: d.rentalPrice,
@@ -230,14 +238,29 @@ export function parseSpuDetailResponse(resp) {
 }
 
 export function getSkuStock(params = {}) {
-  const query = {}
-  if (params.goodsSpuId !== undefined && params.goodsSpuId !== null) {
-    query.goodsSpuId = params.goodsSpuId
+  const goodsSpuId = params.goodsSpuId
+  const rawAttr = params.attrId
+  let url = '/user/goods/skuStock'
+  const qs = []
+  if (goodsSpuId !== undefined && goodsSpuId !== null) {
+    qs.push(`goodsSpuId=${encodeURIComponent(goodsSpuId)}`)
   }
-  if (params.attrId !== undefined && params.attrId !== null) {
-    query.attrId = params.attrId
+  if (rawAttr !== undefined && rawAttr !== null) {
+    let csv = ''
+    if (Array.isArray(rawAttr)) {
+      const uniq = Array.from(new Set(rawAttr.filter(Boolean).map(String)))
+      csv = uniq.join(',')
+    } else {
+      csv = String(rawAttr)
+    }
+    if (csv.length > 0) {
+      qs.push(`attrId=${csv}`)
+    }
   }
-  return get('/user/goods/skuStock', query)
+  if (qs.length > 0) {
+    url += `?${qs.join('&')}`
+  }
+  return request({ url, method: 'GET' })
 }
 
 export function countRent(body = {}) {

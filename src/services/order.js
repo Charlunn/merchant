@@ -20,7 +20,7 @@ export function getOrderList(params) {
  * @returns {Promise<Object>} 订单详情
  */
 export function getOrderDetail(orderId) {
-  return get(`/api/orders/${orderId}`)
+  return get(`/order/detail`, { orderId })
 }
 
 /**
@@ -29,7 +29,7 @@ export function getOrderDetail(orderId) {
  * @returns {Promise<Object>} 创建的订单
  */
 export function createOrder(data) {
-  return post('/api/orders', data)
+  return post('/order/createOrder', data)
 }
 
 /** 
@@ -48,4 +48,25 @@ export function cancelOrder(orderId) {
  */
 export function confirmReceipt(orderId) {
   return put(`/api/orders/${orderId}/confirm`)
+}
+
+export function setOrderAddress(orderId, userAddressId) {
+  return post('/order/userAddress', { orderId, userAddressId })
+}
+
+export function createCreditOrder(orderId) {
+  return post(`/order/createCreditOrder`, null, { data: { orderId } })
+}
+
+export function getOrderLeasePlan(orderId) {
+  return get('/order/getOrderLeasePlan', { orderId })
+}
+
+/**
+ * 顺丰预下单
+ * @param {Object} data { orderId, goodsName }
+ * @returns {Promise<Object>}
+ */
+export function sfPreOrder(data) {
+  return post('/order/SF/preOrder', data)
 }

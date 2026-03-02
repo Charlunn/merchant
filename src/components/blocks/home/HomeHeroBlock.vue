@@ -23,9 +23,9 @@
     ></view>
 
     <!-- App标题：独立定位，始终对齐胶囊按钮 -->
-    <view class="home-hero-title" :style="{ top: titleOffset + 'px' }">
+    <!-- <view class="home-hero-title" :style="{ top: titleOffset + 'px' }">
       <text class="home-hero-title-text">租赁App</text>
-    </view>
+    </view> -->
 
     <view
       class="home-hero-content"
