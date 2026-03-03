@@ -5,6 +5,7 @@
  */
 import { defineStore } from 'pinia'
 import { setWithTTL, getWithTTL } from '@/utils/native/storage'
+import { getAddressList, addAddress, updateAddress, deleteAddress, setDefaultAddress } from '@/services/address'
 
 const STORAGE_KEY = 'address_list'
 const SELECTED_ADDRESS_KEY = 'selected_address'
@@ -24,37 +25,29 @@ export const useAddressStore = defineStore('address', {
 
   actions: {
     /**
-     * 从本地存储加载地址列表
+     * 从后端加载地址列表
      */
     async loadAddresses() {
       try {
-        const saved = await getWithTTL(STORAGE_KEY)
-        if (saved && Array.isArray(saved)) {
-          // 兼容旧数据结构：如果有 address 字段但没有 province/city/district/detail，进行转换
-          this.addresses = saved.map(item => {
-            if (item.address && (!item.province && !item.city && !item.district && !item.detail)) {
-              // 旧格式：{id, name, phone, address, isDefault}
-              // 转换为新格式：{id, name, phone, province, city, district, region, detail, isDefault}
-              return {
-                ...item,
-                province: '',
-                city: '',
-                district: '',
-                region: '',
-                detail: item.address || ''
-              }
-            }
-            // Phase 3 修复：统一 id 类型为 number（避免 strict equality 类型坑）
-            return {
-              ...item,
-              id: typeof item.id === 'string' ? Number(item.id) : item.id
-            }
-          })
+        const res = await getAddressList()
+        const list = res.data || res || []
+        
+        if (Array.isArray(list)) {
+          this.addresses = list.map(item => ({
+            ...item,
+            id: Number(item.id),
+            // 接口返回的是 phone，前端统一映射为 receiverMobile
+            receiverMobile: item.receiverMobile || item.phone || '',
+            isDefault: Boolean(item.isDefault),
+            // 确保经纬度存在
+            lng: item.lng || null,
+            lat: item.lat || null
+          }))
 
-          // Phase 3 修复：数据规范化 - 确保只有一个默认地址
+          // 数据规范化 - 确保只有一个默认地址
           const defaultCount = this.addresses.filter(x => x.isDefault).length
           if (defaultCount > 1) {
-            // 多个默认：只保留第一个，其它置 false
+            // 多个默认：只保留第一个
             let foundFirst = false
             this.addresses.forEach(item => {
               if (item.isDefault) {
@@ -65,78 +58,13 @@ export const useAddressStore = defineStore('address', {
                 }
               }
             })
-            await this.saveAddresses()
-            console.warn('[address-default] loadAddresses 发现多个默认地址，已规范化', {
-              beforeCount: defaultCount,
-              afterCount: 1
-            })
-          } else if (defaultCount === 0 && this.addresses.length > 0) {
-            // 无默认地址：将第一个设为默认
-            this.addresses[0].isDefault = true
-            await this.saveAddresses()
-            console.log('[address-default] loadAddresses 无默认地址，已设置第一个为默认')
           }
-
-          // [address-default] Phase 1 日志：loadAddresses 加载后
-          const finalDefaultCount = this.addresses.filter(x => x.isDefault).length
-          const defaultIds = this.addresses.filter(x => x.isDefault).map(x => x.id)
-          console.log('[address-default] loadAddresses 加载后', {
-            len: this.addresses.length,
-            defaultCount: finalDefaultCount,
-            defaultIds,
-            allIds: this.addresses.map(x => ({ id: x.id, isDefault: x.isDefault }))
-          })
         } else {
-          console.log('[address-default] loadAddresses 无数据', { saved })
           this.addresses = []
         }
       } catch (e) {
-        console.warn('[address-default] loadAddresses 失败', e)
+        console.warn('[address-store] loadAddresses 失败', e)
         this.addresses = []
-      }
-    },
-
-    /**
-     * 保存地址列表到本地存储
-     * 使用极长 TTL（100年）实现永久存储
-     */
-    async saveAddresses() {
-      // [address-default] Phase 2 日志：saveAddresses 执行前
-      const defaultCount = this.addresses.filter(x => x.isDefault).length
-      const defaultIds = this.addresses.filter(x => x.isDefault).map(x => x.id)
-      console.log('[address-default] saveAddresses 执行前', {
-        len: this.addresses.length,
-        defaultCount,
-        defaultIds
-      })
-
-      try {
-        // Phase 3 修复：优先使用 setWithTTL，失败时降级为同步 API
-        try {
-          await setWithTTL(STORAGE_KEY, this.addresses, 100 * 365 * 24 * 60 * 60 * 1000)
-        } catch (ttlError) {
-          console.warn('[address-default] setWithTTL 失败，降级为同步 API', ttlError)
-          // 降级方案：直接使用同步 API（注意：setWithTTL 会自动添加前缀，降级时也要加）
-          try {
-            const fullKey = 'lease_app_' + STORAGE_KEY
-            uni.setStorageSync(fullKey, this.addresses)
-          } catch (syncError) {
-            console.error('[address-default] uni.setStorageSync 也失败', syncError)
-            throw new Error('saveAddresses: storage write failed (both setWithTTL and sync failed)')
-          }
-        }
-
-        // [address-default] Phase 2 日志：saveAddresses 执行后
-        console.log('[address-default] saveAddresses 执行后', {
-          saved: true,
-          len: this.addresses.length,
-          defaultCount,
-          defaultIds
-        })
-      } catch (e) {
-        console.error('[address-default] saveAddresses 失败', e)
-        // Phase 3 修复：保存失败必须抛出，避免静默失败
-        throw e
       }
     },
 
@@ -145,35 +73,20 @@ export const useAddressStore = defineStore('address', {
      * @param {Object} payload - 地址信息
      */
     async addAddress(payload) {
-      const newId = this.addresses.length > 0
-        ? Math.max(...this.addresses.map(a => a.id)) + 1
-        : Date.now()
-
-      const now = Date.now()
-      const newAddress = {
-        id: newId,
-        name: payload.name,
-        phone: payload.phone,
+      const data = {
+        receiverName: payload.receiverName || payload.name,
+        receiverMobile: payload.receiverMobile || payload.phone,
         province: payload.province || '',
         city: payload.city || '',
         district: payload.district || '',
-        region: payload.region || '',
         detail: payload.detail || '',
-        isDefault: payload.isDefault || false,
-        createdAt: now,
-        updatedAt: now
+        isDefault: payload.isDefault ? 1 : 0,
+        lng: payload.lng || null,
+        lat: payload.lat || null
       }
-
-      // 如果设置为默认地址，取消其他默认
-      if (newAddress.isDefault) {
-        this.addresses.forEach(item => {
-          item.isDefault = false
-        })
-      }
-
-      this.addresses.push(newAddress)
-      await this.saveAddresses()
-      return newAddress
+      
+      await addAddress(data)
+      await this.loadAddresses()
     },
 
     /**
@@ -182,37 +95,21 @@ export const useAddressStore = defineStore('address', {
      * @param {Object} payload - 更新的地址信息
      */
     async updateAddress(id, payload) {
-      const index = this.addresses.findIndex(a => a.id === Number(id))
-      if (index === -1) {
-        throw new Error('地址不存在')
+      const data = {
+        id: Number(id),
+        receiverName: payload.receiverName || payload.name,
+        receiverMobile: payload.receiverMobile || payload.phone,
+        province: payload.province || '',
+        city: payload.city || '',
+        district: payload.district || '',
+        detail: payload.detail || '',
+        isDefault: payload.isDefault ? 1 : 0,
+        lng: payload.lng || null,
+        lat: payload.lat || null
       }
 
-      const address = this.addresses[index]
-      const updatedAddress = {
-        ...address,
-        name: payload.name !== undefined ? payload.name : address.name,
-        phone: payload.phone !== undefined ? payload.phone : address.phone,
-        province: payload.province !== undefined ? payload.province : address.province,
-        city: payload.city !== undefined ? payload.city : address.city,
-        district: payload.district !== undefined ? payload.district : address.district,
-        region: payload.region !== undefined ? payload.region : address.region,
-        detail: payload.detail !== undefined ? payload.detail : address.detail,
-        isDefault: payload.isDefault !== undefined ? payload.isDefault : address.isDefault,
-        updatedAt: Date.now()
-      }
-
-      // 如果设置为默认地址，取消其他默认
-      if (updatedAddress.isDefault && !address.isDefault) {
-        this.addresses.forEach((item, idx) => {
-          if (idx !== index) {
-            item.isDefault = false
-          }
-        })
-      }
-
-      this.addresses[index] = updatedAddress
-      await this.saveAddresses()
-      return updatedAddress
+      await updateAddress(data)
+      await this.loadAddresses()
     },
 
     /**
@@ -220,13 +117,8 @@ export const useAddressStore = defineStore('address', {
      * @param {number} id - 地址ID
      */
     async removeAddress(id) {
-      const index = this.addresses.findIndex(a => a.id === Number(id))
-      if (index === -1) {
-        throw new Error('地址不存在')
-      }
-
-      this.addresses.splice(index, 1)
-      await this.saveAddresses()
+      await deleteAddress(id)
+      await this.loadAddresses()
     },
 
     /**
@@ -234,79 +126,13 @@ export const useAddressStore = defineStore('address', {
      * @param {number} id - 地址ID
      */
     async setDefault(id) {
-      const index = this.addresses.findIndex(a => a.id === Number(id))
-      if (index === -1) {
-        throw new Error('地址不存在')
-      }
+      const address = this.addresses.find(a => a.id === Number(id))
+      if (!address) return
 
-      // [address-default] Phase 1 日志：setDefault 执行前
-      const beforeDefaults = this.addresses.filter(x => x.isDefault).map(x => x.id)
-      console.log('[address-default] setDefault 执行前', {
-        targetId: id,
-        beforeDefaults,
-        beforeCount: beforeDefaults.length
-      })
-
-      // 取消所有默认
-      this.addresses.forEach(item => {
-        item.isDefault = false
-      })
-
-      // 设置新的默认
-      this.addresses[index].isDefault = true
-
-      // Phase 3 修复：同步更新 selectedAddress，确保首页立即更新
-      const newDefaultAddress = { ...this.addresses[index] }
-      this.selectedAddress = newDefaultAddress
-      // 清除其他选择（GPS定位、省市区选择）
-      this.gpsLocation = null
-      this.selectedRegion = null
-
-      // [address-default] Phase 1 日志：setDefault 执行后（保存前）
-      const afterDefaults = this.addresses.filter(x => x.isDefault).map(x => x.id)
-      console.log('[address-default] setDefault 执行后（保存前）', {
-        targetId: id,
-        afterDefaults,
-        afterCount: afterDefaults.length,
-        targetIsDefault: this.addresses[index].isDefault,
-        selectedAddressId: this.selectedAddress?.id
-      })
-
-      try {
-        // Phase 3 修复：确保保存成功，失败时抛出错误
-        await this.saveAddresses()
-
-        // 同步保存 selectedAddress 到 storage（使用顶部导入的 setWithTTL）
-        try {
-          await setWithTTL(SELECTED_ADDRESS_KEY, newDefaultAddress, 100 * 365 * 24 * 60 * 60 * 1000)
-          await setWithTTL(GPS_LOCATION_KEY, null, 0)
-          await setWithTTL(SELECTED_REGION_KEY, null, 0)
-        } catch (ttlError) {
-          console.warn('[address-default] setWithTTL selectedAddress 失败，降级为同步 API', ttlError)
-          // 降级方案：直接使用同步 API（注意：setWithTTL 会自动添加前缀，降级时也要加）
-          try {
-            const prefix = 'lease_app_'
-            uni.setStorageSync(prefix + SELECTED_ADDRESS_KEY, newDefaultAddress)
-            uni.removeStorageSync(prefix + GPS_LOCATION_KEY)
-            uni.removeStorageSync(prefix + SELECTED_REGION_KEY)
-          } catch (syncError) {
-            console.error('[address-default] 保存 selectedAddress 失败', syncError)
-            // 不抛出，因为地址列表已保存成功
-          }
-        }
-
-        // [address-default] Phase 1 日志：setDefault 保存后
-        console.log('[address-default] setDefault 保存后', {
-          targetId: id,
-          saved: true,
-          selectedAddressId: this.selectedAddress?.id,
-          defaultAddressId: this.defaultAddressId
-        })
-      } catch (e) {
-        console.error('[address-default] setDefault 保存失败', e)
-        // Phase 3 修复：保存失败必须抛出，让调用方处理
-        throw e
-      }
+      // Phase 3 修复：调用专门的设为默认接口（而不是更新接口）
+      await setDefaultAddress({ id: Number(id) })
+      // 重新加载列表以获取最新状态
+      await this.loadAddresses()
     },
 
     /**

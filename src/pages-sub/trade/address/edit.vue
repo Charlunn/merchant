@@ -4,7 +4,7 @@
       <view class="form-row">
         <view class="form-label">收货人</view>
         <input
-          v-model="formData.name"
+          v-model="formData.receiverName"
           class="form-input"
           placeholder="请输入收货人"
           placeholder-style="color: #c8c9cc;"
@@ -13,7 +13,7 @@
       <view class="form-row">
         <view class="form-label">手机号码</view>
         <input
-          v-model="formData.phone"
+          v-model="formData.receiverMobile"
           class="form-input"
           type="number"
           placeholder="请填写手机号码"
@@ -44,6 +44,10 @@
           placeholder="道路、门牌号、小区、楼栋号、单元室等"
           placeholder-style="color: #c8c9cc;"
         />
+        <view class="location-icon-wrapper" @click="handleChooseLocation">
+          <image src="/static/icons/location.png" class="location-icon" mode="aspectFit" />
+          <text class="location-text">定位</text>
+        </view>
       </view>
       <view class="form-row form-row-switch">
         <view class="form-label">设置为默认地址</view>
@@ -72,14 +76,15 @@ import { useAddressStore } from "@/store/address";
 const addressStore = useAddressStore();
 
 const formData = ref({
-  name: "",
-  phone: "",
+  receiverName: "",
+  receiverMobile: "",
   province: "",
   city: "",
   district: "",
-  region: "",
   detail: "",
   isDefault: false,
+  lng: null,
+  lat: null
 });
 
 const regionArray = ref([]);
@@ -114,14 +119,15 @@ onMounted(async () => {
     const address = addressStore.getById(addressId.value);
     if (address) {
       formData.value = {
-        name: address.name || "",
-        phone: address.phone || "",
+        receiverName: address.receiverName || address.name || "",
+        receiverMobile: address.receiverMobile || address.phone || "",
         province: address.province || "",
         city: address.city || "",
         district: address.district || "",
-        region: address.region || "",
         detail: address.detail || "",
-        isDefault: address.isDefault || false,
+        isDefault: !!address.isDefault,
+        lng: address.lng || null,
+        lat: address.lat || null
       };
       
       // 设置地区选择器的值
@@ -142,12 +148,46 @@ const handleRegionChange = (e) => {
   formData.value.province = province || "";
   formData.value.city = city || "";
   formData.value.district = district || "";
-  formData.value.region = [province, city, district].filter(Boolean).join("");
   regionArray.value = [province, city, district];
 };
 
 const handleSwitchChange = (e) => {
   formData.value.isDefault = e.detail.value;
+};
+
+// 选择位置
+const handleChooseLocation = () => {
+  uni.chooseLocation({
+    success: (res) => {
+      console.log('chooseLocation success', res);
+      // res: name, address, latitude, longitude
+      if (res.name || res.address) {
+        formData.value.detail = res.name || res.address;
+      }
+      formData.value.lat = res.latitude;
+      formData.value.lng = res.longitude;
+      
+      // 尝试简单的地址解析（仅供参考，不一定准确）
+      // 注意：微信小程序 chooseLocation 返回的 address 可能是 "广东省深圳市南山区..."
+      // 如果需要精确的省市区，最好接入腾讯地图 SDK 的逆地址解析
+      // 这里暂时只填充 detail 和经纬度，省市区由用户确认
+    },
+    fail: (err) => {
+      console.error('chooseLocation fail', err);
+      // 如果是权限问题，可以提示用户打开权限
+      if (err.errMsg && err.errMsg.includes('auth')) {
+        uni.showModal({
+          title: '提示',
+          content: '需要获取您的位置信息，请在设置中打开',
+          success: (res) => {
+            if (res.confirm) {
+              uni.openSetting();
+            }
+          }
+        });
+      }
+    }
+  });
 };
 
 // 手机号校验
@@ -158,7 +198,7 @@ const validatePhone = (phone) => {
 
 // 表单校验
 const validateForm = () => {
-  if (!formData.value.name || formData.value.name.trim() === "") {
+  if (!formData.value.receiverName || formData.value.receiverName.trim() === "") {
     uni.showToast({
       title: "请输入收货人",
       icon: "none",
@@ -166,7 +206,7 @@ const validateForm = () => {
     return false;
   }
   
-  if (!formData.value.phone || formData.value.phone.trim() === "") {
+  if (!formData.value.receiverMobile || formData.value.receiverMobile.trim() === "") {
     uni.showToast({
       title: "请填写手机号码",
       icon: "none",
@@ -174,7 +214,7 @@ const validateForm = () => {
     return false;
   }
   
-  if (!validatePhone(formData.value.phone)) {
+  if (!validatePhone(formData.value.receiverMobile)) {
     uni.showToast({
       title: "手机号码格式不正确",
       icon: "none",
@@ -207,16 +247,23 @@ const handleSubmit = async () => {
   }
   
   try {
+    const payload = {
+      ...formData.value,
+      receiverName: formData.value.receiverName.trim(),
+      receiverMobile: formData.value.receiverMobile.trim(),
+      detail: formData.value.detail.trim()
+    }
+
     if (isEdit.value && addressId.value) {
       // 编辑模式
-      await addressStore.updateAddress(addressId.value, formData.value);
+      await addressStore.updateAddress(addressId.value, payload);
       uni.showToast({
         title: "保存成功",
         icon: "success",
       });
     } else {
       // 新增模式
-      await addressStore.addAddress(formData.value);
+      await addressStore.addAddress(payload);
       uni.showToast({
         title: "添加成功",
         icon: "success",
@@ -342,6 +389,27 @@ const handleSubmit = async () => {
   color: var(--c-text-primary, #323233);
   text-align: right;
   line-height: 1.5;
+  margin-right: 8px;
+}
+
+.location-icon-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-left: 12px;
+  border-left: 1px solid #ebedf0;
+}
+
+.location-icon {
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+}
+
+.location-text {
+  font-size: 12px;
+  color: #ff6b35;
 }
 
 .address-submit-btn {

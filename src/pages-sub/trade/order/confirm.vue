@@ -335,6 +335,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { navigateTo } from '@/utils/router'
 import { createOrder, getOrderDetail, sfPreOrder } from '@/services/order'
+import { mockPay } from '@/services/payment'
 import { getUserAvailableCoupons } from '@/services/coupon'
 import { getLocationSafe } from '@/utils/native/location'
 import { onLoad, onShow } from '@dcloudio/uni-app'
@@ -435,6 +436,14 @@ const handleAddressSelected = (payload) => {
       district: payload.district || '',
       detail: payload.detail || payload.addressText || payload.address || ''
     }
+    
+    // 更新待提交参数中的地址信息
+    if (!pendingParams.value) {
+      pendingParams.value = {}
+    }
+    pendingParams.value.addressId = payload.id
+    if (payload.lng) pendingParams.value.lng = payload.lng
+    if (payload.lat) pendingParams.value.lat = payload.lat
   }
 }
 
@@ -562,6 +571,12 @@ const handlePurchasePriceClick = () => {
 
 // 提交订单
 const handleSubmitOrder = async () => {
+  // 如果已有订单号，直接支付
+  if (orderId.value) {
+    await handlePay(orderId.value)
+    return
+  }
+
   const params = pendingParams.value
   if (!params || !params.spuId || !params.leasePlanId || !params.rentDays) {
     uni.showToast({ title: '订单信息不完整', icon: 'none' })
@@ -598,10 +613,39 @@ const handleSubmitOrder = async () => {
       uni.showToast({ title: resp?.msg || '下单失败', icon: 'none' })
       return
     }
-    uni.showToast({ title: '下单成功', icon: 'success' })
-    navigateTo('/pages-sub/trade/order/confirm', { orderId: oid }, 'redirect')
+    
+    // 订单创建成功，发起支付
+    orderId.value = oid
+    await handlePay(oid)
+    
   } catch (e) {
     uni.showToast({ title: '下单失败', icon: 'none' })
+    console.error(e)
+  }
+}
+
+// 发起支付
+const handlePay = async (oid) => {
+  console.log('Initiating payment for order:', oid)
+  try {
+    uni.showLoading({ title: '支付中...' })
+    // 使用模拟支付接口
+    const res = await mockPay({ orderId: oid })
+    uni.hideLoading()
+    
+    if (res.code === 200) {
+      uni.showToast({ title: '支付成功', icon: 'success' })
+      setTimeout(() => {
+        // 跳转到订单详情页
+        navigateTo(`/pages-sub/trade/order/detail?id=${oid}`, {}, 'redirect')
+      }, 1500)
+    } else {
+      uni.showToast({ title: res.msg || '支付失败', icon: 'none' })
+    }
+  } catch (error) {
+    uni.hideLoading()
+    uni.showToast({ title: '支付请求失败', icon: 'none' })
+    console.error(error)
   }
 }
 

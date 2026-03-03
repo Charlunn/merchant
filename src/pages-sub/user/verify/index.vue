@@ -9,11 +9,6 @@
       <view class="step-line" :class="{ active: currentStep >= 2 }"></view>
       <view class="step-item" :class="{ active: currentStep >= 2 }">
         <view class="step-num">2</view>
-        <text class="step-text">证件上传</text>
-      </view>
-      <view class="step-line" :class="{ active: currentStep >= 3 }"></view>
-      <view class="step-item" :class="{ active: currentStep >= 3 }">
-        <view class="step-num">3</view>
         <text class="step-text">人脸识别</text>
       </view>
     </view>
@@ -60,47 +55,8 @@
       </view>
     </view>
 
-    <!-- 步骤2：上传身份证 -->
+    <!-- 步骤2：人脸识别 -->
     <view v-if="currentStep === 2" class="step-content">
-      <view class="verify-header">
-        <text class="verify-title">上传身份证</text>
-        <text class="verify-desc">请拍摄并上传您的身份证正反面</text>
-      </view>
-
-      <view class="idcard-upload-area">
-        <!-- 人像面 -->
-        <view class="upload-box" @click="chooseImage('front')">
-          <image v-if="idCardFront" :src="idCardFront" mode="aspectFill" class="uploaded-img" />
-          <view v-else class="upload-placeholder">
-            <view class="camera-icon"></view>
-            <text class="upload-text">上传人像面</text>
-          </view>
-        </view>
-        
-        <!-- 国徽面 -->
-        <view class="upload-box" @click="chooseImage('back')">
-          <image v-if="idCardBack" :src="idCardBack" mode="aspectFill" class="uploaded-img" />
-          <view v-else class="upload-placeholder">
-            <view class="camera-icon"></view>
-            <text class="upload-text">上传国徽面</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="verify-footer">
-        <button
-          class="verify-btn"
-          :class="{ 'verify-btn-disabled': !isStep2Valid }"
-          :disabled="!isStep2Valid"
-          @click="nextStep"
-        >
-          下一步
-        </button>
-      </view>
-    </view>
-
-    <!-- 步骤3：人脸识别（模拟） -->
-    <view v-if="currentStep === 3" class="step-content">
       <view class="verify-header">
         <text class="verify-title">人脸识别</text>
         <text class="verify-desc">请确保光线充足，正对屏幕</text>
@@ -127,15 +83,18 @@
         </button>
       </view>
     </view>
-
   </view>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import { userFaceAuth } from '@/services/authentication'
 import { navigateBack } from '@/utils/router'
+import { encrypt } from '@/utils/rsa'
+import { uploadFileManual } from '@/utils/multipart'
+import { useAuthStore } from '@/store/auth'
+import { getBaseUrl } from '@/services/request'
 
+const authStore = useAuthStore()
 const currentStep = ref(1)
 const loading = ref(false)
 
@@ -144,10 +103,6 @@ const realName = ref('')
 const idCard = ref('')
 
 // 步骤2数据
-const idCardFront = ref('')
-const idCardBack = ref('')
-
-// 步骤3数据
 const faceImage = ref('')
 const faceStatusText = ref('请点击按钮开始拍摄')
 
@@ -156,33 +111,11 @@ const isStep1Valid = computed(() => {
   return realName.value.trim().length >= 2 && /(^\d{15}$)|(^\d{18}$)|(^\d{17}(\d|X|x)$)/.test(idCard.value)
 })
 
-const isStep2Valid = computed(() => {
-  return idCardFront.value && idCardBack.value
-})
-
 // 方法
 const nextStep = () => {
   if (currentStep.value === 1 && isStep1Valid.value) {
     currentStep.value = 2
-  } else if (currentStep.value === 2 && isStep2Valid.value) {
-    currentStep.value = 3
   }
-}
-
-const chooseImage = (type) => {
-  uni.chooseImage({
-    count: 1,
-    sizeType: ['compressed'],
-    sourceType: ['album', 'camera'],
-    success: (res) => {
-      const tempFilePath = res.tempFilePaths[0]
-      if (type === 'front') {
-        idCardFront.value = tempFilePath
-      } else {
-        idCardBack.value = tempFilePath
-      }
-    }
-  })
 }
 
 const startFaceVerify = () => {
@@ -203,25 +136,47 @@ const submitVerify = async () => {
   faceStatusText.value = '正在上传认证信息...'
   
   try {
-    // 模拟上传图片到腾讯云并获取 URL（实际项目需调用 uploadFile 接口）
-    // 这里直接使用临时路径模拟，并调用后端认证接口
-    
-    // 构造提交数据
-    const payload = {
+    // 1. 加密身份信息
+    const bizData = {
       realName: realName.value,
       idCard: idCard.value,
-      // 实际开发中这里应该是上传后的云端 URL
-      idCardFrontUrl: idCardFront.value,
-      idCardBackUrl: idCardBack.value,
-      faceImageUrl: faceImage.value,
-      verifyToken: 'simulated_verify_token',
-      aesKey: ''
+      timestamp: Date.now()
+    }
+    const encryptedData = encrypt(JSON.stringify(bizData))
+    
+    if (!encryptedData) {
+      throw new Error('加密失败')
     }
     
-    // 调用后端认证接口
-    const res = await userFaceAuth(payload)
+    // 2. 构造上传参数
+    // 注意：这里需要获取完整的后端 URL，因为 uploadFileManual 使用 wx.request 需要完整 URL
+    // 我们需要从 request.js 或 config.js 获取 baseURL
+    // 假设 getBaseUrl() 返回类似 'http://api.example.com'
+    // 这里简单处理，如果不包含 http，则拼接
+    const baseUrl = getBaseUrl ? getBaseUrl() : 'http://192.168.1.40:8081' // 默认值 fallback
+    const uploadUrl = `${baseUrl}/user/authentication/verify`
     
-    if (res && (res.code === 200 || res.data)) {
+    // 获取 Token
+    const token = authStore.token
+    
+    // 3. 调用手动上传
+    const res = await uploadFileManual({
+      url: uploadUrl,
+      filePath: faceImage.value,
+      name: 'file',
+      formData: {
+        encryptedData: encryptedData
+      },
+      header: {
+        'Authorization': `Bearer ${token}`
+      }
+    })
+    
+    // 4. 处理响应
+    // uploadFileManual 已经在 success 中解析了 JSON，如果返回字符串会自动尝试解析
+    const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+    
+    if (data && (data.code === 200)) {
       faceStatusText.value = '认证成功'
       uni.showToast({
         title: '认证成功',
@@ -231,7 +186,7 @@ const submitVerify = async () => {
         navigateBack()
       }, 1500)
     } else {
-      throw new Error(res?.msg || '认证失败')
+      throw new Error(data?.msg || '认证失败')
     }
     
   } catch (error) {

@@ -1078,11 +1078,17 @@ const handleConfirm = async () => {
     return;
   }
 
+  uni.showLoading({ title: '处理中...', mask: true });
+
   // 检查实名认证状态
   try {
     const authInfo = await getAuthenticationInfo();
-    // 假设 verified === 1 表示已认证
-    if (!authInfo || !authInfo.data || authInfo.data.verified !== 1) {
+    // 兼容不同的响应结构
+    const info = authInfo.data || authInfo;
+    
+    // 假设 verified === 1 表示已认证 (使用 loose equality 兼容 string/number)
+    if (!info || info.verified != 1) {
+      uni.hideLoading();
       uni.showModal({
         title: '实名认证',
         content: '为了保障您的权益，下单前请先完成实名认证',
@@ -1098,6 +1104,7 @@ const handleConfirm = async () => {
     }
   } catch (error) {
     console.error('Check auth failed', error);
+    uni.hideLoading();
     // 接口异常时，为了不阻塞用户下单，可以选择提示重试或暂时放行
     // 这里选择提示用户，因为实名认证是必须的
     uni.showToast({
@@ -1179,12 +1186,14 @@ const handleConfirm = async () => {
     try {
       const resp = await createOrder(payload)
       const oid = resp?.data?.orderId || resp?.data?.id || null
+      uni.hideLoading();
       if (oid) {
         navigateTo('/pages-sub/trade/order/confirm', { orderId: oid })
       } else {
         uni.showToast({ title: resp?.msg || '下单失败', icon: 'none' })
       }
     } catch (e) {
+      uni.hideLoading();
       uni.showToast({ title: '下单失败', icon: 'none' })
     }
   })()

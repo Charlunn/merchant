@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <view class="address-page">
     <view class="address-list">
       <view
@@ -9,8 +9,8 @@
       >
         <view class="address-header">
           <view class="address-info">
-            <text class="address-name">{{ item.name }}</text>
-            <text class="address-phone">{{ item.phone }}</text>
+            <text class="address-name">{{ item.receiverName }}</text>
+            <text class="address-phone">{{ item.receiverMobile }}</text>
           </view>
           <view v-if="item.isDefault" class="address-default-tag">默认</view>
         </view>
@@ -118,6 +118,7 @@ onLoad((options) => {
 
 onShow(async () => {
   // 每次显示页面时重新加载地址列表
+  console.log('[AddressList] onShow')
   await addressStore.loadAddresses();
   
   // Phase 3 修复：确保 selectedAddress 与默认地址同步（如果 selectedAddress 不存在或与默认不一致）
@@ -208,12 +209,16 @@ const handleSelectAddress = (item) => {
     // 构建地址选择事件的数据
     const addressPayload = {
       id: item.id,
-      name: item.name,
-      phone: item.phone,
+      receiverName: item.receiverName,
+      receiverMobile: item.receiverMobile,
+      name: item.receiverName, // 兼容旧格式
+      phone: item.receiverMobile, // 兼容旧格式
       addressText: addressText,
       address: addressText, // 兼容旧格式
       region: item.region || "",
       detail: item.detail || "",
+      lng: item.lng,
+      lat: item.lat
     };
     
     // 如果提取到区域信息，添加到 payload

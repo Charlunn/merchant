@@ -203,3 +203,10 @@ export function del(url, params = {}, options = {}) {
     ...options
   })
 }
+
+/**
+ * 获取基础 URL
+ */
+export function getBaseUrl() {
+  return BASE_URL
+}

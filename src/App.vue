@@ -3,6 +3,8 @@
 使用者：main.js */
 <template>
   <view id="app" :class="rootClass">
+    <!-- 全局 Loading -->
+    <GlobalLoading />
     <!-- 全局登录提示条 -->
     <LoginBanner v-if="showLoginBanner" @close="handleLoginBannerClose" />
   </view>
@@ -20,6 +22,7 @@ import { applyTheme } from "@/utils/theme";
 import { applyFont } from "@/utils/font";
 import { getAppUiConfig } from "@/services/config";
 import LoginBanner from "@/components/global/LoginBanner.vue";
+import GlobalLoading from "@/components/common/GlobalLoading.vue";
 import { handleAuthError } from "@/domains/auth/errorHandler";
 
 const preferencesStore = usePreferencesStore();
