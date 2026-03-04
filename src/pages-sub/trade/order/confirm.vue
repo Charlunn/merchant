@@ -6,7 +6,7 @@
 <template>
   <view class="confirm-order-page">
     <!-- 透明叠加导航栏 -->
-    <OverlayNavBar title="确定订单" :withSpacer="true">
+    <OverlayNavBar :title="title" :withSpacer="true">
       <template #left>
         <image 
           class="order-nav-icon" 
@@ -624,6 +624,8 @@ const handleSubmitOrder = async () => {
   }
 }
 
+const title = ref('确定订单')
+
 // 发起支付
 const handlePay = async (oid) => {
   console.log('Initiating payment for order:', oid)
@@ -635,10 +637,10 @@ const handlePay = async (oid) => {
     
     if (res.code === 200) {
       uni.showToast({ title: '支付成功', icon: 'success' })
-      setTimeout(() => {
-        // 跳转到订单详情页
-        navigateTo(`/pages-sub/trade/order/detail?id=${oid}`, {}, 'redirect')
-      }, 1500)
+      // 支付成功，更新页面状态
+      title.value = '待发货'
+      // 刷新订单详情
+      await loadOrderDetail(oid)
     } else {
       uni.showToast({ title: res.msg || '支付失败', icon: 'none' })
     }
@@ -646,6 +648,57 @@ const handlePay = async (oid) => {
     uni.hideLoading()
     uni.showToast({ title: '支付请求失败', icon: 'none' })
     console.error(error)
+  }
+}
+
+// 加载订单详情
+const loadOrderDetail = async (oid) => {
+  try {
+    const resp = await getOrderDetail(oid)
+    const d = resp?.data || null
+    if (d) {
+      const sanitizeImage = (s) => {
+        if (!s) return ''
+        let v = String(s).trim()
+        v = v.replace(/`/g, '').trim()
+        v = v.replace(/\s+/g, '')
+        return v
+      }
+      orderDetail.value = {
+        ...orderDetail.value,
+        orderNumber: String(d.orderId || ''),
+        productTitle: d.goodsName || orderDetail.value.productTitle,
+        productImage: sanitizeImage(d.mainImage) || orderDetail.value.productImage,
+        productSpecs: d.goodsTagId || orderDetail.value.productSpecs,
+        productTags: d.tagName ? String(d.tagName).split(',').map(t => t.trim()).filter(Boolean) : orderDetail.value.productTags,
+        productPrice: d.periodRentAmount != null ? String(d.periodRentAmount) : orderDetail.value.productPrice,
+        productCount: Number(d.buyNum || orderDetail.value.productCount || 1),
+        isCreditFree: d.creditDeposit === 1,
+        deposit: d.deposit != null ? String(d.deposit) : orderDetail.value.deposit,
+        firstPayment: d.firstPeriodRent != null ? String(d.firstPeriodRent) : orderDetail.value.firstPayment,
+        totalRent: d.totalRentAmount != null ? String(d.totalRentAmount) : orderDetail.value.totalRent,
+        finalRent: d.periodRentAmount != null ? String(d.periodRentAmount) : orderDetail.value.finalRent,
+        rentStartDate: d.leaseStartDate || orderDetail.value.rentStartDate,
+        rentEndDate: d.leaseEndDate || orderDetail.value.rentEndDate,
+        purchasePrice: d.expiryPurchase != null ? String(d.expiryPurchase) : orderDetail.value.purchasePrice,
+        shopName: d.merchantName || orderDetail.value.shopName,
+        createTime: d.createTime || orderDetail.value.createTime,
+        deliveryMethod: d.shippingTypeText || orderDetail.value.deliveryMethod
+      }
+      // 支付成功后可能状态变更，这里简单更新下地址等信息（如果有变化）
+      if (d.userAddressVo) {
+        orderAddress.value = {
+          name: d.userAddressVo.receiverName || d.userAddressVo.name,
+          phone: d.userAddressVo.receiverMobile || d.userAddressVo.phone,
+          province: d.userAddressVo.province,
+          city: d.userAddressVo.city,
+          district: d.userAddressVo.district,
+          detail: d.userAddressVo.detail || d.userAddressVo.address || d.userAddressVo.street
+        }
+      }
+    }
+  } catch (e) {
+    console.error('加载订单详情失败', e)
   }
 }
 
