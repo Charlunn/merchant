@@ -65,12 +65,12 @@
 
           <view class="merchant-entry-form">
             <view class="merchant-entry-form-row">
-              <text class="merchant-entry-form-label">企业名称</text>
+              <text class="merchant-entry-form-label">店铺名称</text>
               <input 
                 class="merchant-entry-form-input" 
                 type="text" 
-                placeholder="请输入企业名称"
-                v-model="formData.companyName"
+                placeholder="请输入店铺名称"
+                v-model="formData.shopName"
               />
             </view>
             <view class="merchant-entry-form-row">
@@ -79,7 +79,7 @@
                 class="merchant-entry-form-input" 
                 type="text" 
                 placeholder="请输入统一社会信用代码"
-                v-model="formData.creditCode"
+                v-model="formData.businessLicenseNo"
               />
             </view>
           </view>
@@ -156,12 +156,12 @@
 
           <view class="merchant-entry-form">
             <view class="merchant-entry-form-row">
-              <text class="merchant-entry-form-label">姓名</text>
+              <text class="merchant-entry-form-label">身份证姓名</text>
               <input 
                 class="merchant-entry-form-input" 
                 type="text" 
-                placeholder="请输入姓名"
-                v-model="formData.legalName"
+                placeholder="请输入身份证姓名"
+                v-model="formData.idCardName"
               />
             </view>
             <view class="merchant-entry-form-row">
@@ -201,9 +201,9 @@ import { chooseImageSafe } from '@/utils/native/upload'
 import { uploadMerchantImage, validateImage, submitMerchantEntry } from '@/services/merchant'
 
 const formData = ref({
-  companyName: '',
-  creditCode: '',
-  legalName: '',
+  shopName: '',
+  businessLicenseNo: '',
+  idCardName: '',
   idCardNumber: '',
   phone: ''
 })
@@ -367,7 +367,7 @@ const handleReuploadIdCardBack = () => {
  */
 const handleSubmit = async () => {
   // 验证表单
-  if (!formData.value.companyName || !formData.value.creditCode || !formData.value.legalName || 
+  if (!formData.value.shopName || !formData.value.businessLicenseNo || !formData.value.idCardName || 
       !formData.value.idCardNumber || !formData.value.phone) {
     uni.showToast({
       title: '请填写完整信息',
@@ -414,9 +414,9 @@ const handleSubmit = async () => {
     // 提交数据
     const submitData = {
       ...formData.value,
-      licenseImage: licenseImage.value,
-      idCardFrontImage: idCardFrontImage.value,
-      idCardBackImage: idCardBackImage.value
+      businessLicense: licenseImage.value,
+      idCardFront: idCardFrontImage.value,
+      idCardBack: idCardBackImage.value
     }
     
     await submitMerchantEntry(submitData)

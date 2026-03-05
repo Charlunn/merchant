@@ -1,8 +1,3 @@
-/**
- * 我的订单页
- * 职责：订单入口，自定义导航栏 + 租赁/非租赁分类导航
- * 使用者：我的页面「查看全部」等入口
- */
 <template>
   <view class="order-page">
     <!-- 自定义导航栏 -->
@@ -49,23 +44,25 @@
       <view v-if="isLoading" class="loading-state">加载中...</view>
       
       <view v-else-if="orderList.length > 0" class="order-list">
-        <view v-for="item in orderList" :key="item.id" class="order-card">
+        <view v-for="item in orderList" :key="item.id" class="order-card" @click="handleToDetail(item)">
           <!-- 1. 店铺头部 -->
           <view class="card-header">
             <text class="shop-name">{{ item.shopName }} ></text>
+            <text class="order-status-text-right">{{ getStatusLabel(item.status) }}</text>
           </view>
           
           <!-- 2. 商品信息 -->
           <view class="card-body">
             <!-- 左侧：图片 -->
-            <image class="goods-image" :src="item.image" mode="aspectFill"></image>
+            <image class="goods-image" :src="item.goodsImage" mode="aspectFill"></image>
             
             <!-- 中间：商品详情 -->
             <view class="goods-content">
-              <text class="goods-title">{{ item.title }}</text>
-              <text class="goods-specs">{{ item.specs }}</text>
+              <text class="goods-title">{{ item.goodsName }}</text>
+              <text class="goods-specs">{{ item.goodsSpec }}</text>
               
               <view class="goods-tags">
+                <!-- 这里假设后端返回 tags 数组，如果没有则不显示 -->
                 <view v-for="(tag, tIndex) in item.tags" :key="tIndex" class="tag-item">
                   <text class="tag-text">{{ tag }}</text>
                 </view>
@@ -86,7 +83,7 @@
                 <text class="price-symbol">¥ </text>
                 <text class="price-num">{{ item.price }}</text>
               </view>
-              <text class="goods-count">x{{ item.count }}</text>
+              <text class="goods-count">x{{ item.quantity }}</text>
             </view>
           </view>
 
@@ -112,10 +109,10 @@
 
 
           <!-- 4. 底部按钮 -->
-          <view class="card-footer">
+          <view class="card-footer" v-if="getButtons(item).length > 0">
              <view class="footer-spacer"></view>
              <view 
-                v-for="(btn, bIndex) in item.buttons" 
+                v-for="(btn, bIndex) in getButtons(item)" 
                 :key="bIndex" 
                 class="action-btn"
                 :class="{ 'primary-btn': btn.type === 'primary' }"
@@ -137,311 +134,98 @@
 <script setup>
 import { ref, onMounted, computed, watch, onUnmounted, nextTick } from 'vue'
 import { navigateBack, navigateTo } from '@/utils/router'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useCountdown } from '@/composables/useCountdown'
+import { getOrderList, cancelOrder, confirmReceipt } from '@/services/order'
 
 const statusBarHeight = ref(0)
 const activeMainTab = ref(0)
 const activeStatus = ref(0)
-const orderList = ref([]) // 1. 用于渲染列表的响应式数据
+const orderList = ref([]) // 用于渲染列表的响应式数据
 const isLoading = ref(false) // 加载状态
+const page = ref(1)
+const pageSize = ref(20)
+const hasMore = ref(true)
 
+// 1=租赁订单, 2=非租赁订单
 const mainTabs = [
-  { key: 'lease', label: '租赁订单' },
-  { key: 'non-lease', label: '非租赁订单' }
+  { key: 1, label: '租赁订单' },
+  { key: 2, label: '非租赁订单' }
 ]
 
+// 状态定义
+// 0待支付,1已支付,2已发货, 3运输中,4已收货,5租赁中 6已寄回7,验收中,8,待结算 9已完成,10已取消,11售后/退款,12已逾期
 const statusList = [
-  { key: 'all', label: '全部' },
-  { key: 'pending_pay', label: '待付款' },
-  { key: 'pending_deliver', label: '待发货' },
-  { key: 'pending_receive', label: '待收货' },
-  { key: 'pending_return', label: '待归还' },
-  { key: 'returning', label: '归还中' },
-  { key: 'finished', label: '已完成' },
-  { key: 'canceled', label: '已取消' },
-  { key: 'after_sale', label: '售后/退款' }
+  { key: null, label: '全部' },
+  { key: 0, label: '待付款' },
+  { key: 1, label: '待发货' }, // 1=已支付，暂归为待发货
+  { key: 2, label: '待收货' }, // 2=已发货，3=运输中
+  { key: 5, label: '待归还' }, // 5=租赁中
+  { key: 6, label: '归还中' }, // 6=已寄回，7=验收中，8=待结算
+  { key: 9, label: '已完成' },
+  { key: 10, label: '已取消' },
+  { key: 11, label: '售后/退款' }
 ]
+
 const dynamicStatusList = computed(() => {
   const currentType = mainTabs[activeMainTab.value].key
-  if (currentType === 'non-lease'){
-    return statusList.filter(item => item.key !== 'returning' && item.key !== 'pending_return')
+  if (currentType === 2){ // 非租赁
+    return statusList.filter(item => item.key !== 5 && item.key !== 6)
   }
   return statusList
 })
 
-// 2. MOCK 数据：这里模拟数据库里所有的订单
-// 真实开发中，这些数据不存在前端，而是通过接口获取
-// 注意：payExpireTime 在模块加载时计算一次，确保同一会话中时间固定
-const INITIAL_TIME = Date.now()
-const MOCK_DB = [
-  { 
-    id: 1, 
-    type: 'lease', 
-    status: 'pending_pay', 
-    shopName: 'Apple产品影像数码专营店',
-    title: 'Apple/苹果 iPhone 17 Pro Max 256G', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 666.66, 
-    specs: 'iPhone17 pro; 到期可归还/买断',
-    count: 1,
-    tags: ['99新', 'iPhone'],
-    isCreditFree: true,
-    deposit: '6666',
-    // 订单自动取消时间（示例：当前时间 + 2小时），实际应从接口获取 payExpireTime
-    payExpireTime: INITIAL_TIME + 2 * 60 * 60 * 1000,
-    statusDesc: '', // 由倒计时实时更新
-    buttons: [
-      { text: '联系客服', type: 'default' },
-      { text: '取消订单', type: 'default' },
-      { text: '去支付', type: 'primary' }
-    ]
-  },
-  { 
-    id: 2, 
-    type: 'lease', 
-    status: 'pending_deliver', 
-    shopName: '索尼PlayStation官方旗舰店',
-    title: 'Sony PS5 Slim 光驱版', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 20.00, 
-    specs: '国行光驱版; 双手柄套餐', 
-    count: 1,
-    tags: ['全新', '极速发货'],
-    statusDesc: '预计48小时后发货', // 去掉了重复前缀
-    buttons: [
-       { text: '催发货', type: 'primary' }
-    ]
-  },
-  { 
-    id: 3, 
-    type: 'lease', 
-    status: 'pending_receive', 
-    shopName: '任天堂Switch游戏专营',
-    title: 'Nintendo Switch OLED 白色限定版', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 15.00, 
-    specs: '白色限定; 包含健身环', 
-    count: 1,
-    tags: ['95新', '免押金'],
-    statusDesc: '顺丰快递: SF123456789',
-    buttons: [
-       { text: '联系商家', type: 'default' },
-       { text: '查看物流', type: 'default' },
-       { text: '确认收货', type: 'primary' }
-    ]
-  },
-  { 
-    id: 4, 
-    type: 'lease', 
-    status: 'pending_return', 
-    shopName: '大疆创新官方旗舰店',
-    title: 'DJI Mini 4 Pro 无人机', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 80.00, 
-    specs: '带屏遥控器套装', 
-    count: 1,
-    tags: ['全新', '信用免押'],
-    statusDesc: '剩余租期 3 天',
-    buttons: [
-       { text: '申请售后', type: 'default' },
-       { text: '去购买', type: 'default' },
-       { text: '去归还', type: 'primary' }
-    ]
-  },
-  { 
-    id: 5, 
-    type: 'lease', 
-    status: 'returning', 
-    shopName: 'GoPro运动相机租赁',
-    title: 'GoPro Hero 12 Black', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 25.00, 
-    specs: '全能套装; 3块电池', 
-    count: 1,
-    tags: ['9成新'],
-    statusDesc: '等待商家收货检测',
-    buttons: [
-       { text: '查看物流', type: 'default' },
-       { text: '联系客服', type: 'primary' }
-    ]
-  },
-  { 
-    id: 6, 
-    type: 'non-lease', 
-    status: 'finished', 
-    shopName: '数码配件官方店',
-    title: 'iPhone 15 透明防摔手机壳', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 9.90, 
-    specs: '透明; 防摔; 硅胶', 
-    count: 2,
-    tags: ['包邮', '7天无理由'],
-    statusDesc: '交易成功，期待您的评价',
-    buttons: [
-       { text: '再次购买', type: 'default' },
-       { text: '评价', type: 'default' }
-    ]
-  },
-  { 
-    id: 7, 
-    type: 'lease', 
-    status: 'canceled', 
-    shopName: 'Apple官方租赁店',
-    title: 'Apple Watch Ultra 2', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 30.00, 
-    specs: '海洋表带; 49mm', 
-    count: 1,
-    tags: ['全新'],
-    statusDesc: '订单超时未支付自动取消',
-    buttons: [
-       { text: '删除订单', type: 'default' },
-       { text: '重新下单', type: 'primary' }
-    ]
-  },
-  { 
-    id: 8, 
-    type: 'lease', 
-    status: 'after_sale', 
-    shopName: '耳机发烧友之家',
-    title: 'AirPods Pro 2 (USB-C)', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 18.00, 
-    specs: '主动降噪; 空间音频', 
-    count: 1,
-    tags: ['99新'],
-    statusDesc: '退款申请处理中',
-    buttons: [
-       { text: '查看进度', type: 'primary' }
-    ]
-  },
-  // --- 以下为新增的非租赁订单 ---
-  { 
-    id: 9, 
-    type: 'non-lease', 
-    status: 'pending_pay', 
-    shopName: '安联保险官方旗舰店',
-    title: '手机碎屏无忧险 (1年期)', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 199.00, 
-    specs: 'iPhone 15 Pro 专用', 
-    count: 1,
-    tags: ['虚拟商品', '极速理赔'],
-    // 订单自动取消时间（示例：当前时间 + 2小时），实际应从接口获取 payExpireTime
-    payExpireTime: INITIAL_TIME + 2 * 60 * 60 * 1000,
-    statusDesc: '', // 由倒计时实时更新
-    buttons: [
-       { text: '取消订单', type: 'default' },
-       { text: '去支付', type: 'primary' }
-    ]
-  },
-  { 
-    id: 10, 
-    type: 'non-lease', 
-    status: 'pending_deliver', 
-    shopName: '摄影器材配件店',
-    title: '碳纤维轻量化三脚架', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 358.00, 
-    specs: '黑色; 承重10kg', 
-    count: 1,
-    tags: ['包邮', '赠收纳包'],
-    statusDesc: '商家正在打包中',
-    buttons: [
-       { text: '催发货', type: 'primary' }
-    ]
-  },
-  { 
-    id: 11, 
-    type: 'non-lease', 
-    status: 'pending_receive', 
-    shopName: 'Switch游戏卡带专营',
-    title: '塞尔达传说：王国之泪', 
-    image: '/static/icons/iPhoneIcon.png',
-    price: 285.00, 
-    specs: '港版中文', 
-    count: 1,
-    tags: ['现货', '全新未拆'],
-    statusDesc: '韵达快递: 12345678',
-    buttons: [
-       { text: '联系商家', type: 'default' },
-       { text: '查看物流', type: 'default' },
-       { text: '确认收货', type: 'primary' }
-    ]
-  },
-  {
-    id: 12,
-    type: 'non-lease',
-    status: 'after_sale',
-    shopName: 'Anker安克官方店',
-    title: 'Anker磁吸充电宝 10000mAh',
-    image: '/static/icons/iPhoneIcon.png',
-    price: 129.00,
-    specs: '白色; 20W快充',
-    count: 1,
-    tags: ['七天无理由'],
-    statusDesc: '换货申请已通过',
-    buttons: [
-      { text: '填写退货物流', type: 'primary' }
-    ]
-  },
-  {
-    id: 13,
-    type: 'lease',
-    status: 'after_sale',
-    shopName: 'Apple产品影音数码专营店',
-    title: 'Apple/苹果 iPhone 17 Pro 256G',
-    image: '/static/icons/iPhoneIcon.png',
-    price: 666.66,
-    specs: 'iPhone 17 pro;到期可归还',
-    count: 1,
-    tags: ['官方授权', '在你身边'],
-    statusDesc: '请尽快寄回商品',
-    buttons: [
-      { text: '查看进度', type: 'primary' }
-    ]
-  },
-  {
-    id: 14,
-    type: 'lease',
-    status: 'after_sale',
-    shopName: 'Apple产品影音数码专营店',
-    title: 'Apple/苹果 iPhone 17 Pro 256G',
-    image: '/static/icons/iPhoneIcon.png',
-    price: 666.66,
-    specs: 'iPhone 17 pro;到期可归还',
-    count: 1,
-    tags: ['官方授权', '在你身边'],
-    statusDesc: '退款已完成',
-    buttons: [
-      { text: '查看进度', type: 'primary' }
-    ]
-  }
-]
+// 倒计时实例映射：orderId -> countdown instance
+const countdownMap = ref(new Map())
 
-// 接收页面参数
 onLoad((options) => {
   // 处理状态参数
   if (options.status) {
-    const statusIndex = statusList.findIndex(s => s.key === options.status)
+    let statusKey = parseInt(options.status)
+    
+    // 兼容旧的字符串参数
+    if (isNaN(statusKey)) {
+      const legacyMap = {
+        'pending_pay': 0,
+        'pending_deliver': 1,
+        'pending_receive': 2,
+        'pending_return': 5,
+        'returning': 6,
+        'finished': 9,
+        'canceled': 10,
+        'after_sale': 11
+      }
+      if (options.status in legacyMap) {
+        statusKey = legacyMap[options.status]
+      }
+    }
+
+    const statusIndex = statusList.findIndex(s => s.key === statusKey)
     if (statusIndex !== -1) {
       activeStatus.value = statusIndex
     }
   }
   
-  // 处理订单类型参数（lease 或 non-lease）
+  // 处理订单类型参数
   if (options.type) {
-    const typeIndex = mainTabs.findIndex(t => t.key === options.type)
+    let typeKey = parseInt(options.type)
+    // 兼容旧字符串 (lease/non-lease)
+    if (isNaN(typeKey)) {
+        if (options.type === 'lease') typeKey = 1
+        if (options.type === 'non-lease') typeKey = 2
+    }
+    
+    const typeIndex = mainTabs.findIndex(t => t.key === typeKey)
     if (typeIndex !== -1) {
       activeMainTab.value = typeIndex
     }
   }
-  
-  // 设置完状态后，延迟加载数据（确保状态已更新）
-  setTimeout(() => {
-    fetchOrderList()
-  }, 0)
+})
+
+onShow(() => {
+  // 每次显示页面时刷新列表，确保状态最新
+  page.value = 1
+  fetchOrderList()
 })
 
 onMounted(() => {
@@ -451,62 +235,103 @@ onMounted(() => {
   } catch (error) {
     statusBarHeight.value = 0
   }
-  
-  // 如果没有通过 onLoad 加载数据（直接进入页面），则在这里加载
-  if (orderList.value.length === 0 && !isLoading.value) {
-    fetchOrderList()
-  }
 })
 
-const getStatusText = (status) => {
-  const item = statusList.find(s => s.key === status)
-  return item ? item.label : ''
-}
-
+// 获取状态文案
 const getStatusLabel = (status) => {
-  const item = statusList.find(s => s.key === status)
-  return item ? item.label : ''
+  const map = {
+    0: '待付款',
+    1: '已支付',
+    2: '已发货',
+    3: '运输中',
+    4: '已收货',
+    5: '租赁中',
+    6: '已寄回',
+    7: '验收中',
+    8: '待结算',
+    9: '已完成',
+    10: '已取消',
+    11: '售后/退款',
+    12: '已逾期'
+  }
+  return map[status] || '未知状态'
 }
 
+// 获取状态图标
 const getStatusIcon = (status) => {
+  // 映射到现有的图标资源
   const iconMap = {
-    'pending_pay': '/static/mine/order-pending-payment.png',
-    'pending_deliver': '/static/mine/order-pending-delivery.png',
-    'pending_receive': '/static/mine/order-pending-receipt.png',
-    'pending_return': '/static/mine/order-pending-return.png',
-    'returning': '/static/mine/order-returning.png',
-    'after_sale': '/static/mine/order-after-sales.png',
-    'finished': '/static/mine/order-completed.png', // 已完成图标
-    // 其他状态如果图标未定义，可以用默认的或者置空
-    'canceled': '/static/mine/order-after-sales.png' // 暂时复用
+    0: '/static/mine/order-pending-payment.png',
+    1: '/static/mine/order-pending-delivery.png',
+    2: '/static/mine/order-pending-receipt.png',
+    3: '/static/mine/order-pending-receipt.png',
+    4: '/static/mine/order-completed.png', // 已收货
+    5: '/static/mine/order-pending-return.png', // 租赁中 -> 待归还
+    6: '/static/mine/order-returning.png',
+    7: '/static/mine/order-returning.png',
+    8: '/static/mine/order-returning.png',
+    9: '/static/mine/order-completed.png',
+    10: '/static/mine/order-after-sales.png', // 已取消暂用
+    11: '/static/mine/order-after-sales.png',
+    12: '/static/order/icon-warning.png'
   }
   return iconMap[status] || ''
 }
 
-const handleAction = (btn, item) => {
+// 获取按钮列表
+const getButtons = (item) => {
+  const status = item.status
+  const type = item.type // 1=租赁, 2=非租赁
+  const btns = []
+
+  if (status === 0) { // 待付款
+    btns.push({ text: '取消订单', type: 'default' })
+    btns.push({ text: '去支付', type: 'primary' })
+  } else if (status === 1) { // 已支付/待发货
+    btns.push({ text: '催发货', type: 'primary' })
+  } else if (status === 2 || status === 3) { // 已发货/运输中
+    btns.push({ text: '查看物流', type: 'default' })
+    btns.push({ text: '确认收货', type: 'primary' })
+  } else if (status === 5) { // 租赁中
+    if (type === 1) {
+      btns.push({ text: '去归还', type: 'primary' })
+      btns.push({ text: '申请售后', type: 'default' })
+    }
+  } else if (status === 6 || status === 7 || status === 8) { // 归还流程中
+    btns.push({ text: '查看进度', type: 'primary' })
+  } else if (status === 9) { // 已完成
+    btns.push({ text: '删除订单', type: 'default' })
+    // btns.push({ text: '评价', type: 'default' })
+  } else if (status === 10) { // 已取消
+    btns.push({ text: '删除订单', type: 'default' })
+    btns.push({ text: '重新下单', type: 'primary' })
+  } else if (status === 11) { // 售后
+    btns.push({ text: '查看进度', type: 'primary' })
+  } else if (status === 12) { // 已逾期
+    btns.push({ text: '去支付', type: 'primary' }) // 逾期可能需要支付违约金等
+  }
+
+  return btns
+}
+
+const handleToDetail = (item) => {
+  navigateTo(`/pages-sub/trade/order/detail?orderId=${item.id}`)
+}
+
+const handleAction = async (btn, item) => {
   if (btn.text === '取消订单') {
     uni.showModal({
       title: '提示',
       content: '确认要取消该订单吗？',
-      confirmColor: '#ff6b35', // 使用项目主题色
-      cancelColor: '#999999',
-      success: (res) => {
+      confirmColor: '#ff6b35',
+      success: async (res) => {
         if (res.confirm) {
-          // 模拟后端取消订单逻辑
-          const orderIndex = MOCK_DB.findIndex(o => o.id === item.id)
-          if (orderIndex !== -1) {
-            MOCK_DB[orderIndex].status = 'canceled'
-            MOCK_DB[orderIndex].statusDesc = '订单已取消'
-            MOCK_DB[orderIndex].buttons = [
-               { text: '删除订单', type: 'default' },
-               { text: '重新下单', type: 'primary' }
-            ]
-            // 重新刷新列表
-            fetchOrderList()
-            uni.showToast({
-              title: '订单已取消',
-              icon: 'none'
-            })
+          try {
+            await cancelOrder(item.id)
+            uni.showToast({ title: '订单已取消', icon: 'none' })
+            fetchOrderList() // 刷新
+          } catch (e) {
+            // error handled by request
           }
         }
       }
@@ -516,71 +341,46 @@ const handleAction = (btn, item) => {
       title: '提示',
       content: '确认要删除该订单吗？',
       confirmColor: '#ff6b35',
-      cancelColor: '#999999',
       success: (res) => {
         if (res.confirm) {
-          const orderIndex = MOCK_DB.findIndex(o => o.id === item.id)
-          if (orderIndex !== -1) {
-            MOCK_DB.splice(orderIndex, 1)
-            fetchOrderList()
-            uni.showToast({
-              title: '订单已删除',
-              icon: 'none'
-            })
-          }
+          // TODO: 调用删除接口，目前暂无删除接口，前端隐藏或调用取消
+          uni.showToast({ title: '订单已删除', icon: 'none' })
         }
       }
     })
   } else if (btn.text === '去支付') {
-    // 跳转到待付款页面，传递 payExpireTime 确保倒计时一致
     const payExpireTime = item.payExpireTime ? String(item.payExpireTime) : ''
-    console.log('[order-list] 跳转到待付款页，orderId:', item.id, 'payExpireTime:', payExpireTime, '剩余时间:', payExpireTime ? Math.floor((Number(payExpireTime) - Date.now()) / 1000) : 'N/A', '秒')
     navigateTo(`/pages-sub/trade/order/pending-pay?orderId=${item.id}${payExpireTime ? `&payExpireTime=${payExpireTime}` : ''}`)
   } else if (btn.text === '查看物流') {
-    // 根据订单状态判断跳转到哪个页面
-    if (item.status === 'pending_receive') {
-      // 待收货状态，跳转到待收货页面
+    if (item.status === 2 || item.status === 3) {
       navigateTo(`/pages-sub/trade/order/pending-receive?orderId=${item.id}`)
-    } else if (item.status === 'returning') {
-      // 归还中状态，跳转到归还中页面
+    } else if (item.status === 6) {
       navigateTo(`/pages-sub/trade/order/returning?orderId=${item.id}`)
     }
   } else if (btn.text === '去归还') {
-    // 跳转到待归还页面
     navigateTo(`/pages-sub/trade/order/pending-return?orderId=${item.id}`)
   } else if (btn.text === '查看进度') {
-    // 跳转到售后页面
     navigateTo(`/pages-sub/trade/order/after-sale?orderId=${item.id}`)
   } else if (btn.text === '确认收货') {
     uni.showModal({
       title: '提示',
-      content: '确认要收货吗？',
-      confirmColor: '#ff6b35', // 使用项目主题色
-      cancelColor: '#999999',
-      success: (res) => {
+      content: '确认已收到商品？',
+      confirmColor: '#ff6b35',
+      success: async (res) => {
         if (res.confirm) {
-          // 模拟后端确认收货逻辑
-          const orderIndex = MOCK_DB.findIndex(o => o.id === item.id)
-          if (orderIndex !== -1) {
-            MOCK_DB[orderIndex].status = 'finished'
-            MOCK_DB[orderIndex].statusDesc = '交易成功，期待您的评价'
-            MOCK_DB[orderIndex].buttons = [
-               { text: '再次购买', type: 'default' },
-               { text: '评价', type: 'default' }
-            ]
-            // 重新刷新列表
+          try {
+            await confirmReceipt(item.id)
+            uni.showToast({ title: '收货成功', icon: 'none' })
             fetchOrderList()
-            uni.showToast({
-              title: '收货成功',
-              icon: 'none'
-            })
+          } catch (e) {
+            console.error(e)
           }
         }
       }
     })
-  } else {
-    // 其他按钮点击处理
-    console.log('点击了按钮:', btn.text, '订单ID:', item.id)
+  } else if (btn.text === '重新下单') {
+     // 跳转到商品详情
+     // navigateTo(...) 需知道 productId
   }
 }
 
@@ -590,44 +390,38 @@ const handleBack = () => {
 
 const handleMainTabChange = (index) => {
   activeMainTab.value = index
-  activeStatus.value = 0 // 切换大分类时，重置状态为“全部”
-  fetchOrderList() // 重新请求数据
+  activeStatus.value = 0 // 重置为全部
+  page.value = 1
+  fetchOrderList()
 }
 
 const handleStatusChange = (index) => {
   activeStatus.value = index
-  fetchOrderList() // 重新请求数据
+  page.value = 1
+  fetchOrderList()
 }
 
-// 倒计时实例映射：orderId -> countdown instance
-const countdownMap = ref(new Map())
-
-// 为待付款订单创建倒计时
+// 倒计时设置
 const setupCountdownForOrder = (order) => {
-  if (order.status !== 'pending_pay' || !order.payExpireTime) {
+  if (order.status !== 0 || !order.payExpireTime) {
     return
   }
 
-  // 如果已有倒计时实例，先清理
   if (countdownMap.value.has(order.id)) {
     const oldCountdown = countdownMap.value.get(order.id)
     oldCountdown.stop()
     countdownMap.value.delete(order.id)
   }
 
-  // 创建新的倒计时实例
   const countdown = useCountdown({
     targetTime: order.payExpireTime,
     autoStart: true
   })
 
-  // 监听倒计时变化，更新订单的 statusDesc
-  // 使用 watchEffect 确保响应式更新
   watch(() => [countdown.remainTime.value, countdown.isVisible.value], ([newTime, isVisible]) => {
     const orderItem = orderList.value.find(o => o.id === order.id)
     if (orderItem) {
       if (isVisible && newTime) {
-        // 格式与详情页保持一致：使用相同的 remainTime 格式
         orderItem.statusDesc = `等待付款${newTime}`
       } else {
         orderItem.statusDesc = '订单已超时'
@@ -635,7 +429,6 @@ const setupCountdownForOrder = (order) => {
     }
   }, { immediate: true })
 
-  // 立即手动更新一次，确保倒计时文字立即显示
   nextTick(() => {
     const orderItem = orderList.value.find(o => o.id === order.id)
     if (orderItem && countdown.isVisible.value && countdown.remainTime.value) {
@@ -646,7 +439,6 @@ const setupCountdownForOrder = (order) => {
   countdownMap.value.set(order.id, countdown)
 }
 
-// 清理所有倒计时
 const cleanupCountdowns = () => {
   countdownMap.value.forEach((countdown) => {
     countdown.stop()
@@ -654,44 +446,74 @@ const cleanupCountdowns = () => {
   countdownMap.value.clear()
 }
 
-// 3. 核心逻辑：模拟后端接口查询
-// 后续对接后端时，只需要把这里的 filter 逻辑换成 uni.request 即可
-const fetchOrderList = () => {
+const fetchOrderList = async () => {
   isLoading.value = true
-  // 模拟网络延迟
-  setTimeout(() => {
-    const currentType = mainTabs[activeMainTab.value].key
-    const currentStatus = dynamicStatusList.value[activeStatus.value].key
+  try {
+    const type = mainTabs[activeMainTab.value].key
+    const statusObj = dynamicStatusList.value[activeStatus.value]
+    const status = statusObj ? statusObj.key : null
 
-    // 筛选逻辑
-    const result = MOCK_DB.filter(item => {
-      // 1. 先筛选类型 (lease / non-lease)
-      const typeMatch = item.type === currentType
-      
-      // 2. 再筛选状态 (如果选的是 all，则忽略状态筛选，否则必须匹配状态)
-      const statusMatch = currentStatus === 'all' || item.status === currentStatus
-      
-      return typeMatch && statusMatch
-    })
+    const params = {
+      type,
+      page: page.value,
+      pageSize: pageSize.value
+    }
+    if (status !== null) {
+      params.status = status
+    }
 
-    // 清理旧的倒计时
+    const res = await getOrderList(params)
+    console.log('orderList', res.data)
+    
+    // 假设后端返回结构: { records: [], total: 0 } 或直接 []
+    // 需要根据实际 API 调整
+    const list = res.data || []
+
+    console.log('orderList', list)
+
     cleanupCountdowns()
 
-    // 为待付款订单设置倒计时
-    result.forEach(order => {
-      if (order.status === 'pending_pay' && order.payExpireTime) {
-        setupCountdownForOrder(order)
-      }
+    const formattedList = list.map(item => {
+        // 数据映射
+        return {
+            id: item.orderId || item.id, // 优先使用 orderId
+             shopName: item.merchantName || item.shopName,
+             goodsName: item.goodsName || item.title,
+             goodsImage: item.mainImage || item.image,
+             goodsSpec: item.goodsSpec || item.specs, // 如果后端没有 specs 字段，可能需要拼接
+             price: item.totalPrice || item.firstPeriodRent || item.price, // 优先使用总价，其次首期租金
+             quantity: item.buyNum || item.quantity || item.count,
+             status: item.status,
+             type: item.type || (item.creditDeposit === 1 ? 1 : 2), // 如果 type 为空，尝试根据 creditDeposit 判断(1为租赁)
+             payExpireTime: item.payExpireTime, // 后端数据暂无此字段，可能需要从 createTime 计算或后端补充
+             statusDesc: '', // 初始为空
+             tags: item.tagName ? item.tagName.split(',').map(t => t.trim()) : (item.tags || []),
+             isCreditFree: item.creditDeposit === 1, // 1 表示免押
+             deposit: item.deposit
+         }
     })
 
-    orderList.value = result
-    isLoading.value = false
+    if (page.value === 1) {
+        orderList.value = formattedList
+    } else {
+        orderList.value = [...orderList.value, ...formattedList]
+    }
     
-    // console.log(`查询条件: 类型=${currentType}, 状态=${currentStatus}, 结果数量=${result.length}`)
-  }, 300)
+    // 初始化倒计时
+    orderList.value.forEach(order => {
+        if (order.status === 0 && order.payExpireTime) {
+            setupCountdownForOrder(order)
+        }
+    })
+
+  } catch (error) {
+    console.error('Fetch order list error:', error)
+    // uni.showToast({ title: '加载失败', icon: 'none' })
+  } finally {
+    isLoading.value = false
+  }
 }
 
-// 组件卸载时清理倒计时
 onUnmounted(() => {
   cleanupCountdowns()
 })
@@ -708,7 +530,7 @@ onUnmounted(() => {
 .order-navbar {
   width: 100%;
   background-color: var(--c-bg-primary, #ffffff);
-  // border-bottom: 1px solid var(--c-border-light, #f2f3f5);
+  z-index: 100;
 }
 
 .order-navbar-inner {
@@ -887,13 +709,13 @@ onUnmounted(() => {
 
 .order-status-text-right {
   font-size: 14px;
-  color: #999;
+  color: #ff6b35;
 }
 
 .card-body {
   display: flex;
   align-items: flex-start;
-  padding: 12px;
+  padding: 12px 0;
 }
 
 .goods-image {
@@ -998,81 +820,67 @@ onUnmounted(() => {
   margin-right: 4px;
   margin-bottom: 4px;
   padding: 0 6px;
-  height: 18px;
-  line-height: 18px;
-  border-radius: 9px;
-  background-color: #fff0eb;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  
-  &:first-child {
-    background-color: #fff0eb;
-    .tag-text { color: #ff6b35; }
-  }
+  background-color: #f7f8fa;
+  border-radius: 4px;
 }
 
 .tag-text {
   font-size: 10px;
-  color: #ff6b35;
-  line-height: 1;
+  color: #666;
 }
 
 .status-bar {
-  margin-top: 12px;
-  padding: 10px 12px;
-  background-color: #f7f8fa;
-  border-radius: 6px;
   display: flex;
   align-items: center;
+  background-color: #f7f8fa;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-top: 8px;
+}
 
-  .status-icon-box {
-      display: flex;
-      justify-content: flex-start;
-      align-items: center;
-      margin-right: 8px;
-      /* height: 20px; 移除显式高度 */
-      
-      .status-icon-img {
-        width: 16px;
-        height: 16px;
-        display: block; /* 防止图片底部有空隙 */
-      }
-    }
-    
-    .status-label-box {
-      display: flex;
-      justify-content: flex-start;
-      align-items: center;
-      margin-right: 12px;
-      /* height: 20px; 移除显式高度 */
-      
-      .status-label {
-        font-size: 14px;
-        font-weight: 500;
-        color: #323233;
-        line-height: 1; /* 使用 1 倍行高 */
-      }
-    }
+.status-icon-box {
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-  .status-desc-box {
-    flex: 1;
-    display: flex;
-    justify-content: flex-start;
-    align-items: center;
+.status-icon-img {
+  width: 100%;
+  height: 100%;
+}
 
-    .status-desc-text {
-      font-size: 13px;
-      color: #969799;
-    }
-  }
+.status-label-box {
+  margin-right: 8px;
+}
+
+.status-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+}
+
+.status-desc-box {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.status-desc-text {
+  font-size: 12px;
+  color: #666;
 }
 
 .card-footer {
-  margin-top: 30rpx;
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid #f2f3f5;
 }
 
 .footer-spacer {
@@ -1081,19 +889,21 @@ onUnmounted(() => {
 
 .action-btn {
   padding: 6px 16px;
-  border: 1px solid #EEEEEE;
-  border-radius: 10rpx;
-  font-family: PingFang SC;
-  font-weight: 500;
-  font-size: 26rpx;
-  color: #999999  ; /* 让文字颜色变成深灰色 */
+  border-radius: 16px;
+  border: 1px solid #dcdee0;
+  font-size: 13px;
+  color: #333;
   margin-left: 8px;
-  background: #FFFFFF;;
+  background-color: #fff;
   
   &.primary-btn {
-    color: #fff;
-    background-color: #ff6b35;
     border-color: #ff6b35;
+    color: #ff6b35;
+    background-color: #fff;
+  }
+  
+  &:active {
+    opacity: 0.8;
   }
 }
 </style>

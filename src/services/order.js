@@ -11,7 +11,7 @@ import { get, post, put } from './request'
  * @returns {Promise<Object>} 订单列表
  */
 export function getOrderList(params) {
-  return get('/api/orders', params)
+  return get('/order/list', params)
 }
 
 /**

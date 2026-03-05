@@ -210,3 +210,87 @@ export function del(url, params = {}, options = {}) {
 export function getBaseUrl() {
   return BASE_URL
 }
+
+/**
+ * 上传文件
+ * @param {string} url 上传地址
+ * @param {string} filePath 文件路径
+ * @param {Object} options 其他选项 { name, formData, header, onProgress }
+ */
+export function upload(url, filePath, options = {}) {
+  return new Promise((resolve, reject) => {
+    const authStore = useAuthStore()
+    
+    // 构建完整 URL
+    let fullUrl = url
+    if (!fullUrl.startsWith('http')) {
+      if (!BASE_URL) {
+        if (!envConfig.mock) {
+          console.warn('[upload] baseURL 未配置')
+        }
+      }
+      fullUrl = BASE_URL + url
+    }
+
+    // 构建请求头
+    const header = {
+      ...options.header
+    }
+    
+    // 强制清除 Authorization 头
+    if (header['Authorization']) delete header['Authorization']
+    if (header['authorization']) delete header['authorization']
+
+    // 强制清除 Content-Type 头
+    if (header['Content-Type']) delete header['Content-Type']
+    if (header['content-type']) delete header['content-type']
+
+    // 添加 token 到 Cookie
+    if (authStore.token) {
+        // 关键修复：部分环境（特别是小程序/APP）Cookie 字段可能区分大小写，或者需要特定格式
+        // 尝试只传一个 Cookie 字段
+        header['Cookie'] = `Authorization=${authStore.token}`
+        // 尝试添加 Accept 头，模仿 Apifox/浏览器
+        header['Accept'] = '*/*'
+        // 强制不让 uni.uploadFile 自作聪明添加 Authorization
+        delete header['Authorization']
+        delete header['authorization']
+    }
+
+    // 打印调试信息
+    console.log('[upload] url:', fullUrl)
+    console.log('[upload] header:', header)
+    console.log('[upload] filePath:', filePath)
+
+    const uploadTask = uni.uploadFile({
+      url: fullUrl,
+      filePath: filePath,
+      name: options.name || 'file',
+      formData: options.formData || {},
+      header: header,
+      success: (res) => {
+        try {
+          // uni.uploadFile 返回的 data 是字符串，需要 parse
+          const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
+          if (res.statusCode >= 200 && res.statusCode < 300) {
+            resolve(data)
+          } else {
+            reject(new Error(data?.msg || data?.message || '上传失败'))
+          }
+        } catch (e) {
+          reject(new Error('解析响应失败'))
+        }
+      },
+      fail: (err) => {
+        reject(new Error(err.errMsg || '上传失败'))
+      }
+    })
+
+    // 监听进度
+    if (options.onProgress) {
+      uploadTask.onProgressUpdate((res) => {
+        options.onProgress(res)
+      })
+    }
+  })
+}

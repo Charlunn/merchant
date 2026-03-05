@@ -2,88 +2,30 @@
  * 商家入驻服务
  * 职责：提供商家入驻相关的 API 接口
  */
-import { post, put } from './request'
-import { chooseImageSafe, uploadFileSafe } from '@/utils/native/upload'
-import { getEnvConfig } from '@/config/env'
-import { useAuthStore } from '@/store/auth'
-
-const envConfig = getEnvConfig()
-const BASE_URL = envConfig.baseURL || ''
+import { post, upload } from './request'
 
 /**
  * 上传图片（商家入驻用）
  * @param {string} filePath 图片本地路径
- * @param {string} type 图片类型：'license' | 'idCardFront' | 'idCardBack'
+ * @param {string} type 图片类型：'license' | 'idCardFront' | 'idCardBack' (Generic upload ignores this, but kept for compatibility)
  * @param {Function} onProgress 上传进度回调 (progress) => void，progress 为 0-100 的数值
  * @returns {Promise<{url: string}>} 上传后的图片 URL
  */
 export async function uploadMerchantImage(filePath, type, onProgress) {
-  const authStore = useAuthStore()
-  
-  // 构建上传 URL
-  const uploadUrl = BASE_URL + '/api/merchant/upload-image'
-  
-  // 构建请求头（包含 token）
-  const header = {}
-  if (authStore.token) {
-    header['Authorization'] = `Bearer ${authStore.token}`
-  }
-  
-  // 构建 formData
-  const formData = {
-    type: type // 'license' | 'idCardFront' | 'idCardBack'
-  }
-  
-  return new Promise((resolve, reject) => {
-    uni.uploadFile({
-      url: uploadUrl,
-      filePath: filePath,
-      name: 'file',
-      formData: formData,
-      header: header,
-      progress: (progressEvent) => {
-        // 计算上传进度百分比
-        if (onProgress && progressEvent.total > 0) {
-          const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100)
-          onProgress(percent)
-        }
-      },
-      success: (res) => {
-        try {
-          const data = typeof res.data === 'string' ? JSON.parse(res.data) : res.data
-          if (data.code === 200 || data.success) {
-            resolve({
-              url: data.data?.url || data.url || filePath
-            })
-          } else {
-            reject(new Error(data.message || '上传失败'))
-          }
-        } catch (e) {
-          // 如果解析失败，可能是 mock 模式或返回格式不同
-          if (envConfig.mock) {
-            // mock 模式下直接返回本地路径
-            resolve({ url: filePath })
-          } else {
-            reject(new Error('服务器响应格式错误'))
-          }
-        }
-      },
-      fail: (err) => {
-        // 如果是 mock 模式，直接返回本地路径
-        if (envConfig.mock) {
-          console.log('[mock] 上传图片，返回本地路径:', filePath)
-          resolve({ url: filePath })
-        } else {
-          reject(new Error(err.errMsg || '上传失败'))
-        }
-      },
-      complete: () => {
-        // 上传完成（无论成功或失败）
-        if (onProgress) {
-          onProgress(0) // 重置进度
-        }
+  // 使用通用文件上传接口
+  return upload('/file/upload', filePath, {
+    onProgress: (res) => {
+      if (onProgress && res.totalBytesExpectedToSend > 0) {
+        const percent = Math.round((res.totalBytesSent / res.totalBytesExpectedToSend) * 100)
+        onProgress(percent)
       }
-    })
+    }
+  }).then(res => {
+    // 适配接口返回结构: { code: 200, data: { url: '...' } }
+    if (res.code === 200 && res.data && res.data.url) {
+      return { url: res.data.url }
+    }
+    throw new Error(res.msg || '上传失败')
   })
 }
 
@@ -93,7 +35,7 @@ export async function uploadMerchantImage(filePath, type, onProgress) {
  * @returns {Promise<Object>} 提交结果
  */
 export async function submitMerchantEntry(data) {
-  return post('/api/merchant/entry', data)
+  return post('/merchant/settle/apply', data)
 }
 
 /**
