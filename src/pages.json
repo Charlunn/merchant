@@ -1,6 +1,9 @@
 {
   "easycom": {
-    "autoscan": true
+    "autoscan": true,
+    "custom": {
+      "^qiun-(.*)": "@/components/qiun-$1/qiun-$1.vue"
+    }
   },
   "pages": [
     {
@@ -33,8 +36,8 @@
     }
   ],
   "tabBar": {
-    "color": "#7A7E83",
-    "selectedColor": "#ff6b35",
+    "color": "#333333",
+    "selectedColor": "#2398ff",
     "borderStyle": "black",
     "backgroundColor": "#ffffff",
     "list": [
@@ -45,16 +48,16 @@
         "text": "首页"
       },
       {
-        "pagePath": "pages/category/index",
-        "iconPath": "/static/tabbar/category.png",
-        "selectedIconPath": "/static/tabbar/category_on.png",
-        "text": "分类"
-      },
-      {
         "pagePath": "pages/message/index",
         "iconPath": "/static/tabbar/message.png",
         "selectedIconPath": "/static/tabbar/message_on.png",
         "text": "消息"
+      },
+      {
+        "pagePath": "pages/category/index",
+        "iconPath": "/static/tabbar/order.png",
+        "selectedIconPath": "/static/tabbar/order_on.png",
+        "text": "订单"
       },
       {
         "pagePath": "pages/mine/index",
@@ -440,6 +443,38 @@
           "path": "merchant-entry/index",
           "style": {
             "navigationBarTitleText": "商家入驻",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "store-product/index",
+          "style": {
+            "navigationBarTitleText": "店铺商品"
+          }
+        },
+        {
+          "path": "marketing-tools/index",
+          "style": {
+            "navigationBarTitleText": "营销工具"
+          }
+        },
+        {
+          "path": "store-revenue/index",
+          "style": {
+            "navigationBarTitleText": "店铺营收"
+          }
+        },
+        {
+          "path": "financial/index",
+          "style": {
+            "navigationBarTitleText": "财务管理",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "withdrawal-records/index",
+          "style": {
+            "navigationBarTitleText": "提现记录",
             "navigationStyle": "custom"
           }
         }
