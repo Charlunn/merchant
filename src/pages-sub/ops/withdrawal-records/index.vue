@@ -1,36 +1,31 @@
 <template>
   <view class="page">
-    <!-- Header -->
-    <view class="header" :style="{ paddingTop: safeTop + 'px' }">
+    <view class="header" :style="{ paddingTop: `${safeTop}px` }">
       <view class="nav-bar">
         <view class="back-btn" @click="handleBack">
-          <text class="back-icon">‹</text>
+          <text class="back-icon">&lt;</text>
         </view>
         <text class="title">提现记录</text>
       </view>
     </view>
 
-    <!-- Content -->
-    <scroll-view scroll-y class="content" :style="{ marginTop: (safeTop + 44) + 'px' }">
-      
-      <!-- Date Picker -->
+    <scroll-view scroll-y class="content" :style="{ marginTop: `${safeTop + navHeight}px` }">
       <view class="date-filter-bar">
         <picker mode="date" fields="month" :value="currentDate" @change="handleDateChange">
           <view class="date-filter">
-            <text>{{ currentDateFormatted }}</text>
-            <text class="arrow">▼</text>
+            <text class="date-text">{{ currentDateFormatted }}</text>
+            <image class="date-arrow" src="/static/merchant/common/arrow-down.png" mode="aspectFit" />
           </view>
         </picker>
       </view>
 
-      <!-- List -->
       <view class="record-list">
         <view class="record-item" v-for="(item, index) in listData" :key="index">
           <image class="item-icon" :src="item.icon" mode="aspectFit" />
           <view class="item-content">
             <view class="item-header">
               <text class="item-title">{{ item.title }}</text>
-              <text class="item-amount negative">{{ item.amount }}</text>
+              <text class="item-amount">{{ item.amount }}</text>
             </view>
             <view class="item-footer">
               <text class="item-time">{{ item.time }}</text>
@@ -38,16 +33,17 @@
           </view>
         </view>
       </view>
-
+      <view class="bottom-space" />
     </scroll-view>
   </view>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { navigateBack } from '@/utils/router'
 
 const safeTop = ref(0)
+const navHeight = 88
 const currentDate = ref('2026-01')
 
 const currentDateFormatted = computed(() => {
@@ -59,35 +55,35 @@ const handleBack = () => {
   navigateBack()
 }
 
-const handleDateChange = (e) => {
+const handleDateChange = e => {
   currentDate.value = e.detail.value
 }
 
 const listData = ref([
   {
-    icon: '/static/wallet/icon-withdraw.png', // Placeholder
+    icon: '/static/merchant/financial/item-withdraw.png',
     title: '提现-工商银行(6666)',
     amount: '-236.53',
-    time: '2026/01/23 10:44:58'
+    time: '2026/01/23 10:44:58',
   },
   {
-    icon: '/static/wallet/icon-withdraw.png', // Placeholder
+    icon: '/static/merchant/financial/item-withdraw.png',
     title: '提现-微信',
     amount: '-236.53',
-    time: '2026/01/23 10:44:58'
+    time: '2026/01/23 10:44:58',
   },
   {
-    icon: '/static/wallet/icon-withdraw.png',
+    icon: '/static/merchant/financial/item-withdraw.png',
     title: '提现-工商银行(6666)',
     amount: '-236.53',
-    time: '2026/01/23 10:44:58'
+    time: '2026/01/23 10:44:58',
   },
   {
-    icon: '/static/wallet/icon-withdraw.png',
+    icon: '/static/merchant/financial/item-withdraw.png',
     title: '提现-工商银行(6666)',
     amount: '-236.53',
-    time: '2026/01/23 10:44:58'
-  }
+    time: '2026/01/23 10:44:58',
+  },
 ])
 
 onMounted(() => {
@@ -117,7 +113,7 @@ onMounted(() => {
 }
 
 .nav-bar {
-  height: 44px;
+  height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -128,61 +124,63 @@ onMounted(() => {
   position: absolute;
   left: 0;
   top: 0;
-  height: 100%;
-  width: 44px;
+  width: 88rpx;
+  height: 88rpx;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .back-icon {
-  font-size: 28px;
+  font-size: 34rpx;
   color: #333;
-  font-weight: 400;
+  font-weight: 300;
+  line-height: 1;
 }
 
 .title {
-  font-size: 17px;
-  font-weight: 500;
+  font-size: 32rpx;
+  font-weight: 600;
   color: #333;
 }
 
 .content {
-  padding: 12px;
+  padding: 20rpx;
   box-sizing: border-box;
 }
 
-/* Date Filter */
 .date-filter-bar {
-  margin-bottom: 12px;
-  padding: 0 4px;
+  margin-bottom: 18rpx;
+  padding: 0 6rpx;
 }
 
 .date-filter {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  font-size: 14px;
+}
+
+.date-text {
+  font-size: 32rpx;
   color: #333;
 }
 
-.arrow {
-  font-size: 10px;
-  color: #666;
-  margin-left: 4px;
+.date-arrow {
+  width: 16rpx;
+  height: 10rpx;
+  margin-left: 8rpx;
 }
 
-/* List */
 .record-list {
   background-color: #fff;
-  border-radius: 12px;
-  padding: 0 16px;
+  border-radius: 20rpx;
+  padding: 0 20rpx;
 }
 
 .record-item {
   display: flex;
   align-items: center;
-  padding: 16px 0;
-  border-bottom: 1px solid #f0f0f0;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
 }
 
 .record-item:last-child {
@@ -190,11 +188,11 @@ onMounted(() => {
 }
 
 .item-icon {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  margin-right: 12px;
-  background-color: #f0f8ff; /* Fallback */
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 32rpx;
+  margin-right: 16rpx;
+  background-color: #f0f8ff;
 }
 
 .item-content {
@@ -204,31 +202,27 @@ onMounted(() => {
 .item-header {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 4px;
+  margin-bottom: 4rpx;
 }
 
 .item-title {
-  font-size: 15px;
+  font-size: 32rpx;
   color: #333;
   font-weight: 500;
 }
 
 .item-amount {
-  font-size: 18px;
+  font-size: 36rpx;
   font-weight: 500;
-}
-
-.item-amount.negative {
-  color: #3388ff; /* Blue for negative/withdrawal amount as per screenshot */
-}
-
-.item-footer {
-  display: flex;
-  justify-content: space-between;
+  color: #1F82EC;
 }
 
 .item-time {
-  font-size: 12px;
+  font-size: 24rpx;
   color: #999;
+}
+
+.bottom-space {
+  height: 30rpx;
 }
 </style>

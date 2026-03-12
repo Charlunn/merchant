@@ -383,7 +383,7 @@ onMounted(() => {
 
 .withdraw-all-btn {
   font-size: 28rpx;
-  color: #ff6b35;
+  color: #1F82EC;
   cursor: pointer;
 }
 
@@ -458,7 +458,7 @@ onMounted(() => {
   width: calc(100% - 64rpx);
   height: 96rpx;
   margin: 48rpx 32rpx 32rpx;
-  background: linear-gradient(135deg, #ff6b35 0%, #ff8c5a 100%);
+  background: linear-gradient(135deg, #1F82EC 0%, #ff8c5a 100%);
   border-radius: 48rpx;
   color: #ffffff;
   font-size: 32rpx;

@@ -214,7 +214,7 @@ const handleItemClick = () => {
 }
 
 .spc-tag-solid {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
 }
 
 .spc-tag-text {
@@ -223,7 +223,7 @@ const handleItemClick = () => {
 }
 
 .spc-tag-soft .spc-tag-text {
-  color: #ff6b35;
+  color: #1F82EC;
 }
 
 .spc-tag-solid .spc-tag-text {

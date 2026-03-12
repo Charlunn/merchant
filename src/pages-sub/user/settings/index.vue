@@ -166,7 +166,7 @@ const handleLogout = async () => {
 .settings-logout-btn {
   width: 100%;
   height: 88rpx;
-  background-color: #FF6B35;
+  background-color: #1F82EC;
   border-radius: 18rpx;
   color: #ffffff;
   font-size: 32rpx;

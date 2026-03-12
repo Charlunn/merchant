@@ -66,8 +66,8 @@ const handleTabClick = (index) => {
     cursor: pointer;
     
     &-active {
-      color: var(--c-primary, #3cc51f);
-      border-bottom: 2px solid var(--c-primary, #3cc51f);
+      color: var(--c-primary, #1F82EC);
+      border-bottom: 2px solid var(--c-primary, #1F82EC);
     }
     
     &-text {

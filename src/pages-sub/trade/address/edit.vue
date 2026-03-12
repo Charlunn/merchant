@@ -71,7 +71,7 @@
             class="switch-long"
             :checked="formData.isDefault"
             @change="handleSwitchChange"
-            color="#ff6b35"
+            color="#1F82EC"
           />
         </view>
       </view>
@@ -587,12 +587,12 @@ const handleSubmit = async () => {
 
 .location-text {
   font-size: 12px;
-  color: #ff6b35;
+  color: #1F82EC;
 }
 
 .address-submit-btn {
   margin: 16px;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
   padding: 14px;
   border-radius: 8px;

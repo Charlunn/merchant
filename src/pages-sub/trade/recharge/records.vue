@@ -616,7 +616,7 @@ onMounted(() => {
   
   &-active {
     .records-tab-text {
-      color: #ff6b35;
+      color: #1F82EC;
       font-weight: 600;
     }
     
@@ -628,7 +628,7 @@ onMounted(() => {
       transform: translateX(-50%);
       width: 60rpx;
       height: 4rpx;
-      background-color: #ff6b35;
+      background-color: #1F82EC;
       border-radius: 2rpx;
     }
   }
@@ -761,7 +761,7 @@ onMounted(() => {
   font-weight: 600;
   
   &-positive {
-    color: #ff6b35;
+    color: #1F82EC;
   }
   
   &-negative {

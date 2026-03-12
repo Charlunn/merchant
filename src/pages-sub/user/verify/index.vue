@@ -249,7 +249,7 @@ const submitVerify = async () => {
 }
 
 .step-item.active .step-num {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
 }
 
 .step-item.active .step-text {
@@ -267,7 +267,7 @@ const submitVerify = async () => {
 }
 
 .step-line.active {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
 }
 
 /* 通用内容样式 */
@@ -332,7 +332,7 @@ const submitVerify = async () => {
 .verify-btn {
   height: 88rpx;
   line-height: 88rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
   font-size: 32rpx;
   border-radius: 44rpx;
@@ -404,7 +404,7 @@ const submitVerify = async () => {
   width: 400rpx;
   height: 400rpx;
   border-radius: 50%;
-  border: 8rpx solid #ff6b35;
+  border: 8rpx solid #1F82EC;
   overflow: hidden;
   margin-bottom: 40rpx;
   background-color: #fff;

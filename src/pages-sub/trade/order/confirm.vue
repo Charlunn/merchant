@@ -1460,8 +1460,8 @@ onShow(async () => {
 }
 
 .order-pay-detail-bottom-btn-primary {
-  background-color: #ff6b35;
-  border: 1px solid #ff6b35;
+  background-color: #1F82EC;
+  border: 1px solid #1F82EC;
 }
 
 .order-pay-detail-bottom-btn-text {
@@ -1729,7 +1729,7 @@ onShow(async () => {
 .rent-plan-modal-btn {
   width: 100%;
   height: 88rpx;
-  background: #FF6B35;
+  background: #1F82EC;
   border-radius: 12rpx;
   display: flex;
   align-items: center;

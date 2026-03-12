@@ -180,7 +180,7 @@ const handleConfirmDelete = () => {
 }
 
 .delete-modal-btn-confirm {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
 }
 
 .delete-modal-btn-text {

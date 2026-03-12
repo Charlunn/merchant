@@ -48,7 +48,7 @@ defineProps({
   &-status {
     font-size: var(--fs-base, 14px);
     font-weight: var(--fw-medium, 500);
-    color: var(--c-primary, #3cc51f);
+    color: var(--c-primary, #1F82EC);
   }
   
   &-time {

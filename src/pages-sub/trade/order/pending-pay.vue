@@ -575,7 +575,7 @@ const handleCancelOrder = () => {
   uni.showModal({
     title: '提示',
     content: '确认要取消该订单吗？',
-    confirmColor: '#ff6b35',
+    confirmColor: '#1F82EC',
     cancelColor: '#999999',
     success: (res) => {
       if (res.confirm) {
@@ -889,7 +889,7 @@ onLoad((options) => {
 
 .order-pay-detail-product-tag-text {
   font-size: 10px;
-  color: #ff6b35;
+  color: #1F82EC;
   line-height: 1.2;
 }
 
@@ -901,7 +901,7 @@ onLoad((options) => {
 }
 
 .order-pay-detail-product-credit-tag {
-  background: linear-gradient(90deg, #ff8f1f 0%, #ff6b35 100%);
+  background: linear-gradient(90deg, #ff8f1f 0%, #1F82EC 100%);
   border-radius: 4px;
   padding: 1px 4px;
   margin-right: 8px;
@@ -1093,7 +1093,7 @@ onLoad((options) => {
   margin-left: var(--sp-xs, 4px);
   padding: 2px 6px;
   border-radius: var(--radius-sm, 4px);
-  background: linear-gradient(90deg, #ff8f1f 0%, #ff6b35 100%);
+  background: linear-gradient(90deg, #ff8f1f 0%, #1F82EC 100%);
   flex-shrink: 0;
 }
 
@@ -1394,8 +1394,8 @@ onLoad((options) => {
 }
 
 .order-pay-detail-bottom-btn-primary {
-  background-color: #ff6b35;
-  border: 1px solid #ff6b35;
+  background-color: #1F82EC;
+  border: 1px solid #1F82EC;
 }
 
 .order-pay-detail-bottom-btn-text {
@@ -1673,7 +1673,7 @@ onLoad((options) => {
 .rent-plan-modal-btn {
   width: 100%;
   height: 88rpx;
-  background: #FF6B35;
+  background: #1F82EC;
   border-radius: 12rpx;
   display: flex;
   align-items: center;
@@ -1781,7 +1781,7 @@ onLoad((options) => {
 .note-modal-btn {
   width: 100%;
   height: 88rpx;
-  background: #FF6B35;
+  background: #1F82EC;
   border-radius: 44rpx;
   display: flex;
   align-items: center;

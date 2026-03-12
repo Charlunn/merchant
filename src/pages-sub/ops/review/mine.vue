@@ -430,7 +430,7 @@ const handleQuickRate = async (item) => {
   uni.showModal({
     title: '提示',
     content: '一键评分将自动为三项评分打满5星，是否继续？',
-    confirmColor: '#ff6b35',
+    confirmColor: '#1F82EC',
     success: async (res) => {
       if (res.confirm) {
         try {
@@ -976,7 +976,7 @@ const handleRateSubmitted = async (payload) => {
         }
         .btn-go-review {
           background-color: #FFEFDF;
-          color: #ff6b35;
+          color: #1F82EC;
         }
       }
     }

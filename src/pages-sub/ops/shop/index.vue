@@ -606,7 +606,7 @@ const handleFilterPriceChange = (data) => {
   // 统一按钮样式：与商品详情页店铺卡片按钮保持一致
   min-width: 176rpx; // 88px = 176rpx，确保"已收藏"和"收藏"按钮宽度一致
   padding: 16rpx 40rpx; // 8px 20px = 16rpx 40rpx
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 40rpx; // 20px = 40rpx
   color: #ffffff;
   font-size: 28rpx; // 14px = 28rpx
@@ -760,7 +760,7 @@ const handleFilterPriceChange = (data) => {
 .product-tag {
   font-size: 28rpx;
   font-weight: 500;
-  color: #ff6b35;
+  color: #1F82EC;
   border: none;
   border-radius: 999px;
   padding: 12rpx 24rpx;

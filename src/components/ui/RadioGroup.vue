@@ -63,13 +63,13 @@ const handleSelect = (value) => {
     }
     
     &-active &-radio {
-      border-color: var(--c-primary, #3cc51f);
+      border-color: var(--c-primary, #1F82EC);
     }
     
     &-dot {
       width: 10px;
       height: 10px;
-      background-color: var(--c-primary, #3cc51f);
+      background-color: var(--c-primary, #1F82EC);
       border-radius: var(--radius-full, 9999px);
     }
     

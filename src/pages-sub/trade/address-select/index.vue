@@ -488,7 +488,7 @@ onShow(async () => {
 .deliver-to-text {
   flex: 1;
   font-size: 14px;
-  color: #ff6b35;
+  color: #1F82EC;
   line-height: 1.5;
   word-break: break-all;
 }
@@ -554,7 +554,7 @@ onShow(async () => {
 
 .refresh-text {
   font-size: 14px;
-  color: #ff6b35;
+  color: #1F82EC;
 }
 
 .location-content {
@@ -592,7 +592,7 @@ onShow(async () => {
 }
 
 .address-card-selected {
-  border: 1px solid #ff6b35;
+  border: 1px solid #1F82EC;
 }
 
 .address-card-content {

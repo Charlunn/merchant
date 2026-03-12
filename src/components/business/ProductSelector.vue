@@ -1455,7 +1455,7 @@ watch(
 .product-selector-daily-price {
   font-size: 24px;
   font-weight: 600;
-  color: #ff6b35;
+  color: #1F82EC;
 }
 
 .product-selector-close {
@@ -1605,8 +1605,8 @@ watch(
 }
 
 .product-selector-rental-btn-active {
-  background-color: #ff6b35;
-  border-color: #ff6b35;
+  background-color: #1F82EC;
+  border-color: #1F82EC;
 }
 
 .product-selector-rental-btn-text {
@@ -1631,7 +1631,7 @@ watch(
 .product-selector-rental-note-label {
   font-size: 12px;
   font-weight: 600;
-  color: #ff6b35;
+  color: #1F82EC;
   flex-shrink: 0;
 }
 
@@ -1657,8 +1657,8 @@ watch(
 }
 
 .product-selector-btn-active {
-  background-color: #ff6b35;
-  border-color: #ff6b35;
+  background-color: #1F82EC;
+  border-color: #1F82EC;
 }
 
 .product-selector-btn-text {
@@ -1825,8 +1825,8 @@ watch(
 }
 
 .product-selector-checkbox-checked {
-  background-color: #ff6b35;
-  border-color: #ff6b35;
+  background-color: #1F82EC;
+  border-color: #1F82EC;
 }
 
 .product-selector-checkbox-icon {
@@ -1843,7 +1843,7 @@ watch(
 
 .product-selector-footer-btn {
   padding: 14px;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
   border-radius: 8px;
   font-size: 16px;
@@ -2111,7 +2111,7 @@ watch(
 .rent-plan-modal-btn {
   width: 100%;
   height: 88rpx;
-  background: #FF6B35;
+  background: #1F82EC;
   border-radius: 12rpx;
   display: flex;
   align-items: center;

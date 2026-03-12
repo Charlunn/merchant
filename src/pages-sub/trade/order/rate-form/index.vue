@@ -486,7 +486,7 @@ onLoad((options) => {
   transition: border-color 0.2s;
   
   &:active {
-    border-color: var(--c-primary, #ff6b35);
+    border-color: var(--c-primary, #1F82EC);
   }
 }
 
@@ -516,7 +516,7 @@ onLoad((options) => {
 .rate-form-submit-btn {
   width: 100%;
   height: 44px;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: var(--radius-md, 8px);
   display: flex;
   align-items: center;

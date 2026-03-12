@@ -719,10 +719,10 @@ const handleViewToggle = () => {
   
   &-active {
     .sort-option-text {
-      color: #ff6b35;
+      color: #1F82EC;
     }
     .sort-option-arrow {
-      color: #ff6b35;
+      color: #1F82EC;
     }
   }
 }
@@ -849,7 +849,7 @@ const handleViewToggle = () => {
   }
   
   &-active {
-    background-color: #ff6b35;
+    background-color: #1F82EC;
     
     .pill-text {
       color: #ffffff;
@@ -911,16 +911,16 @@ const handleViewToggle = () => {
   
   &-reset {
     background-color: #ffffff;
-    border: 2rpx solid #ff6b35;
+    border: 2rpx solid #1F82EC;
     
     .panel-action-text {
-      color: #ff6b35;
+      color: #1F82EC;
     }
   }
   
   &-confirm {
-    background-color: #ff6b35;
-    border: 2rpx solid #ff6b35;
+    background-color: #1F82EC;
+    border: 2rpx solid #1F82EC;
     
     .panel-action-text {
       color: #ffffff;
@@ -1014,7 +1014,7 @@ const handleViewToggle = () => {
   }
   
   &-active {
-    background-color: #ff6b35;
+    background-color: #1F82EC;
     
     .filter-pill-text {
       color: #ffffff;

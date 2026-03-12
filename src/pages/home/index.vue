@@ -6,7 +6,7 @@
       <view class="store-info">
         <text class="store-name">Hi,XX官方旗舰店</text>
         <view class="location">
-          <image class="location-icon" src="/static/icons/position.png" mode="aspectFit" />
+          <image class="location-icon" src="/static/merchant/common/location-pin.png" mode="aspectFit" />
           <text class="location-text">宜宾市翠屏区</text>
         </view>
       </view>
@@ -31,19 +31,19 @@
     <!-- Action Grid -->
     <view class="action-grid">
       <view class="action-item" @click="navigateToStoreProduct">
-        <image class="action-icon" src="/static/favorite/shop.png" mode="aspectFit" />
+        <image class="action-icon" src="/static/merchant/home/action-store-product.png" mode="aspectFit" />
         <text class="action-text">店铺商品</text>
       </view>
       <view class="action-item" @click="navigateToMarketingTools">
-        <image class="action-icon" src="/static/icons/hot.png" mode="aspectFit" />
+        <image class="action-icon" src="/static/merchant/home/action-marketing-tools.png" mode="aspectFit" />
         <text class="action-text">营销工具</text>
       </view>
       <view class="action-item" @click="navigateToStoreRevenue">
-        <image class="action-icon" src="/static/wallet/icon-withdraw.png" mode="aspectFit" />
+        <image class="action-icon" src="/static/merchant/home/action-store-revenue.png" mode="aspectFit" />
         <text class="action-text">店铺营收</text>
       </view>
       <view class="action-item" @click="navigateToFinancial">
-        <image class="action-icon" src="/static/wallet/icon-bank-card.png" mode="aspectFit" />
+        <image class="action-icon" src="/static/merchant/home/action-financial-management.png" mode="aspectFit" />
         <text class="action-text">财务管理</text>
       </view>
     </view>
@@ -82,14 +82,14 @@
     <!-- Notifications -->
     <view class="notifications">
       <view class="notification-item">
-        <image class="notification-icon" src="/static/order/icon-warning.png" mode="aspectFit" />
+        <image class="notification-icon" src="/static/merchant/common/notice-dot.png" mode="aspectFit" />
         <view class="notification-content">
           <text class="notification-title">新订单通知</text>
           <text class="notification-desc">您有一条新的租赁订单消息请前往后台处理</text>
         </view>
       </view>
       <view class="notification-item">
-        <image class="notification-icon" src="/static/order/icon-warning.png" mode="aspectFit" />
+        <image class="notification-icon" src="/static/merchant/common/notice-dot.png" mode="aspectFit" />
         <view class="notification-content">
           <text class="notification-title">新订单通知</text>
           <text class="notification-desc">您有一条退租订单消息请前往后台处理</text>
@@ -115,15 +115,9 @@ const navigateToMarketingTools = () => {
 };
 
 const navigateToStoreRevenue = () => {
-  console.log('Navigating to Store Revenue...');
   uni.navigateTo({
     url: '/pages-sub/ops/store-revenue/index',
-    success: (res) => {
-      console.log('Navigate success', res);
-    },
     fail: (err) => {
-      console.error('Navigate failed', err);
-      // Fallback or alert
       uni.showToast({
         title: '跳转失败: ' + (err.errMsg || '未知错误'),
         icon: 'none'
@@ -138,23 +132,22 @@ const navigateToFinancial = () => {
   });
 };
 
-// No complex logic needed for static display
 onLoad(() => {
-  console.log('Merchant Workbench Loaded');
+  // 页面为静态展示，无额外初始化逻辑
 });
 </script>
 
 <style lang="scss" scoped>
 .page {
   padding: 30rpx;
-  background-color: #f5f5f5;
+  background-color: #f3f3f3;
   min-height: 100vh;
-  padding-bottom: 100rpx; // Space for tabbar
+  padding-bottom: 140rpx;
 }
 
 .header {
   margin-bottom: 40rpx;
-  padding-top: 40rpx; // Status bar padding simulation
+  padding-top: 40rpx;
   
   .title {
     font-size: 36rpx;
@@ -194,7 +187,7 @@ onLoad(() => {
 .stats-cards {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 40rpx;
+  margin-bottom: 52rpx;
   
   .card {
     flex: 1;
@@ -237,7 +230,7 @@ onLoad(() => {
   display: flex;
   justify-content: space-between;
   padding: 0 10rpx;
-  margin-bottom: 40rpx;
+  margin-bottom: 44rpx;
   
   .action-item {
     display: flex;
@@ -246,9 +239,9 @@ onLoad(() => {
     width: 25%;
     
     .action-icon {
-      width: 64rpx;
-      height: 64rpx;
-      margin-bottom: 16rpx;
+      width: 76rpx;
+      height: 76rpx;
+      margin-bottom: 14rpx;
     }
     
     .action-text {
@@ -260,9 +253,9 @@ onLoad(() => {
 
 .data-section {
   background-color: white;
-  padding: 30rpx;
+  padding: 30rpx 28rpx 10rpx;
   border-radius: 24rpx;
-  margin-bottom: 30rpx;
+  margin-bottom: 26rpx;
   
   .section-title {
     font-size: 30rpx;
@@ -299,9 +292,9 @@ onLoad(() => {
 .notifications {
   .notification-item {
     background-color: white;
-    padding: 30rpx;
+    padding: 32rpx 30rpx;
     border-radius: 24rpx;
-    margin-bottom: 20rpx;
+    margin-bottom: 22rpx;
     display: flex;
     align-items: flex-start;
     

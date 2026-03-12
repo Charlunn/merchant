@@ -216,7 +216,7 @@
             class="panel-swiper"
             :indicator-dots="panelPages.length > 1"
             indicator-color="rgba(0,0,0,0.3)"
-            indicator-active-color="#ff6b35"
+            indicator-active-color="#1F82EC"
             :circular="false"
             :style="{ height: panelHeightPx + 'px' }"
           >
@@ -1088,15 +1088,15 @@ const handleMessageAreaClick = () => {
 .chat-product-tag { 
   font-size: 20rpx; padding: 2rpx 10rpx; border-radius: 8rpx; line-height: 1.4;
 }
-.chat-product-tag.primary { background: #fff1e6; color: #ff6b35; border: 1rpx solid rgba(255,107,53,0.1); }
-.chat-product-tag.secondary { background: #fff1e6; color: #ff6b35; border: 1rpx solid rgba(255,107,53,0.1); } /* 统一用橙色标签风格 */
+.chat-product-tag.primary { background: #fff1e6; color: #1F82EC; border: 1rpx solid rgba(255,107,53,0.1); }
+.chat-product-tag.secondary { background: #fff1e6; color: #1F82EC; border: 1rpx solid rgba(255,107,53,0.1); } /* 统一用橙色标签风格 */
 
 /* 底部价格行 */
 .chat-product-footer-row { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
-.chat-product-price-box { display: flex; align-items: baseline; color: #ff6b35; line-height: 1; }
+.chat-product-price-box { display: flex; align-items: baseline; color: #1F82EC; line-height: 1; }
 .price-symbol { font-size: 24rpx; font-weight: bold; }
 .price-value { font-size: 40rpx; font-weight: bold; margin: 0 2rpx; font-family: DINAlternate-Bold, sans-serif; }
-.price-unit { font-size: 22rpx; color: #ff6b35; }
+.price-unit { font-size: 22rpx; color: #1F82EC; }
 
 .chat-product-btn { 
   margin: 0; padding: 0 32rpx; height: 60rpx; line-height: 60rpx;
@@ -1115,7 +1115,7 @@ const handleMessageAreaClick = () => {
 .chat-order-label { font-size: 24rpx; color: #999; }
 .chat-order-number { font-size: 24rpx; color: #666; font-family: monospace; }
 .chat-order-footer-row { display: flex; align-items: center; justify-content: space-between; margin-top: auto; }
-.chat-order-price { color: #ff6b35; font-size: 32rpx; font-weight: bold; }
+.chat-order-price { color: #1F82EC; font-size: 32rpx; font-weight: bold; }
 .chat-order-time { font-size: 22rpx; color: #999; }
 
 /* 底部区域 */
@@ -1177,7 +1177,7 @@ const handleMessageAreaClick = () => {
   position: absolute; left: 0; top: 0; width: 100%; height: 100%; 
   display: flex; align-items: center; justify-content: center; 
   z-index: 10; 
-  background: #ff6b35; 
+  background: #1F82EC; 
   border-radius: 50%;
   box-shadow: 0 4px 12px rgba(255, 107, 53, 0.3);
   transition: all 0.2s ease;
@@ -1187,7 +1187,7 @@ const handleMessageAreaClick = () => {
 .voice-center-img.recording { transform: scale(1.1); }
 .voice-wave-bars { display: flex; gap: 3px; height: 40px; align-items: center; }
 .voice-wave-bars.center { opacity: 0; pointer-events: none; } /* 隐藏中间波纹，因为被图标挡住了 */
-.wave-bar { width: 4px; background: #ff6b35; border-radius: 2px; }
+.wave-bar { width: 4px; background: #1F82EC; border-radius: 2px; }
 
 .voice-status-overlay {
   position: fixed; bottom: 400rpx; left: 50%; transform: translateX(-50%);

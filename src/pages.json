@@ -148,7 +148,36 @@
         {
           "path": "order/detail",
           "style": {
-            "navigationBarTitleText": "订单详情"
+            "navigationBarTitleText": "订单详情",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "order/deposit-orders",
+          "style": {
+            "navigationBarTitleText": "退押订单",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "order/expiring-orders",
+          "style": {
+            "navigationBarTitleText": "临期订单",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "order/abnormal-orders",
+          "style": {
+            "navigationBarTitleText": "异常订单",
+            "navigationStyle": "custom"
+          }
+        },
+        {
+          "path": "order/deposit-success",
+          "style": {
+            "navigationBarTitleText": "退还押金",
+            "navigationStyle": "custom"
           }
         },
         {
@@ -455,13 +484,15 @@
         {
           "path": "marketing-tools/index",
           "style": {
-            "navigationBarTitleText": "营销工具"
+            "navigationBarTitleText": "营销工具",
+            "navigationStyle": "custom"
           }
         },
         {
           "path": "store-revenue/index",
           "style": {
-            "navigationBarTitleText": "店铺营收"
+            "navigationBarTitleText": "店铺营收",
+            "navigationStyle": "custom"
           }
         },
         {

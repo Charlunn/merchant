@@ -96,7 +96,7 @@ const handleClose = async () => {
 .login-banner {
   background: linear-gradient(
     135deg,
-    var(--c-primary, #3cc51f) 0%,
+    var(--c-primary, #1F82EC) 0%,
     var(--c-secondary, #007aff) 100%
   );
   padding: var(--sp-sm, 8px) var(--sp-md, 16px);

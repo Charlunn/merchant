@@ -399,7 +399,7 @@ const handleConfirmReceipt = () => {
   uni.showModal({
     title: '提示',
     content: '确认已收到商品吗？',
-    confirmColor: '#ff6b35',
+    confirmColor: '#1F82EC',
     cancelColor: '#999999',
     success: (res) => {
       if (res.confirm) {
@@ -489,7 +489,7 @@ onLoad((options) => {
   width: 12rpx;
   height: 12rpx;
   border-radius: 999rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   flex-shrink: 0;
   margin-top: 18rpx;
 }
@@ -653,7 +653,7 @@ onLoad((options) => {
 
 .order-receive-product-tag-text {
   font-size: 10px;
-  color: #ff6b35;
+  color: #1F82EC;
   line-height: 1.2;
 }
 
@@ -664,7 +664,7 @@ onLoad((options) => {
 }
 
 .order-receive-product-credit-tag {
-  background: linear-gradient(90deg, #ff8f1f 0%, #ff6b35 100%);
+  background: linear-gradient(90deg, #ff8f1f 0%, #1F82EC 100%);
   border-radius: 4px;
   padding: 1px 4px;
   margin-right: 8px;
@@ -1136,8 +1136,8 @@ onLoad((options) => {
 }
 
 .order-receive-bottom-btn-primary {
-  background-color: #ff6b35;
-  border: 1px solid #ff6b35;
+  background-color: #1F82EC;
+  border: 1px solid #1F82EC;
 }
 
 .order-receive-bottom-btn-text {

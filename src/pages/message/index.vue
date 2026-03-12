@@ -1,12 +1,10 @@
-<template>
+﻿<template>
   <view class="message-page">
     <view class="message-navbar" :style="{ paddingTop: `${statusBarHeight}px` }">
       <view class="message-navbar-inner">
         <text class="message-navbar-title">消息</text>
       </view>
     </view>
-
-    <view class="message-top-gap"></view>
 
     <view class="message-list">
       <view
@@ -43,7 +41,7 @@ const messageList = ref([
   {
     id: 'msg_system_001',
     type: 'system',
-    avatar: '/static/message/system_active.png',
+    avatar: '/static/merchant/chat/system-notification.png',
     title: '系统通知',
     lastMsg: '您有一条新的租赁订单请前往后台处理',
     timeText: '16:25',
@@ -96,11 +94,11 @@ onMounted(() => {
 <style lang="scss" scoped>
 .message-page {
   min-height: 100vh;
-  background-color: #f6f6f6;
+  background-color: #f3f3f3;
 }
 
 .message-navbar {
-  background-color: #ffffff;
+  background-color: #fff;
 
   &-inner {
     height: 88rpx;
@@ -110,36 +108,32 @@ onMounted(() => {
   }
 
   &-title {
-    font-size: 40rpx;
-    line-height: 48rpx;
+    font-size: 32rpx;
+    line-height: 1;
     font-weight: 600;
-    color: #333333;
+    color: #333;
   }
 }
 
-.message-top-gap {
-  height: 16rpx;
-  background-color: #f3f3f3;
-}
-
 .message-list {
-  background-color: #ffffff;
+  margin-top: 16rpx;
+  background-color: #fff;
 }
 
 .message-item {
   position: relative;
   display: flex;
   align-items: center;
-  padding: 28rpx 34rpx 26rpx;
+  padding: 26rpx 30rpx;
 }
 
 .message-item::after {
   content: '';
   position: absolute;
-  left: 34rpx;
-  right: 34rpx;
+  left: 30rpx;
+  right: 30rpx;
   bottom: 0;
-  height: 1px;
+  height: 1rpx;
   background-color: #ededed;
 }
 
@@ -148,9 +142,9 @@ onMounted(() => {
 }
 
 .message-avatar {
-  width: 96rpx;
-  height: 96rpx;
-  border-radius: 18rpx;
+  width: 92rpx;
+  height: 92rpx;
+  border-radius: 16rpx;
   flex-shrink: 0;
   background-color: #e9e9e9;
 }
@@ -158,7 +152,7 @@ onMounted(() => {
 .message-content {
   min-width: 0;
   flex: 1;
-  margin-left: 22rpx;
+  margin-left: 20rpx;
 }
 
 .message-row {
@@ -174,16 +168,16 @@ onMounted(() => {
 .message-title {
   min-width: 0;
   flex: 1;
-  font-size: 38rpx;
-  line-height: 44rpx;
+  font-size: 32rpx;
+  line-height: 1.1;
   font-weight: 700;
   color: #2f2f2f;
 }
 
 .message-time {
-  margin-left: 16rpx;
-  font-size: 28rpx;
-  line-height: 38rpx;
+  margin-left: 14rpx;
+  font-size: 24rpx;
+  line-height: 1;
   color: #a3a3a3;
   flex-shrink: 0;
 }
@@ -191,8 +185,8 @@ onMounted(() => {
 .message-preview {
   min-width: 0;
   flex: 1;
-  font-size: 30rpx;
-  line-height: 40rpx;
+  font-size: 28rpx;
+  line-height: 1.2;
   color: #a9a9a9;
   white-space: nowrap;
   overflow: hidden;
@@ -202,12 +196,12 @@ onMounted(() => {
 .message-badge {
   min-width: 34rpx;
   height: 34rpx;
-  margin-left: 14rpx;
+  margin-left: 12rpx;
   padding: 0 8rpx;
   border-radius: 999rpx;
   background-color: #ef4444;
-  color: #ffffff;
-  font-size: 20rpx;
+  color: #fff;
+  font-size: 18rpx;
   line-height: 34rpx;
   text-align: center;
   box-sizing: border-box;

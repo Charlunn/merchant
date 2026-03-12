@@ -1039,8 +1039,8 @@ onLoad((options) => {
 }
 
 .order-return-bottom-btn-primary {
-  background-color: #ff6b35;
-  border: 1px solid #ff6b35;
+  background-color: #1F82EC;
+  border: 1px solid #1F82EC;
 }
 
 .order-return-bottom-btn-text {
@@ -1158,8 +1158,8 @@ onLoad((options) => {
 }
 
 .after-sale-modal-tab-active {
-  border-color: #ff6b35;
-  color: #ff6b35;
+  border-color: #1F82EC;
+  color: #1F82EC;
   background-color: rgba(255, 107, 53, 0.05);
 }
 
@@ -1170,7 +1170,7 @@ onLoad((options) => {
 .after-sale-modal-next-btn {
   width: 100%;
   height: 48px;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 8px;
   display: flex;
   align-items: center;
@@ -1352,9 +1352,9 @@ onLoad((options) => {
 }
 
 .refund-type-tab-active {
-  color: #ff6b35;
+  color: #1F82EC;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  border: 1px solid #ff6b35;
+  border: 1px solid #1F82EC;
 }
 
 .refund-reason-list {
@@ -1400,7 +1400,7 @@ onLoad((options) => {
 }
 
 .refund-reason-radio-active {
-  border-color: #ff6b35;
+  border-color: #1F82EC;
   background-color: rgba(255, 107, 53, 0.1);
 }
 
@@ -1408,6 +1408,6 @@ onLoad((options) => {
   width: 12px;
   height: 12px;
   border-radius: 50%;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
 }
 </style>

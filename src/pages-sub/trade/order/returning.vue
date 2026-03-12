@@ -307,7 +307,7 @@ onLoad((options) => {
   width: 12rpx;
   height: 12rpx;
   border-radius: 999rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   flex-shrink: 0;
   margin-top: 18rpx;
 }
@@ -479,8 +479,8 @@ onLoad((options) => {
 }
 
 .returning-bottom-btn-primary {
-  background-color: #ff6b35;
-  border: 1px solid #ff6b35;
+  background-color: #1F82EC;
+  border: 1px solid #1F82EC;
 }
 
 .returning-bottom-btn-text {

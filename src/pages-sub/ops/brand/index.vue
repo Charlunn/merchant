@@ -519,7 +519,7 @@ const handleProductClick = (product) => {
 .product-tag {
   font-size: 28rpx;
   font-weight: 500;
-  color: #ff6b35;
+  color: #1F82EC;
   border: none;
   border-radius: 999px;
   padding: 12rpx 24rpx;

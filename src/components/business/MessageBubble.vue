@@ -33,7 +33,7 @@ defineProps({
   
   &-sent {
     align-self: flex-end;
-    background-color: var(--c-primary, #3cc51f);
+    background-color: var(--c-primary, #1F82EC);
     color: #ffffff;
   }
   

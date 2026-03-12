@@ -1097,11 +1097,11 @@ const handleProductClick = (product) => {
   &-active {
     .category-brands-icon-wrapper {
       background-color: rgba(255, 107, 53, 0.1);
-      border: 2px solid #ff6b35;
+      border: 2px solid #1F82EC;
     }
     
     .category-brands-label {
-      color: #ff6b35;
+      color: #1F82EC;
       font-weight: 600;
     }
   }
@@ -1192,7 +1192,7 @@ const handleProductClick = (product) => {
   &-active {
     // 激活状态：基础20px，页数越多越小，最小12px
     width: calc(20px - max(0, var(--total-pages, 1) - 1) * 1.5px);
-    background-color: #ff6b35; // 橙色，与主题色一致
+    background-color: #1F82EC; // 橙色，与主题色一致
     min-width: 12px;
   }
 }
@@ -1252,7 +1252,7 @@ const handleProductClick = (product) => {
 }
 
 .category-search-btn {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 20px; // 更圆一点，与容器圆角协调
   padding: var(--sp-sm, 8px) var(--sp-lg, 24px); // 增大按钮尺寸
   cursor: pointer;
@@ -1500,7 +1500,7 @@ const handleProductClick = (product) => {
 
 .category-section-card-price {
   font-size: var(--fs-base, 16px);
-  color: #ff6b35;
+  color: #1F82EC;
   font-weight: var(--fw-bold, 700);
 }
 

@@ -1,263 +1,180 @@
 <template>
   <view class="page">
-    <!-- Header -->
-    <view class="header" :style="{ paddingTop: safeTop + 'px' }">
-      <view class="nav-bar">
-        <view class="back-btn" @click="handleBack">
-          <text class="back-icon">‹</text>
-        </view>
-        <text class="title">店铺营收</text>
-      </view>
-    </view>
+    <OverlayNavBar title="店铺营收" :withSpacer="true" />
 
-    <!-- Content -->
-    <scroll-view scroll-y class="content" :style="{ marginTop: (safeTop + 44) + 'px' }">
-      
-      <!-- Overview Section -->
+    <view class="content">
       <view class="section">
         <view class="section-header">
           <text class="section-title">营收数据概览</text>
-          <picker 
-            mode="selector" 
-            :range="overviewRanges" 
-            range-key="label" 
-            :value="overviewRangeIndex" 
-            @change="handleOverviewRangeChange"
-          >
-            <view class="picker-wrapper">
-              <text class="picker-text">{{ overviewRanges[overviewRangeIndex].label }}</text>
-              <text class="picker-arrow">▼</text>
-            </view>
-          </picker>
+          <view class="picker-trigger" @click="openOverviewPicker">
+            <text class="picker-text">{{ overviewRanges[overviewRangeIndex].label }}</text>
+            <image class="picker-arrow" src="/static/merchant/common/arrow-down.png" mode="aspectFit" />
+          </view>
         </view>
 
         <view class="data-grid">
-          <!-- Row 1 -->
-          <view class="data-item">
-            <text class="label">成交金额</text>
-            <text class="value">¥ 12345.56</text>
-            <view class="trend up">
+          <view class="data-item" v-for="item in overviewMetrics" :key="item.key">
+            <text class="label">{{ item.label }}</text>
+            <text class="value">{{ item.value }}</text>
+            <view class="trend" :class="item.trendType">
               <text>较昨日</text>
-              <text class="trend-icon">↑</text>
-              <text>1234.11</text>
-            </view>
-          </view>
-          <view class="data-item">
-            <text class="label">访问人数</text>
-            <text class="value">123456</text>
-            <view class="trend down">
-              <text>较昨日</text>
-              <text class="trend-icon">↓</text>
-              <text>1234.11</text>
-            </view>
-          </view>
-          <view class="data-item">
-            <text class="label">成交人数</text>
-            <text class="value">123456</text>
-            <view class="trend down">
-              <text>较昨日</text>
-              <text class="trend-icon">↓</text>
-              <text>1234.11</text>
-            </view>
-          </view>
-
-          <!-- Row 2 -->
-          <view class="data-item">
-            <text class="label">客单价</text>
-            <text class="value">¥ 12345.56</text>
-            <view class="trend up">
-              <text>较昨日</text>
-              <text class="trend-icon">↑</text>
-              <text>1234.11</text>
-            </view>
-          </view>
-          <view class="data-item">
-            <text class="label">退款金额</text>
-            <text class="value">¥ 123</text>
-            <view class="trend down">
-              <text>较昨日</text>
-              <text class="trend-icon">↓</text>
-              <text>1234.11</text>
-            </view>
-          </view>
-          <view class="data-item">
-            <text class="label">退还押金</text>
-            <text class="value">¥ 1234</text>
-            <view class="trend down">
-              <text>较昨日</text>
-              <text class="trend-icon">↓</text>
-              <text>1234.11</text>
+              <text class="trend-icon">{{ item.trendType === 'up' ? '↑' : '↓' }}</text>
+              <text>{{ item.trendValue }}</text>
             </view>
           </view>
         </view>
       </view>
 
-      <!-- Chart Section -->
-      <view class="section">
+      <view class="section chart-section">
         <view class="section-header">
           <text class="section-title">店铺成交额</text>
-          <picker 
-            mode="selector" 
-            :range="yearRanges" 
-            :value="yearRangeIndex" 
-            @change="handleYearRangeChange"
-          >
-            <view class="picker-wrapper">
-              <text class="picker-text">{{ yearRanges[yearRangeIndex] }}年</text>
-              <text class="picker-arrow">▼</text>
-            </view>
-          </picker>
+          <view class="picker-trigger" @click="openYearPicker">
+            <text class="picker-text">{{ yearRanges[yearRangeIndex] }}年</text>
+            <image class="picker-arrow" src="/static/merchant/common/arrow-down.png" mode="aspectFit" />
+          </view>
         </view>
-        
+
         <view class="chart-container">
-          <qiun-data-charts 
-            type="column"
-            :opts="chartOpts"
-            :chartData="chartData"
-            :canvas2d="true"
-            canvasId="revenueChart"
-          />
-          <!-- <view style="height: 200px; display: flex; align-items: center; justify-content: center; background-color: #f0f0f0;">
-            <text>Chart Temporarily Disabled</text>
-          </view> -->
+          <view class="chart-bars">
+            <view
+              class="bar-item"
+              v-for="(item, idx) in chartSeries"
+              :key="item.month"
+              @click="selectedBarIndex = idx"
+            >
+              <view v-if="selectedBarIndex === idx" class="bar-badge">¥{{ selectedRevenueAmount }}</view>
+              <view class="bar" :class="{ active: selectedBarIndex === idx }" :style="{ height: `${item.height}%` }"></view>
+              <text class="bar-label" :class="{ active: selectedBarIndex === idx }">{{ item.month }}</text>
+            </view>
+          </view>
         </view>
       </view>
 
-      <!-- Bottom List -->
       <view class="list-section">
         <view class="list-item">
           <text class="list-label">已退还押金</text>
-          <text class="list-value">¥ 123456.00</text>
+          <text class="list-value">¥123456.00</text>
         </view>
         <view class="list-item">
           <text class="list-label">未退还押金</text>
-          <text class="list-value">¥ 123456.00</text>
+          <text class="list-value">¥123456.00</text>
         </view>
       </view>
+      <view class="bottom-space" />
+    </view>
 
-    </scroll-view>
+    <view v-if="showOverviewPicker" class="mask" @click="cancelOverviewPicker">
+      <view class="sheet" @click.stop>
+        <view class="sheet-header">
+          <text class="sheet-action cancel" @click="cancelOverviewPicker">取消</text>
+          <text class="sheet-title">营收数据时间</text>
+          <text class="sheet-action confirm" @click="confirmOverviewPicker">确定</text>
+        </view>
+        <picker-view class="sheet-picker" :value="[tempOverviewIndex]" indicator-style="height: 84rpx" @change="handleOverviewPickerChange">
+          <picker-view-column>
+            <view v-for="item in overviewRanges" :key="item.value" class="sheet-item">{{ item.label }}</view>
+          </picker-view-column>
+        </picker-view>
+      </view>
+    </view>
+
+    <view v-if="showYearPicker" class="mask" @click="cancelYearPicker">
+      <view class="sheet" @click.stop>
+        <view class="sheet-header">
+          <text class="sheet-action cancel" @click="cancelYearPicker">取消</text>
+          <text class="sheet-title">营收数据时间</text>
+          <text class="sheet-action confirm" @click="confirmYearPicker">确定</text>
+        </view>
+        <picker-view class="sheet-picker" :value="[tempYearIndex]" indicator-style="height: 84rpx" @change="handleYearPickerChange">
+          <picker-view-column>
+            <view v-for="(year, idx) in yearRanges" :key="`${year}-${idx}`" class="sheet-item">{{ year }}年</view>
+          </picker-view-column>
+        </picker-view>
+      </view>
+    </view>
   </view>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { navigateBack } from '@/utils/router'
+import { computed, ref } from 'vue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 
-const safeTop = ref(0)
-
-// Overview Picker Data
 const overviewRanges = ref([
   { label: '昨天', value: 'yesterday' },
   { label: '近7天', value: '7days' },
   { label: '近30天', value: '30days' },
   { label: '近60天', value: '60days' },
-  { label: '近90天', value: '90days' }
+  { label: '近90天', value: '90days' },
 ])
-const overviewRangeIndex = ref(1) // Default to "近7天"
+const overviewRangeIndex = ref(1)
 
-const handleOverviewRangeChange = (e) => {
-  overviewRangeIndex.value = e.detail.value
-  // TODO: Fetch data for new range
-}
-
-// Chart Picker Data
 const currentYear = new Date().getFullYear()
-const yearRanges = ref([
-  currentYear,
-  currentYear - 1,
-  currentYear - 2,
-  currentYear - 3,
-  currentYear - 4
+const yearRanges = ref([currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4])
+const yearRangeIndex = ref(0)
+
+const showOverviewPicker = ref(false)
+const showYearPicker = ref(false)
+const tempOverviewIndex = ref(overviewRangeIndex.value)
+const tempYearIndex = ref(yearRangeIndex.value)
+
+const selectedBarIndex = ref(3)
+const selectedRevenueAmount = ref('123456.56')
+
+const monthlyRevenue = ref([60, 40, 50, 80, 40, 60, 40, 45, 60, 50, 70, 70])
+
+const chartSeries = computed(() => {
+  const max = Math.max(...monthlyRevenue.value)
+  return monthlyRevenue.value.map((value, idx) => ({
+    month: String(idx + 1).padStart(2, '0'),
+    value,
+    height: Math.max(20, Math.round((value / max) * 100)),
+  }))
+})
+
+const overviewMetrics = ref([
+  { key: 'amount', label: '成交金额', value: '¥12345.56', trendType: 'up', trendValue: '1234.11' },
+  { key: 'visitor', label: '访问人数', value: '123456', trendType: 'down', trendValue: '1234.11' },
+  { key: 'buyer', label: '成交人数', value: '123456', trendType: 'down', trendValue: '1234.11' },
+  { key: 'unit', label: '客单价', value: '¥12345.56', trendType: 'up', trendValue: '1234.11' },
+  { key: 'refund', label: '退款金额', value: '¥123', trendType: 'down', trendValue: '1234.11' },
+  { key: 'deposit', label: '退还押金', value: '¥1234', trendType: 'down', trendValue: '1234.11' },
 ])
-const yearRangeIndex = ref(0) // Default to current year
 
-const handleYearRangeChange = (e) => {
-  yearRangeIndex.value = e.detail.value
-  // TODO: Fetch chart data for new year
+const openOverviewPicker = () => {
+  tempOverviewIndex.value = overviewRangeIndex.value
+  showOverviewPicker.value = true
 }
 
-// Chart Data
-const chartData = ref({
-  categories: ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12"],
-  series: [
-    {
-      name: "成交额",
-      data: [60, 40, 50, 80, 40, 60, 40, 45, 60, 50, 70, 70],
-      textColor: '#666666',
-      textSize: 12,
-      format: 'yAxisDemo1',
-      itemStyle: {
-        color: (params) => {
-          // Highlight the 4th bar (index 3)
-          return params.dataIndex === 3 ? '#1890ff' : '#40a9ff'; 
-        }
-      }
-    }
-  ]
-})
-
-// Chart Options
-const chartOpts = ref({
-  color: ["#1890ff"],
-  padding: [15, 15, 0, 5],
-  enableScroll: false,
-  legend: { show: false },
-  xAxis: {
-    disableGrid: true,
-    axisLine: false,
-    labelCount: 12, // Show all labels
-    fontSize: 12
-  },
-  yAxis: {
-    disabled: true, // Hide Y axis as per screenshot
-    disableGrid: true,
-    data: [{
-      min: 0
-    }]
-  },
-  extra: {
-    column: {
-      type: "group",
-      width: 10, // Thin bars
-      activeBgColor: "#000000",
-      activeBgOpacity: 0.08,
-      linearType: "custom",
-      seriesGap: 5,
-      categoryGap: 2,
-      labelPosition: "outside"
-    },
-    tooltip: {
-        showBox: true,
-        bgColor: '#e6f7ff',
-        fontColor: '#1890ff',
-        borderRadius: 4,
-        borderWidth: 0,
-        bgOpacity: 0.9,
-        formatter: (item, category, index, opts) => {
-            return '¥' + item.data
-        }
-    },
-    markLine: {
-      type: 'dash',
-      dashLength: 5,
-      data: []
-    }
-  }
-})
-
-const handleBack = () => {
-  navigateBack()
+const cancelOverviewPicker = () => {
+  showOverviewPicker.value = false
 }
 
-onMounted(() => {
-  const systemInfo = uni.getSystemInfoSync()
-  const safeArea = systemInfo.safeArea
-  if (safeArea) {
-    safeTop.value = safeArea.top || systemInfo.statusBarHeight || 0
-  } else {
-    safeTop.value = systemInfo.statusBarHeight || 0
-  }
-})
+const handleOverviewPickerChange = e => {
+  tempOverviewIndex.value = e.detail.value[0]
+}
+
+const confirmOverviewPicker = () => {
+  overviewRangeIndex.value = tempOverviewIndex.value
+  showOverviewPicker.value = false
+}
+
+const openYearPicker = () => {
+  tempYearIndex.value = yearRangeIndex.value
+  showYearPicker.value = true
+}
+
+const cancelYearPicker = () => {
+  showYearPicker.value = false
+}
+
+const handleYearPickerChange = e => {
+  tempYearIndex.value = e.detail.value[0]
+}
+
+const confirmYearPicker = () => {
+  yearRangeIndex.value = tempYearIndex.value
+  showYearPicker.value = false
+}
 </script>
 
 <style lang="scss" scoped>
@@ -266,89 +183,47 @@ onMounted(() => {
   background-color: #f5f6f7;
 }
 
-.header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  background-color: #fff;
-  z-index: 100;
-  border-bottom: 1rpx solid #eee;
-}
-
-.nav-bar {
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.back-btn {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  width: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.back-icon {
-  font-size: 32px;
-  color: #333;
-  font-weight: 300;
-}
-
-.title {
-  font-size: 17px;
-  font-weight: 500;
-  color: #333;
-}
-
 .content {
-  padding: 12px;
+  padding: 12rpx;
   box-sizing: border-box;
 }
 
 .section {
   background-color: #fff;
-  border-radius: 8px;
-  padding: 16px;
-  margin-bottom: 12px;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  margin-bottom: 14rpx;
 }
 
 .section-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 18rpx;
 }
 
 .section-title {
-  font-size: 16px;
-  font-weight: bold;
+  font-size: 32rpx;
+  font-weight: 700;
   color: #333;
 }
 
-.picker-wrapper {
+.picker-trigger {
   display: flex;
   align-items: center;
 }
 
 .picker-text {
-  font-size: 14px;
-  color: #666;
+  font-size: 28rpx;
+  color: #333;
 }
 
 .picker-arrow {
-  font-size: 12px;
-  color: #999;
-  margin-left: 4px;
+  width: 16rpx;
+  height: 10rpx;
+  margin-left: 8rpx;
 }
 
-/* Data Grid */
 .data-grid {
   display: flex;
   flex-wrap: wrap;
@@ -356,70 +231,124 @@ onMounted(() => {
 
 .data-item {
   width: 33.33%;
-  margin-bottom: 20px;
+  margin-bottom: 20rpx;
 }
 
 .label {
-  font-size: 12px;
+  font-size: 24rpx;
   color: #999;
-  margin-bottom: 8px;
+  margin-bottom: 10rpx;
   display: block;
-  white-space: nowrap; /* Prevent wrapping */
+  white-space: nowrap;
 }
 
 .value {
-  font-size: 18px;
-  font-weight: bold;
+  font-size: 38rpx;
+  font-weight: 700;
   color: #333;
-  margin-bottom: 4px;
+  margin-bottom: 6rpx;
   display: block;
 }
 
 .trend {
   display: flex;
   align-items: center;
-  font-size: 10px;
+  font-size: 22rpx;
   color: #999;
 }
 
 .trend-icon {
-  margin: 0 2px;
-  font-size: 12px;
+  margin: 0 4rpx;
+  font-size: 22rpx;
 }
 
-.trend.up {
-  color: #999;
+.trend.up .trend-icon,
+.trend.up :last-child {
+  color: #1bb134;
 }
 
-.trend.up .trend-icon, .trend.up :last-child {
-  color: #52c41a; /* Green for up */
+.trend.down .trend-icon,
+.trend.down :last-child {
+  color: #d21f1f;
 }
 
-.trend.down {
-  color: #999;
+.chart-section {
+  padding-bottom: 16rpx;
 }
 
-.trend.down .trend-icon, .trend.down :last-child {
-  color: #ff4d4f; /* Red for down */
-}
-
-/* Chart */
 .chart-container {
   width: 100%;
-  height: 200px;
+  padding-top: 34rpx;
+  overflow: hidden;
 }
 
-/* Bottom List */
+.chart-bars {
+  height: 360rpx;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.bar-item {
+  width: 46rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  position: relative;
+  height: 100%;
+}
+
+.bar {
+  width: 12rpx;
+  border-radius: 10rpx;
+  background: #5ca6f5;
+  transition: all 0.2s;
+}
+
+.bar.active {
+  background: #1F82EC;
+}
+
+.bar-badge {
+  position: absolute;
+  top: 10rpx;
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: 150rpx;
+  text-align: center;
+  padding: 6rpx 10rpx;
+  border-radius: 8rpx;
+  background: #e6f1fb;
+  font-size: 28rpx;
+  color: #1F82EC;
+  white-space: nowrap;
+}
+
+.bar-label {
+  margin-top: 12rpx;
+  font-size: 30rpx;
+  color: #333;
+}
+
+.bar-label.active {
+  color: #fff;
+  background: #1F82EC;
+  border-radius: 20rpx;
+  padding: 0 10rpx;
+}
+
 .list-section {
   background-color: #fff;
-  padding: 0 16px;
+  padding: 0 22rpx;
+  border-radius: 12rpx;
 }
 
 .list-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  height: 50px;
+  height: 88rpx;
   border-bottom: 1rpx solid #eee;
 }
 
@@ -428,13 +357,73 @@ onMounted(() => {
 }
 
 .list-label {
-  font-size: 14px;
-  color: #666;
+  font-size: 32rpx;
+  color: #333;
 }
 
 .list-value {
-  font-size: 14px;
+  font-size: 34rpx;
   color: #333;
   font-weight: 500;
+}
+
+.mask {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: flex-end;
+  z-index: 1000;
+}
+
+.sheet {
+  width: 100%;
+  background: #fff;
+  border-radius: 28rpx 28rpx 0 0;
+  overflow: hidden;
+}
+
+.sheet-header {
+  height: 92rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 30rpx;
+  border-bottom: 1rpx solid #f0f0f0;
+}
+
+.sheet-title {
+  font-size: 32rpx;
+  color: #333;
+  font-weight: 600;
+}
+
+.sheet-action {
+  font-size: 30rpx;
+}
+
+.sheet-action.cancel {
+  color: #999;
+}
+
+.sheet-action.confirm {
+  color: #1F82EC;
+}
+
+.sheet-picker {
+  width: 100%;
+  height: 420rpx;
+}
+
+.sheet-item {
+  height: 84rpx;
+  line-height: 84rpx;
+  text-align: center;
+  font-size: 32rpx;
+  color: #333;
+}
+
+.bottom-space {
+  height: 20rpx;
 }
 </style>

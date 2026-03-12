@@ -352,7 +352,7 @@ const handleRecharge = async () => {
 .recharge-section-indicator {
   width: 6rpx;
   height: 32rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 3rpx;
 }
 
@@ -493,7 +493,7 @@ const handleRecharge = async () => {
 }
 
 .custom-amount-btn-confirm {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
 }
 
@@ -505,7 +505,7 @@ const handleRecharge = async () => {
 .recharge-submit-btn {
   width: 100%;
   height: 96rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 48rpx;
   color: #ffffff;
   font-size: 32rpx;

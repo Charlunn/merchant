@@ -167,7 +167,7 @@ onMounted(() => {
 
 .more-recommend-item-price {
   font-size: 14px;
-  color: #ff6b35;
+  color: #1F82EC;
   font-weight: 700;
 }
 

@@ -471,7 +471,7 @@ const handleCancelAfterSale = () => {
   uni.showModal({
     title: '提示',
     content: '确认要撤销售后申请吗？',
-    confirmColor: '#ff6b35',
+    confirmColor: '#1F82EC',
     cancelColor: '#999999',
     success: (res) => {
       if (res.confirm) {
@@ -487,7 +487,7 @@ const handleReturnAction = () => {
     uni.showModal({
       title: '预约上门',
       content: '确认预约上门取件吗？',
-      confirmColor: '#ff6b35',
+      confirmColor: '#1F82EC',
       cancelColor: '#999999',
       success: (res) => {
         if (res.confirm) {
@@ -520,7 +520,7 @@ const handleSubmitLogistics = () => {
   uni.showModal({
     title: '提交物流信息',
     content: '确认提交物流单号吗？',
-    confirmColor: '#ff6b35',
+    confirmColor: '#1F82EC',
     cancelColor: '#999999',
     success: (res) => {
       if (res.confirm) {
@@ -643,7 +643,7 @@ const updateStatusCardContent = (stepIndex) => {
   transition: all 0.3s;
   
   &.active {
-    // border-color: #ff6b35;
+    // border-color: #1F82EC;
     background-color: #ffffff;
   }
 }
@@ -655,7 +655,7 @@ const updateStatusCardContent = (stepIndex) => {
   margin-bottom: var(--sp-xs, 4px);
   
   .return-method-item.active & {
-    color: #ff6b35;
+    color: #1F82EC;
   }
 }
 
@@ -664,7 +664,7 @@ const updateStatusCardContent = (stepIndex) => {
   color: var(--c-text-secondary, #969799);
   
   .return-method-item.active & {
-    color: #ff6b35;
+    color: #1F82EC;
   }
 }
 
@@ -712,7 +712,7 @@ const updateStatusCardContent = (stepIndex) => {
   
   &.price {
     text {
-      color: #ff6b35;
+      color: #1F82EC;
       font-weight: var(--fw-medium, 500);
     }
   }
@@ -898,7 +898,7 @@ const updateStatusCardContent = (stepIndex) => {
     transform: translateY(-50%);
     width: 3px;
     height: 60%;
-    background-color: #ff6b35;
+    background-color: #1F82EC;
     border-radius: 0 2px 2px 0;
   }
 }
@@ -908,7 +908,7 @@ const updateStatusCardContent = (stepIndex) => {
   color: var(--c-text-secondary, #969799);
   
   .date-item.active & {
-    color: #ff6b35;
+    color: #1F82EC;
     font-weight: var(--fw-medium, 500);
   }
 }
@@ -931,7 +931,7 @@ const updateStatusCardContent = (stepIndex) => {
   transition: all 0.3s;
   
   &.active {
-    border-color: #ff6b35;
+    border-color: #1F82EC;
     background-color: #ffffff;
   }
 }
@@ -941,7 +941,7 @@ const updateStatusCardContent = (stepIndex) => {
   color: var(--c-text-primary, #323233);
   
   .time-item.active & {
-    color: #ff6b35;
+    color: #1F82EC;
     font-weight: var(--fw-medium, 500);
   }
 }
@@ -971,7 +971,7 @@ const updateStatusCardContent = (stepIndex) => {
 }
 
 .confirm-btn {
-  color: #ff6b35;
+  color: #1F82EC;
   font-weight: var(--fw-bold, 700);
 }
 
@@ -979,7 +979,7 @@ const updateStatusCardContent = (stepIndex) => {
 .return-action-btn {
   margin: 0 var(--sp-md, 16px) var(--sp-md, 16px);
   height: 44px;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: var(--radius-md, 8px);
   display: flex;
   align-items: center;
@@ -1029,8 +1029,8 @@ const updateStatusCardContent = (stepIndex) => {
 
 .return-logistics-btn {
   padding: 0 var(--sp-md, 16px);
-  background-color: #ff6b35;
-  border: 1px solid #ff6b35;
+  background-color: #1F82EC;
+  border: 1px solid #1F82EC;
   border-radius: var(--radius-md, 8px);
   font-size: var(--fs-base, 14px);
   font-weight: var(--fw-medium, 500);
@@ -1072,13 +1072,13 @@ const updateStatusCardContent = (stepIndex) => {
 }
 
 .after-sale-steps__dot--active {
-  background: #ff6b35;
-  border-color: #ff6b35;
+  background: #1F82EC;
+  border-color: #1F82EC;
 }
 
 .after-sale-steps__dot--completed {
   background: #ffffff;
-  border-color: #ff6b35;
+  border-color: #1F82EC;
 }
 
 .after-sale-steps__seg {
@@ -1090,7 +1090,7 @@ const updateStatusCardContent = (stepIndex) => {
 }
 
 .after-sale-steps__seg--active {
-  background: #ff6b35;
+  background: #1F82EC;
 }
 
 .after-sale-steps__labels {
@@ -1332,8 +1332,8 @@ const updateStatusCardContent = (stepIndex) => {
 }
 
 .after-sale-bottom-btn-primary {
-  background-color: #ff6b35;
-  border: 1px solid #ff6b35;
+  background-color: #1F82EC;
+  border: 1px solid #1F82EC;
 }
 
 .after-sale-bottom-btn-text {

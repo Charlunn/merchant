@@ -639,7 +639,7 @@ onMounted(() => {
     // 激活状态：基础20px，页数越多越小，最小12px
     // 公式：20px - (页数-1) * 1.5px，最小12px
     width: calc(20px - max(0, var(--total-pages, 1) - 1) * 1.5px);
-    background-color: #ff6b35; // 橙色，与主题色一致
+    background-color: #1F82EC; // 橙色，与主题色一致
     min-width: 12px;
   }
 }

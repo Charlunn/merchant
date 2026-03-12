@@ -435,7 +435,7 @@ const handlePhoneLoginTap = async (e) => {
 }
 
 .mine-login-sheet-btn-primary {
-  background: linear-gradient(135deg, #ff8c42 0%, #ff6b35 100%);
+  background: linear-gradient(135deg, #ff8c42 0%, #1F82EC 100%);
   color: #ffffff;
   
   &:active {
@@ -491,7 +491,7 @@ const handlePhoneLoginTap = async (e) => {
 }
 
 .profile-label .required {
-  color: #ff6b35;
+  color: #1F82EC;
   margin-left: 4rpx;
 }
 
@@ -545,7 +545,7 @@ const handlePhoneLoginTap = async (e) => {
   background-color: #ffffff;
   
   &:focus {
-    border-color: #ff6b35;
+    border-color: #1F82EC;
   }
 }
 

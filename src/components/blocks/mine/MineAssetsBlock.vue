@@ -129,9 +129,9 @@ const handleFavoritesClick = () => {
   .asset-recharge {
     padding: 8rpx 20rpx;
     background-color: #ffffff;
-    border: 1rpx solid #FF6B35;
+    border: 1rpx solid #1F82EC;
     border-radius: 8rpx;
-    color: #FF6B35;
+    color: #1F82EC;
     font-size: 22rpx;
     white-space: nowrap;
     flex-shrink: 0;

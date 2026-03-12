@@ -87,7 +87,7 @@ const handleClick = () => {
 
   &-price {
     font-size: var(--fs-base, 16px);
-    color: #ff6b35;
+    color: #1F82EC;
     font-weight: var(--fw-bold, 700);
   }
 

@@ -87,7 +87,7 @@ const handleRetry = () => {
   width: 40rpx;
   height: 40rpx;
   border: 4rpx solid #f3f3f3;
-  border-top: 4rpx solid #ff6b35;
+  border-top: 4rpx solid #1F82EC;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -120,7 +120,7 @@ const handleRetry = () => {
 .connection-retry-primary-btn {
   padding: 0 32rpx;
   height: 56rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 9999rpx;
   display: flex;
   align-items: center;

@@ -187,7 +187,7 @@ onLoad((options) => {
 }
 
 :deep(.product-reviews-tabs .tabs-item-active) {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
   border-bottom: none;
 }

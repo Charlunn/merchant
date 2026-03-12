@@ -551,11 +551,11 @@ onMounted(() => {
   width: 24px;
   height: 3px;
   border-radius: 999px;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
 }
 
 .hot-rank-nav-item-active .hot-rank-nav-text {
-  color: #ff6b35;
+  color: #1F82EC;
   font-weight: var(--fw-medium, 500);
 }
 
@@ -626,7 +626,7 @@ onMounted(() => {
 
 .hot-rank-card-price {
   font-size: var(--fs-base, 16px);
-  color: #ff6b35;
+  color: #1F82EC;
   font-weight: var(--fw-bold, 700);
 }
 

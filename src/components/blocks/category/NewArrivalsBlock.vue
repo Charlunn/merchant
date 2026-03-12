@@ -358,7 +358,7 @@ onMounted(() => {
 
 .new-arrivals-card-price {
   font-size: 16px;
-  color: #ff6b35;
+  color: #1F82EC;
   font-weight: 700;
 }
 </style>

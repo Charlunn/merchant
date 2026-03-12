@@ -32,7 +32,7 @@
         @touchend="isPressing = false"
         @touchcancel="isPressing = false"
       >
-        <text class="overlay-navbar__back-icon">‹</text>
+        <view class="overlay-navbar__back-icon"></view>
       </view>
       <view v-else class="overlay-navbar__placeholder"></view>
       
@@ -367,10 +367,13 @@ const handleBack = () => {
     cursor: pointer;
     
     &-icon {
-      font-size: var(--nav-back-icon-size, 36px);
-      color: var(--nav-back-color, #323233);
-      line-height: 1;
-      font-weight: var(--nav-back-weight, 300);
+      width: 16px;
+      height: 16px;
+      border-left: 2px solid var(--nav-back-color, #323233);
+      border-bottom: 2px solid var(--nav-back-color, #323233);
+      transform: rotate(45deg);
+      box-sizing: border-box;
+      margin-left: 6px;
     }
     
     &--active {

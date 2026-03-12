@@ -37,7 +37,7 @@ const handleToggle = () => {
   transition: background-color 0.3s;
   
   &-active {
-    background-color: var(--c-primary, #3cc51f);
+    background-color: var(--c-primary, #1F82EC);
   }
   
   &-handle {

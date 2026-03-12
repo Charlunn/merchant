@@ -323,7 +323,7 @@ const handleAction = async (btn, item) => {
     uni.showModal({
       title: '提示',
       content: '确认要取消该订单吗？',
-      confirmColor: '#ff6b35',
+      confirmColor: '#1F82EC',
       success: async (res) => {
         if (res.confirm) {
           try {
@@ -340,7 +340,7 @@ const handleAction = async (btn, item) => {
     uni.showModal({
       title: '提示',
       content: '确认要删除该订单吗？',
-      confirmColor: '#ff6b35',
+      confirmColor: '#1F82EC',
       success: (res) => {
         if (res.confirm) {
           // TODO: 调用删除接口，目前暂无删除接口，前端隐藏或调用取消
@@ -365,7 +365,7 @@ const handleAction = async (btn, item) => {
     uni.showModal({
       title: '提示',
       content: '确认已收到商品？',
-      confirmColor: '#ff6b35',
+      confirmColor: '#1F82EC',
       success: async (res) => {
         if (res.confirm) {
           try {
@@ -596,7 +596,7 @@ onUnmounted(() => {
 
   &-active {
     .order-tab-text {
-      color: #ff6b35;
+      color: #1F82EC;
       font-weight: var(--fw-bold, 700);
     }
 
@@ -608,7 +608,7 @@ onUnmounted(() => {
       transform: translateX(-50%);
       width: 24px;
       height: 3px;
-      background-color: #ff6b35;
+      background-color: #1F82EC;
       border-radius: 2px;
     }
   }
@@ -659,7 +659,7 @@ onUnmounted(() => {
   &-active {
     background-color: #fff0eb;
     .order-status-text {
-      color: #ff6b35;
+      color: #1F82EC;
       font-weight: 500;
     }
   }
@@ -709,7 +709,7 @@ onUnmounted(() => {
 
 .order-status-text-right {
   font-size: 14px;
-  color: #ff6b35;
+  color: #1F82EC;
 }
 
 .card-body {
@@ -796,7 +796,7 @@ onUnmounted(() => {
 }
 
 .credit-tag {
-  background: linear-gradient(90deg, #ff8f1f 0%, #ff6b35 100%);
+  background: linear-gradient(90deg, #ff8f1f 0%, #1F82EC 100%);
   border-radius: 4px;
   padding: 1px 4px;
   margin-right: 8px;
@@ -897,8 +897,8 @@ onUnmounted(() => {
   background-color: #fff;
   
   &.primary-btn {
-    border-color: #ff6b35;
-    color: #ff6b35;
+    border-color: #1F82EC;
+    color: #1F82EC;
     background-color: #fff;
   }
   

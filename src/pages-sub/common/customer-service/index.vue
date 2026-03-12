@@ -542,7 +542,7 @@ const handleSubmit = async () => {
   .phone-error {
     margin-top: 8rpx;
     font-size: 24rpx;
-    color: #ff6b35;
+    color: #1F82EC;
   }
 }
 
@@ -559,7 +559,7 @@ const handleSubmit = async () => {
   .submit-btn {
     width: 100%;
     height: 88rpx;
-    background-color: #ff6b35;
+    background-color: #1F82EC;
     color: #ffffff;
     border: none;
     border-radius: var(--radius-md, 8px);

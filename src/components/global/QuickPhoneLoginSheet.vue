@@ -216,7 +216,7 @@ const handleGetPhoneNumber = async (e) => {
 }
 
 .quick-login-sheet-btn-primary {
-  background: linear-gradient(135deg, #ff8c42 0%, #ff6b35 100%);
+  background: linear-gradient(135deg, #ff8c42 0%, #1F82EC 100%);
   color: #ffffff;
   margin-bottom: 18rpx;
 

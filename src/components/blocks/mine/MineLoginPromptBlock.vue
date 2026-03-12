@@ -82,7 +82,7 @@ const handlePhoneNumberLogin = async (e) => {
   
   &-btn {
     padding: var(--sp-xs, 4px) var(--sp-md, 16px);
-    background-color: var(--c-primary, #3cc51f);
+    background-color: var(--c-primary, #1F82EC);
     color: #ffffff;
     border-radius: var(--radius-full, 9999px);
     font-size: var(--fs-sm, 12px);

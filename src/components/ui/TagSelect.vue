@@ -81,8 +81,8 @@ const handleTagClick = (tag) => {
     transition: all 0.2s;
     
     &-active {
-      background-color: var(--c-primary, #3cc51f);
-      border-color: var(--c-primary, #3cc51f);
+      background-color: var(--c-primary, #1F82EC);
+      border-color: var(--c-primary, #1F82EC);
       color: #ffffff;
     }
     

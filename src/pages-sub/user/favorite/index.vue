@@ -243,7 +243,7 @@ const handleGoShop = (item) => {
   position: relative;
   
   &.filter-tab-active {
-    color: #ff6b35;
+    color: #1F82EC;
     font-weight: 600;
     
     &::after {
@@ -254,7 +254,7 @@ const handleGoShop = (item) => {
       transform: translateX(-50%);
       width: 60rpx;
       height: 4rpx;
-      background-color: #ff6b35;
+      background-color: #1F82EC;
       border-radius: 2rpx;
     }
   }
@@ -328,7 +328,7 @@ const handleGoShop = (item) => {
 
 .item-price {
   font-size: 28rpx;
-  color: #ff6b35;
+  color: #1F82EC;
   font-weight: 600;
 }
 
@@ -351,7 +351,7 @@ const handleGoShop = (item) => {
   justify-content: center;
   gap: 8rpx;
   padding: 12rpx 24rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 40rpx;
   color: #ffffff;
   font-size: 24rpx;
@@ -424,7 +424,7 @@ const handleGoShop = (item) => {
 }
 
 .modal-btn-confirm {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
 }
 </style>

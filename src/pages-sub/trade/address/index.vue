@@ -331,7 +331,7 @@ onMounted(() => {
   position: absolute;
   top: 0;
   right: 0;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
   font-size: 14px;
   padding: 8px 18px;
@@ -403,7 +403,7 @@ onMounted(() => {
 }
 
 .address-add-btn {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   color: #ffffff;
   padding: 14px;
   border-radius: 8px;

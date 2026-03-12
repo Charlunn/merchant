@@ -868,7 +868,7 @@ onLoad((options) => {
 .rental-period-header-hint {
   display: block;
   font-size: 24rpx;
-  color: #ff6b35;
+  color: #1F82EC;
   line-height: 1.5;
   text-align: center;
 }
@@ -900,8 +900,8 @@ onLoad((options) => {
 }
 
 .rental-period-day-btn-active {
-  background-color: #ff6b35;
-  border-color: #ff6b35;
+  background-color: #1F82EC;
+  border-color: #1F82EC;
 }
 
 .rental-period-day-btn-text {
@@ -1056,7 +1056,7 @@ onLoad((options) => {
 }
 
 .rental-period-day-selected {
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 8rpx;
   
   .rental-period-day-text {
@@ -1196,7 +1196,7 @@ onLoad((options) => {
 
 .rental-period-date-arrow {
   font-size: 32rpx;
-  color: #ff6b35;
+  color: #1F82EC;
   margin-bottom: 12rpx;
 }
 
@@ -1221,7 +1221,7 @@ onLoad((options) => {
 .rental-period-confirm-btn {
   flex: 1;
   height: 88rpx;
-  background-color: #ff6b35;
+  background-color: #1F82EC;
   border-radius: 44rpx;
   display: flex;
   align-items: center;
@@ -1264,7 +1264,7 @@ onLoad((options) => {
   border-radius: 8rpx;
   
   .rental-period-day-text {
-    color: #ff6b35;
+    color: #1F82EC;
     font-weight: 500;
   }
 }
