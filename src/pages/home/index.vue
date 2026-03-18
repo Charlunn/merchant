@@ -1,30 +1,27 @@
 <template>
-  <view class="page">
-    <!-- Header -->
-    <view class="header">
-      <view class="title">工作台</view>
-      <view class="store-info">
-        <text class="store-name">Hi,XX官方旗舰店</text>
-        <view class="location">
-          <image class="location-icon" src="/static/merchant/common/location-pin.png" mode="aspectFit" />
-          <text class="location-text">宜宾市翠屏区</text>
-        </view>
+  <!-- Header -->
+    <view class="work-navbar" :style="{ paddingTop: `${statusBarHeight}px` }">
+      <view class="work-navbar-inner">
+        <text class="work-navbar-title">工作台</text>
       </view>
     </view>
+  <view class="work-navbar-placeholder" :style="{ height: `calc(${statusBarHeight}px + 88rpx)` }" />
+  <view class="page">
+    
 
     <!-- Stats Cards -->
     <view class="stats-cards">
       <view class="card blue">
         <text class="label">今日成交额</text>
-        <text class="value">¥12341.56</text>
+        <text class="value">¥{{ formatMoney(workbenchData.todayRevenueAmount) }}</text>
       </view>
       <view class="card red">
         <text class="label">今日订单量</text>
-        <text class="value">1234</text>
+        <text class="value">{{ formatCount(workbenchData.todayOrderCount) }}</text>
       </view>
       <view class="card orange">
         <text class="label">今日退款额</text>
-        <text class="value">¥1234.56</text>
+        <text class="value">¥{{ formatMoney(workbenchData.todayRefundAmount) }}</text>
       </view>
     </view>
 
@@ -52,29 +49,9 @@
     <view class="data-section">
       <view class="section-title">店铺数据</view>
       <view class="data-grid">
-        <view class="data-item">
-          <text class="data-value">¥2,853.4万</text>
-          <text class="data-label">成交金额</text>
-        </view>
-        <view class="data-item">
-          <text class="data-value">24.4万</text>
-          <text class="data-label">成交订单数</text>
-        </view>
-        <view class="data-item">
-          <text class="data-value">1,327万</text>
-          <text class="data-label">成交人数</text>
-        </view>
-        <view class="data-item">
-          <text class="data-value">3,244万</text>
-          <text class="data-label">商品访客数</text>
-        </view>
-        <view class="data-item">
-          <text class="data-value">1,255万</text>
-          <text class="data-label">退款金额</text>
-        </view>
-        <view class="data-item">
-          <text class="data-value">2.5万</text>
-          <text class="data-label">退款订单数</text>
+        <view class="data-item" v-for="item in dataMetrics" :key="item.key">
+          <text class="data-value">{{ item.value }}</text>
+          <text class="data-label">{{ item.label }}</text>
         </view>
       </view>
     </view>
@@ -100,41 +77,145 @@
 </template>
 
 <script setup>
-import { onLoad } from "@dcloudio/uni-app";
+import { computed, ref, onMounted} from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import { useAuthStore } from '@/store/auth'
+import { fetchWorkbenchData, normalizeWorkbenchData } from '@/services/workbench'
+const statusBarHeight = ref(0)
+const authStore = useAuthStore()
+const workbenchData = ref(normalizeWorkbenchData())
+
+const formatMoney = (value) => {
+  const num = Number(value)
+  return Number.isFinite(num) ? num.toFixed(2) : '0.00'
+}
+
+const formatCount = (value) => {
+  const num = Number(value)
+  if (!Number.isFinite(num)) return '0'
+  return String(Math.max(0, Math.round(num)))
+}
+
+const storeName = computed(() => {
+  if (workbenchData.value.merchantName) {
+    return `Hi,${workbenchData.value.merchantName}`
+  }
+  return 'Hi,商家工作台'
+})
+
+const locationText = computed(() => {
+  if (workbenchData.value.contactPhone) {
+    const contactPerson = workbenchData.value.contactPerson || '店铺联系人'
+    return `${contactPerson} ${workbenchData.value.contactPhone}`
+  }
+  return authStore.isLoggedIn ? '请完善店铺联系信息' : '登录后展示店铺数据'
+})
+
+const dataMetrics = computed(() => {
+  return [
+    {
+      key: 'totalRevenueAmount',
+      label: '成交金额',
+      value: `¥${formatMoney(workbenchData.value.totalRevenueAmount)}`
+    },
+    {
+      key: 'totalOrderCount',
+      label: '成交订单数',
+      value: formatCount(workbenchData.value.totalOrderCount)
+    },
+    {
+      key: 'totalCustomerCount',
+      label: '成交人数',
+      value: formatCount(workbenchData.value.totalCustomerCount)
+    },
+    {
+      key: 'totalVisitorCount',
+      label: '商品访客数',
+      value: formatCount(workbenchData.value.totalVisitorCount)
+    },
+    {
+      key: 'totalRefundAmount',
+      label: '退款金额',
+      value: `¥${formatMoney(workbenchData.value.totalRefundAmount)}`
+    },
+    {
+      key: 'refundOrderCount',
+      label: '退款订单数',
+      value: formatCount(workbenchData.value.refundOrderCount)
+    }
+  ]
+})
+
+const loadWorkbenchData = async () => {
+  if (!authStore.isLoggedIn) {
+    workbenchData.value = normalizeWorkbenchData()
+    return
+  }
+
+  try {
+    workbenchData.value = await fetchWorkbenchData()
+  } catch (error) {
+    console.error('[home] load workbench data failed', error)
+  }
+}
+
+const ensureLogin = () => {
+  if (authStore.isLoggedIn) return true
+
+  uni.showToast({
+    title: '请先登录',
+    icon: 'none'
+  })
+  uni.navigateTo({
+    url: `/pages-sub/user/auth/index?redirect=${encodeURIComponent('/pages/home/index')}`
+  })
+  return false
+}
 
 const navigateToStoreProduct = () => {
+  if (!ensureLogin()) return
   uni.navigateTo({
     url: '/pages-sub/ops/store-product/index'
-  });
-};
+  })
+}
 
 const navigateToMarketingTools = () => {
+  if (!ensureLogin()) return
   uni.navigateTo({
     url: '/pages-sub/ops/marketing-tools/index'
-  });
-};
+  })
+}
 
 const navigateToStoreRevenue = () => {
+  if (!ensureLogin()) return
   uni.navigateTo({
     url: '/pages-sub/ops/store-revenue/index',
     fail: (err) => {
       uni.showToast({
         title: '跳转失败: ' + (err.errMsg || '未知错误'),
         icon: 'none'
-      });
+      })
     }
-  });
-};
+  })
+}
 
 const navigateToFinancial = () => {
+  if (!ensureLogin()) return
   uni.navigateTo({
     url: '/pages-sub/ops/financial/index'
-  });
-};
-
-onLoad(() => {
-  // 页面为静态展示，无额外初始化逻辑
-});
+  })
+}
+onMounted(() => {
+  try {
+    const systemInfo = uni.getSystemInfoSync()
+    statusBarHeight.value = systemInfo.statusBarHeight || 0
+  } catch (error) {
+    statusBarHeight.value = 0
+  }
+})
+onShow(() => {
+  loadWorkbenchData()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -156,7 +237,6 @@ onLoad(() => {
     margin-bottom: 40rpx;
     color: #333;
   }
-  
   .store-info {
     .store-name {
       font-size: 34rpx;
@@ -324,5 +404,31 @@ onLoad(() => {
       }
     }
   }
+}
+.work-navbar {
+  background-color: #fff;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100;
+
+  &-inner {
+    height: 88rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &-title {
+    font-size: 32rpx;
+    line-height: 1;
+    font-weight: 600;
+    color: #333;
+  }
+}
+
+.work-navbar-placeholder {
+  width: 100%;
 }
 </style>

@@ -29,7 +29,7 @@
         
         <view class="info-row">
           <text class="label">成新度</text>
-          <text class="value">99新</text>
+          <text class="value">{{ conditionText }}</text>
         </view>
         
         <view class="info-row">
@@ -54,9 +54,7 @@
       <view class="card">
         <view class="card-title">商品标签</view>
         <view class="tags-container">
-          <view class="tag">iPhone</view>
-          <view class="tag">99新</view>
-          <view class="tag">信用免押</view>
+          <view class="tag" v-for="(tag, index) in tagList" :key="index">{{ tag }}</view>
         </view>
       </view>
 
@@ -121,22 +119,22 @@
         
         <view class="info-row">
           <text class="label">配送信息</text>
-          <text class="value">付款后24小时内发货</text>
+          <text class="value">{{ deliveryText }}</text>
         </view>
         
         <view class="info-row">
           <text class="label">归还政策</text>
-          <text class="value">满180天归还包邮</text>
+          <text class="value">{{ returnPolicyText }}</text>
         </view>
         
         <view class="info-row">
           <text class="label">参数信息</text>
-          <text class="value params-text">苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行</text>
+          <text class="value params-text">{{ paramsInfoText }}</text>
         </view>
         
         <view class="info-row">
           <text class="label">服务内容</text>
-          <text class="value">包邮</text>
+          <text class="value">{{ serviceContentText }}</text>
         </view>
       </view>
 
@@ -145,29 +143,44 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
-import { onLoad } from "@dcloudio/uni-app";
-import { navigateBack } from "@/utils/router";
-import { getSpuDetail, parseSpuDetailResponse } from "@/services/product";
+import { ref, onMounted } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { navigateBack } from '@/utils/router'
+import { getSpuDetail, parseSpuDetailResponse } from '@/services/product'
+import { getMerchantGoodsDetail, parseMerchantGoodsDetailResponse } from '@/services/merchantGoods'
 
-const safeTop = ref(0);
-const titleText = ref("");
-const priceText = ref("");
-const creditFree = ref(true); // Default checked as per screenshot
-const depositAmount = ref(1234);
-const stock = ref(1234);
-const productImages = ref([]);
+const safeTop = ref(0)
+const sourceType = ref('user')
+const titleText = ref('')
+const priceText = ref('')
+const creditFree = ref(true)
+const depositAmount = ref(0)
+const stock = ref(0)
+const conditionText = ref('--')
+const tagList = ref([])
+const productImages = ref([])
+const deliveryText = ref('付款后24小时内发货')
+const returnPolicyText = ref('满180天归还包邮')
+const paramsInfoText = ref('苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行')
+const serviceContentText = ref('包邮')
 
-// Options for chips
-const selectorModelOptions = ref([]);
-const selectorRentalOptions = ref([]);
-const selectorColorOptions = ref([]);
-const selectorStorageOptions = ref([]);
-const selectorPeriodOptions = ref([]);
+const selectorModelOptions = ref([])
+const selectorRentalOptions = ref([])
+const selectorColorOptions = ref([])
+const selectorStorageOptions = ref([])
+const selectorPeriodOptions = ref([])
+
+const defaultImages = [
+  '/static/icons/iPhoneIcon.png',
+  '/static/icons/iPhoneIcon.png',
+  '/static/icons/iPhoneIcon.png',
+  '/static/icons/iPhoneIcon.png',
+  '/static/icons/iPhoneIcon.png'
+]
 
 const handleBack = () => {
-  navigateBack();
-};
+  navigateBack()
+}
 
 const handlePreviewImage = (index, images) => {
   if (!images || images.length === 0) return
@@ -177,109 +190,230 @@ const handlePreviewImage = (index, images) => {
   })
 }
 
-onMounted(() => {
-  const systemInfo = uni.getSystemInfoSync();
-  const safeArea = systemInfo.safeArea;
-  if (safeArea) {
-    safeTop.value = safeArea.top || systemInfo.statusBarHeight || 0;
-  } else {
-    safeTop.value = systemInfo.statusBarHeight || 0;
-  }
-});
-
-onLoad(async (options) => {
-  const productId = options.id || "";
-  
-  if (productId) {
-    try {
-      const resp = await getSpuDetail(productId);
-      const detail = parseSpuDetailResponse(resp);
-      if (detail) {
-        titleText.value = detail.name || "Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新品上新";
-        const daily = detail.dailyRent ?? detail.rentalPrice;
-        priceText.value = daily != null ? `¥${daily}/天` : "¥5.21/天";
-        depositAmount.value = Number(detail.deposit) || 1234;
-        
-        // Mock images if empty
-        if (detail.images && detail.images.length > 0) {
-          productImages.value = detail.images;
-        } else {
-          productImages.value = [
-            '/static/images/iphone17.png',
-            '/static/images/iphone17.png',
-            '/static/images/iphone17.png',
-            '/static/images/iphone17.png',
-            '/static/images/iphone17.png'
-          ];
-        }
-
-        const opt = detail.optionMap || {};
-        const toOpts = (arr) => Array.from(arr || []).map(v => ({ label: v, value: v }));
-        
-        selectorColorOptions.value = detail.colorOptions?.length ? detail.colorOptions : (opt["颜色"] ? toOpts(opt["颜色"]) : [
-          { label: '银色' }, { label: '星宇橙' }, { label: '深蓝色' }, { label: '随机颜色' }
-        ]);
-        
-        selectorStorageOptions.value = detail.storageOptions?.length ? detail.storageOptions : (opt["内存"] ? toOpts(opt["内存"]) : [
-          { label: '256G' }, { label: '512G' }, { label: '1TB' }
-        ]);
-        
-        selectorModelOptions.value = detail.modelOptions?.length ? detail.modelOptions : [
-          { label: 'iPhone17' }, { label: 'iPhone17 por' }, { label: 'iPhone17 por max' }
-        ];
-        
-        selectorRentalOptions.value = detail.rentalOptions?.length ? detail.rentalOptions : [
-          { label: '随租随还/随时购买' }, 
-          { label: '到期可归还/续租/购买' },
-          { label: '随租随还(1个月起)/随时购买' },
-          { label: '随租随还(6个月起)/随时购买' }
-        ];
-
-        selectorPeriodOptions.value = detail.periodOptions?.length ? detail.periodOptions : [
-          { label: '90天' }, { label: '180天' }, { label: '365天' }, { label: '400天' }
-        ];
-      }
-    } catch (e) {
-      // Fallback mock data if fetch fails
-      setupMockData();
+function normalizeOptionList(source = [], fallback = []) {
+  const result = []
+  const seen = new Set()
+  const addOption = (item) => {
+    if (!item) return
+    let label = ''
+    let value = ''
+    if (typeof item === 'string' || typeof item === 'number') {
+      label = String(item).trim()
+      value = label
+    } else {
+      label = String(item.label ?? item.attrValue ?? item.value ?? item.name ?? '').trim()
+      value = String(item.value ?? item.id ?? label).trim()
     }
-  } else {
-    setupMockData();
+    if (!label || seen.has(label)) return
+    seen.add(label)
+    result.push({ label, value: value || label })
   }
-});
+  source.forEach(addOption)
+  fallback.forEach(addOption)
+  return result
+}
+
+function normalizeImageList(images = []) {
+  const list = []
+  const seen = new Set()
+  images.forEach((item) => {
+    const text = String(item || '').trim()
+    if (!text || seen.has(text)) return
+    seen.add(text)
+    list.push(text)
+  })
+  return list
+}
+
+function getConditionText(tags = [], fallback = '--') {
+  const fromTag = tags.find((tag) => /新/.test(String(tag)))
+  if (fromTag) return String(fromTag)
+  return fallback || '--'
+}
+
+function applyCommonDetail(detail = {}) {
+  titleText.value = detail.name || '商品详情'
+  const daily = detail.dailyRent ?? detail.rentalPrice
+  priceText.value = daily !== undefined && daily !== null && daily !== '' ? `¥${daily}/天` : '--'
+  depositAmount.value = Number(detail.deposit) || 0
+  stock.value = Number(detail.totalInventory ?? detail.stock ?? 0) || 0
+  creditFree.value = Boolean(detail.creditFree)
+  const imageList = normalizeImageList(detail.images || [])
+  productImages.value = imageList.length ? imageList : defaultImages
+}
+
+function applyUserDetail(detail = {}) {
+  applyCommonDetail(detail)
+  tagList.value = ['iPhone', '99新', '信用免押']
+  conditionText.value = getConditionText(tagList.value, '99新')
+  deliveryText.value = '付款后24小时内发货'
+  returnPolicyText.value = '满180天归还包邮'
+  serviceContentText.value = '包邮'
+  paramsInfoText.value = '苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行'
+
+  const optionMap = detail.optionMap || {}
+  const toArray = (setLike) => Array.from(setLike || [])
+
+  selectorColorOptions.value = normalizeOptionList(
+    detail.colorOptions || [],
+    toArray(optionMap['颜色'])
+  )
+  selectorStorageOptions.value = normalizeOptionList(
+    detail.storageOptions || [],
+    toArray(optionMap['内存'])
+  )
+  selectorModelOptions.value = normalizeOptionList(
+    detail.modelOptions || [],
+    ['iPhone17', 'iPhone17 pro', 'iPhone17 pro max']
+  )
+  selectorRentalOptions.value = normalizeOptionList(
+    detail.rentalOptions || [],
+    ['随租随还/随时购买', '到期可归还/续租/购买', '随租随还(1个月起)/随时购买', '随租随还(6个月起)/随时购买']
+  )
+  selectorPeriodOptions.value = normalizeOptionList(
+    detail.periodOptions || [],
+    ['90天', '180天', '365天', '400天']
+  )
+}
+
+function applyMerchantDetail(detail = {}) {
+  applyCommonDetail(detail)
+
+  const tags = Array.isArray(detail.tags) ? detail.tags : []
+  const fallbackTags = [detail.brandName, detail.categoryName].filter(Boolean)
+  tagList.value = normalizeOptionList(tags, fallbackTags).map((item) => item.label)
+  if (!tagList.value.length) {
+    tagList.value = ['暂无标签']
+  }
+  conditionText.value = getConditionText(tagList.value, detail.conditionText || '--')
+
+  const optionMap = detail.optionMap || {}
+  const mapValues = (key) => Array.from(optionMap[key] || [])
+  const skuNameFallback = (detail.skuList || []).map((sku) => sku?.skuName).filter(Boolean)
+  const leaseNameFallback = (detail.leasePlanList || []).map((plan) => plan?.planName).filter(Boolean)
+  const leasePeriodFallback = (detail.leasePlanList || [])
+    .map((plan) => (plan?.minDays || plan?.maxDays ? `${plan.minDays || 0}-${plan.maxDays || 0}天` : ''))
+    .filter(Boolean)
+
+  selectorColorOptions.value = normalizeOptionList(
+    detail.colorOptions || [],
+    mapValues('颜色')
+  )
+  selectorStorageOptions.value = normalizeOptionList(
+    detail.storageOptions || [],
+    mapValues('内存')
+  )
+  selectorModelOptions.value = normalizeOptionList(
+    detail.modelOptions || [],
+    skuNameFallback
+  )
+  selectorRentalOptions.value = normalizeOptionList(
+    detail.rentalOptions || [],
+    leaseNameFallback
+  )
+  selectorPeriodOptions.value = normalizeOptionList(
+    detail.periodOptions || [],
+    leasePeriodFallback
+  )
+
+  deliveryText.value = detail.deliveryHour
+    ? `付款后${detail.deliveryHour}小时内发货`
+    : '以商家配送说明为准'
+
+  if (detail.minRentalDays || detail.maxRentalDays) {
+    const min = Number(detail.minRentalDays) || 0
+    const max = Number(detail.maxRentalDays) || 0
+    returnPolicyText.value = `支持${min}-${max}天租期`
+  } else {
+    returnPolicyText.value = '以商家归还政策为准'
+  }
+
+  serviceContentText.value = Number(detail.freeDelivery) === 1 ? '包邮' : '不包邮'
+  paramsInfoText.value = [
+    detail.brandName,
+    detail.categoryName,
+    detail.features,
+    detail.accessories,
+    detail.description
+  ].filter(Boolean).join(' | ') || '--'
+}
+
+async function loadUserDetail(productId) {
+  const resp = await getSpuDetail(productId)
+  const detail = parseSpuDetailResponse(resp)
+  if (!detail) {
+    throw new Error(resp?.msg || '获取商品详情失败')
+  }
+  applyUserDetail(detail)
+}
+
+async function loadMerchantDetail(productId) {
+  const resp = await getMerchantGoodsDetail(productId)
+  if (resp?.code && Number(resp.code) !== 200) {
+    throw new Error(resp?.msg || '获取商家商品详情失败')
+  }
+  const detail = parseMerchantGoodsDetailResponse(resp)
+  if (!detail) {
+    throw new Error('商家商品详情为空')
+  }
+  applyMerchantDetail(detail)
+}
+
+onMounted(() => {
+  const systemInfo = uni.getSystemInfoSync()
+  const safeArea = systemInfo.safeArea
+  if (safeArea) {
+    safeTop.value = safeArea.top || systemInfo.statusBarHeight || 0
+  } else {
+    safeTop.value = systemInfo.statusBarHeight || 0
+  }
+})
+
+onLoad(async (options = {}) => {
+  const productId = options.id || options.spuId || ''
+  sourceType.value = options.source === 'merchant' ? 'merchant' : 'user'
+
+  if (!productId) {
+    setupMockData()
+    return
+  }
+
+  try {
+    if (sourceType.value === 'merchant') {
+      try {
+        await loadMerchantDetail(productId)
+        return
+      } catch (error) {
+        console.warn('[product-detail] load merchant detail failed, fallback to user detail', error)
+      }
+    }
+    await loadUserDetail(productId)
+  } catch (error) {
+    console.error('[product-detail] load detail failed', error)
+    setupMockData()
+  }
+})
 
 const setupMockData = () => {
-  titleText.value = "Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新品上新";
-  priceText.value = "¥5.21/天";
-  depositAmount.value = 1234;
-  stock.value = 1234;
-  productImages.value = [
-    '/static/icons/iPhoneIcon.png',
-    '/static/icons/iPhoneIcon.png',
-    '/static/icons/iPhoneIcon.png',
-    '/static/icons/iPhoneIcon.png',
-    '/static/icons/iPhoneIcon.png'
-  ];
-  
-  selectorModelOptions.value = [
-    { label: 'iPhone17' }, { label: 'iPhone17 por' }, { label: 'iPhone17 por max' }
-  ];
-  selectorRentalOptions.value = [
-    { label: '随租随还/随时购买' }, 
-    { label: '到期可归还/续租/购买' },
-    { label: '随租随还(1个月起)/随时购买' },
-    { label: '随租随还(6个月起)/随时购买' }
-  ];
-  selectorColorOptions.value = [
-    { label: '银色' }, { label: '星宇橙' }, { label: '深蓝色' }, { label: '随机颜色' }
-  ];
-  selectorStorageOptions.value = [
-    { label: '256G' }, { label: '512G' }, { label: '1TB' }
-  ];
-  selectorPeriodOptions.value = [
-    { label: '90天' }, { label: '180天' }, { label: '365天' }, { label: '400天' }
-  ];
-};
+  titleText.value = 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新品上新'
+  priceText.value = '¥5.21/天'
+  depositAmount.value = 1234
+  stock.value = 1234
+  creditFree.value = true
+  conditionText.value = '99新'
+  tagList.value = ['iPhone', '99新', '信用免押']
+  productImages.value = defaultImages
+  deliveryText.value = '付款后24小时内发货'
+  returnPolicyText.value = '满180天归还包邮'
+  serviceContentText.value = '包邮'
+  paramsInfoText.value = '苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行'
+
+  selectorModelOptions.value = normalizeOptionList(['iPhone17', 'iPhone17 pro', 'iPhone17 pro max'])
+  selectorRentalOptions.value = normalizeOptionList(['随租随还/随时购买', '到期可归还/续租/购买', '随租随还(1个月起)/随时购买', '随租随还(6个月起)/随时购买'])
+  selectorColorOptions.value = normalizeOptionList(['银色', '星宇橙', '深蓝色', '随机颜色'])
+  selectorStorageOptions.value = normalizeOptionList(['256G', '512G', '1TB'])
+  selectorPeriodOptions.value = normalizeOptionList(['90天', '180天', '365天', '400天'])
+}
 </script>
 
 <style lang="scss" scoped>

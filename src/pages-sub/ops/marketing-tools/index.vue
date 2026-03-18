@@ -14,7 +14,15 @@
     </view>
 
     <view class="content">
-      <view class="coupon-list">
+      <view v-if="loading" class="loading-state">
+        <text>加载中...</text>
+      </view>
+
+      <view v-else-if="visibleCoupons.length === 0" class="empty-state">
+        <text>{{ currentTab === 0 ? '暂无生效中优惠券' : '暂无已过期优惠券' }}</text>
+      </view>
+
+      <view v-else class="coupon-list">
         <view
           class="coupon-card"
           v-for="coupon in visibleCoupons"
@@ -41,14 +49,14 @@
                 <text class="coupon-type">{{ coupon.typeText }}</text>
               </view>
               <text class="coupon-name">{{ coupon.name }}</text>
-              <text class="coupon-time">领取时间：{{ coupon.time }}</text>
+              <text class="coupon-time">有效信息：{{ coupon.time }}</text>
             </view>
           </view>
 
           <view class="coupon-footer" @click="toggleExpand(coupon.id)">
             <view class="footer-left">
               <view class="dot"></view>
-              <text class="footer-text">指定商品可用</text>
+              <text class="footer-text">{{ coupon.scopeText }}</text>
             </view>
             <view class="footer-right">
               <text class="footer-text">其他说明</text>
@@ -71,74 +79,144 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
+import { useAuthStore } from '@/store/auth'
+import { getMerchantCouponList } from '@/services/coupon'
 
+const authStore = useAuthStore()
 const currentTab = ref(0)
+const loading = ref(false)
+const couponList = ref([])
+const redirectingToLogin = ref(false)
 
-const couponList = ref([
-  {
-    id: 1,
-    status: 'active',
-    amount: '9.5',
-    unit: '折',
-    condition: '续租满180天可用',
-    typeText: '租赁券',
-    name: '苹果手机专属续租租金券',
-    time: '2026.1.22-2026.2.22',
+const COUPON_TYPE_TEXT_MAP = {
+  1: '租赁券',
+  2: '购买券',
+  3: '续租券'
+}
+
+const USE_TYPE_TEXT_MAP = {
+  1: '全场通用',
+  2: '指定商品可用'
+}
+
+const toNumber = (value, defaultValue = 0) => {
+  const num = Number(value)
+  return Number.isFinite(num) ? num : defaultValue
+}
+
+const formatMoney = (value) => {
+  const num = toNumber(value, NaN)
+  if (!Number.isFinite(num)) return '0'
+  return Number.isInteger(num) ? String(num) : num.toFixed(2)
+}
+
+const formatDate = (dateValue) => {
+  if (!dateValue) return ''
+  const date = new Date(dateValue)
+  if (Number.isNaN(date.getTime())) return ''
+
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}.${month}.${day}`
+}
+
+const formatDateRange = (startTime, endTime) => {
+  const start = formatDate(startTime)
+  const end = formatDate(endTime)
+  if (start && end) return `${start}-${end}`
+  return start || end || '长期有效'
+}
+
+const resolveCouponTimeText = (item) => {
+  if (toNumber(item.isFixedUseTime) === 1 && (item.useStartTime || item.useEndTime)) {
+    return formatDateRange(item.useStartTime, item.useEndTime)
+  }
+  if (item.receiveStartTime || item.receiveEndTime) {
+    return formatDateRange(item.receiveStartTime, item.receiveEndTime)
+  }
+  if (toNumber(item.days) > 0) {
+    return `领取后${toNumber(item.days)}天内有效`
+  }
+  return '长期有效'
+}
+
+const isCouponExpired = (item) => {
+  if (toNumber(item.status) !== 1) return true
+  const expireTime = item.useEndTime || item.receiveEndTime || item.endTime
+  if (!expireTime) return false
+  const timestamp = Date.parse(expireTime)
+  if (!Number.isFinite(timestamp)) return false
+  return timestamp < Date.now()
+}
+
+const buildCouponRules = (item) => {
+  const minPrice = toNumber(item.minPrice)
+  const rules = [
+    minPrice > 0 ? `订单满${formatMoney(minPrice)}元可用` : '无门槛可用',
+    `使用范围：${USE_TYPE_TEXT_MAP[toNumber(item.useType)] || '全场通用'}`
+  ]
+
+  if (toNumber(item.isLimit) === 1) {
+    const totalCount = toNumber(item.totalCount)
+    const remainCount = toNumber(item.lastTotal)
+    rules.push(`剩余数量：${remainCount}/${totalCount}`)
+  }
+
+  if (toNumber(item.days) > 0) {
+    rules.push(`有效期：领取后${toNumber(item.days)}天内`)
+  } else if (item.useStartTime || item.useEndTime) {
+    rules.push(`有效期：${formatDateRange(item.useStartTime, item.useEndTime)}`)
+  }
+
+  return rules
+}
+
+const mapMerchantCoupon = (item) => {
+  const hasDiscount = item.discount !== null && item.discount !== undefined && Number(item.discount) > 0
+  const amount = hasDiscount ? formatMoney(toNumber(item.discount) * 10) : formatMoney(item.money)
+
+  return {
+    id: item.id,
+    status: isCouponExpired(item) ? 'expired' : 'active',
+    amount,
+    unit: hasDiscount ? '折' : '¥',
+    condition: toNumber(item.minPrice) > 0 ? `满${formatMoney(item.minPrice)}元可用` : '无门槛可用',
+    scopeText: USE_TYPE_TEXT_MAP[toNumber(item.useType)] || '全场通用',
+    typeText: item.couponTypeText || COUPON_TYPE_TEXT_MAP[toNumber(item.couponType)] || '优惠券',
+    name: item.name || '未命名优惠券',
+    time: resolveCouponTimeText(item),
     expanded: false,
-    rules: ['仅限指定商品使用'],
-  },
-  {
-    id: 2,
-    status: 'active',
-    amount: '9.5',
-    unit: '折',
-    condition: '续租满180天可用',
-    typeText: '购买券',
-    name: '苹果手机专属续租租金券金...',
-    time: '2026.1.22-2026.2.22',
-    expanded: true,
-    rules: [
-      '此优惠券应在券面标示及系统提示的有效期内使用，过期则自动作废；',
-      '此优惠券只可抵扣下单租金，即此优惠券不可抵扣续租租金、运费等，亦不可用于兑换现金，不可找零等；',
-      '此优惠券不支持拆分使用，且不能叠加平台其他优惠进行使用；',
-      '此优惠券实际可抵扣的金额，以订单详情页显示的优惠金额为准，对于已优惠部分的金额，不可开具发票；',
-      '若租赁方案中存在不可使用此优惠券的限制，即使满足其他使用条件，只要此券无法使用，即视为该限制生效；',
-      '此优惠券一经使用，且若订单未取消，任何情况下无法退回；',
-      '如用户通过非法手段获取、使用此优惠券，租赁平台有权直接取消或限制用户参与相关优惠活动的资格，并保留追究用户相关法律责任的权利；',
-      '租赁平台对此优惠券拥有最终的解释权。',
-    ],
-  },
-  {
-    id: 3,
-    status: 'expired',
-    amount: '9.5',
-    unit: '折',
-    condition: '续租满180天可用',
-    typeText: '租赁券',
-    name: '苹果手机专属续租租金券',
-    time: '2026.1.22-2026.2.22',
-    expanded: false,
-    rules: ['仅限指定商品使用'],
-  },
-  {
-    id: 4,
-    status: 'expired',
-    amount: '3000',
-    unit: '¥',
-    condition: '满10000元可用',
-    typeText: '续租券',
-    name: '苹果手机专属续租租金券',
-    time: '2026.1.22-2026.2.22',
-    expanded: false,
-    rules: ['仅限指定商品使用'],
-  },
-])
+    rules: buildCouponRules(item),
+    _raw: item
+  }
+}
 
 const visibleCoupons = computed(() => {
   const status = currentTab.value === 0 ? 'active' : 'expired'
   return couponList.value.filter(item => item.status === status)
 })
+
+const ensureLogin = () => {
+  if (authStore.isLoggedIn) {
+    redirectingToLogin.value = false
+    return true
+  }
+  if (redirectingToLogin.value) return false
+
+  redirectingToLogin.value = true
+  couponList.value = []
+  uni.showToast({
+    title: '请先登录',
+    icon: 'none'
+  })
+  uni.redirectTo({
+    url: `/pages-sub/user/auth/index?redirect=${encodeURIComponent('/pages-sub/ops/marketing-tools/index')}`
+  })
+  return false
+}
 
 const switchTab = index => {
   currentTab.value = index
@@ -148,6 +226,57 @@ const toggleExpand = id => {
   const target = couponList.value.find(item => item.id === id)
   if (target) target.expanded = !target.expanded
 }
+
+const fetchAllMerchantCoupons = async () => {
+  if (loading.value) return
+  if (!authStore.isLoggedIn) {
+    couponList.value = []
+    return
+  }
+
+  loading.value = true
+  try {
+    const pageSize = 100
+    let pageNum = 1
+    let total = 0
+    const rows = []
+
+    while (true) {
+      const response = await getMerchantCouponList({
+        pageNum,
+        pageSize,
+        orderByColumn: 'created_time',
+        isAsc: 'desc'
+      })
+      if (response?.code && Number(response.code) !== 200) {
+        throw new Error(response?.msg || '获取商家优惠券失败')
+      }
+      const pageRows = Array.isArray(response.rows) ? response.rows : []
+      rows.push(...pageRows)
+      total = toNumber(response.total)
+
+      if (pageRows.length < pageSize) break
+      if (total > 0 && rows.length >= total) break
+      if (pageNum >= 50) break
+      pageNum += 1
+    }
+
+    couponList.value = rows.map(mapMerchantCoupon)
+  } catch (error) {
+    console.error('[marketing-tools] 获取商家优惠券失败', error)
+    uni.showToast({
+      title: '加载优惠券失败',
+      icon: 'none'
+    })
+  } finally {
+    loading.value = false
+  }
+}
+
+onShow(() => {
+  if (!ensureLogin()) return
+  fetchAllMerchantCoupons()
+})
 </script>
 
 <style lang="scss" scoped>
@@ -194,6 +323,16 @@ const toggleExpand = id => {
 .content {
   padding: 20rpx;
   box-sizing: border-box;
+}
+
+.loading-state,
+.empty-state {
+  min-height: 300rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #999;
+  font-size: 28rpx;
 }
 
 .coupon-list {
