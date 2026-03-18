@@ -1,87 +1,122 @@
-/**
- * 聊天数据映射器
- * 职责：将 API 字段映射为领域模型，统一接口差异
- * 使用者：chat service
- */
-import type { Conversation, ChatMessage } from '@/shared/models/chat'
+import type { ChatMessage, Conversation } from '@/shared/models/chat'
 import type { ApiConversation, ApiMessage } from './types'
 
-/**
- * 映射会话项
- */
+function toTimestamp(value: unknown, fallback = Date.now()): number {
+  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (typeof value === 'string' && value.trim()) {
+    const asNumber = Number(value)
+    if (Number.isFinite(asNumber)) return asNumber
+    const asDate = new Date(value).getTime()
+    if (Number.isFinite(asDate)) return asDate
+  }
+  return fallback
+}
+
+function parseExtend(extend: ApiMessage['extend']): Record<string, any> {
+  if (!extend) return {}
+  if (typeof extend === 'object') return extend
+  if (typeof extend === 'string') {
+    try {
+      const parsed = JSON.parse(extend)
+      return parsed && typeof parsed === 'object' ? parsed : {}
+    } catch {
+      return {}
+    }
+  }
+  return {}
+}
+
+function parseCard(content: string): null | { cardType: string; [key: string]: any } {
+  const prefix = '[CARD]'
+  if (!content || !content.startsWith(prefix)) return null
+  try {
+    const parsed = JSON.parse(content.slice(prefix.length))
+    if (parsed && typeof parsed === 'object') return parsed
+  } catch {
+    return null
+  }
+  return null
+}
+
+function isImageLike(url: string, extend: Record<string, any>): boolean {
+  const explicit = String(extend.fileType || extend.mimeType || '').toLowerCase()
+  if (explicit.startsWith('image/')) return true
+  return /\.(jpg|jpeg|png|gif|webp|bmp|heic|svg)(\?.*)?$/i.test(url || '')
+}
+
 export function mapConversation(apiItem: ApiConversation): Conversation {
+  const peerId = String(apiItem.peerId || apiItem.id || '')
   return {
-    id: apiItem.id || '',
-    title: apiItem.title || apiItem.shopName || '客服',
-    avatar: apiItem.avatar || '',
-    lastMessage: apiItem.lastMessage || apiItem.lastMsg || '',
-    lastTime: apiItem.lastTime || apiItem.createTime || apiItem.timestamp || Date.now(),
-    unreadCount: apiItem.unreadCount ?? apiItem.unread ?? 0
+    id: peerId,
+    title: apiItem.peerName || apiItem.title || '客服',
+    avatar: apiItem.peerAvatarUrl || apiItem.peerAvatar || apiItem.avatar || '',
+    lastMessage: apiItem.lastMsgContent || apiItem.lastMessage || apiItem.lastMsg || '',
+    lastTime: toTimestamp(
+      apiItem.lastMsgTime || apiItem.lastTime || apiItem.timestamp || apiItem.updateTime || apiItem.createTime
+    ),
+    unreadCount: Number(apiItem.unreadCount ?? apiItem.unread ?? 0) || 0,
+    merchantId: String(apiItem.merchantId || apiItem.shopId || apiItem.storeId || peerId),
+    shopId: String(apiItem.shopId || apiItem.storeId || '')
   }
 }
 
-/**
- * 映射消息项
- */
 export function mapMessage(apiItem: ApiMessage, conversationId: string, myUserId?: string): ChatMessage {
-  // 统一 from 字段：'user' | 'service'
-  let from: 'user' | 'service' = 'service'
-  if (apiItem.from === 'user' || apiItem.from === 'customer') {
-    from = 'user'
-  } else if (apiItem.from === 'service' || apiItem.from === 'shop') {
-    from = 'service'
-  } else if (apiItem.role === 'customer') {
-    from = 'user'
-  } else if (apiItem.senderId && myUserId && String(apiItem.senderId) === String(myUserId)) {
-    from = 'user'
-  } else if (apiItem.isSelf === true) {
-    from = 'user'
-  } else if (apiItem.senderType === 'user') {
-    from = 'user'
+  const fromId = String(apiItem.fromId || apiItem.senderId || '')
+  const from: 'user' | 'service' = myUserId && fromId === String(myUserId) ? 'user' : 'service'
+  const rawContent = String(apiItem.content || apiItem.text || '')
+  const extend = parseExtend(apiItem.extend)
+
+  const messageType = apiItem.msgType ?? apiItem.msgKind ?? apiItem.messageType ?? apiItem.type ?? 1
+  const numericType = Number(messageType)
+  let type: ChatMessage['type'] = 'text'
+  let content: any = { text: rawContent }
+
+  if (numericType === 2) {
+    const duration = Number(extend.duration ?? extend.voiceDuration ?? 0) || 0
+    if (duration > 0) {
+      type = 'voice'
+      content = { url: rawContent, duration }
+    } else {
+      type = isImageLike(rawContent, extend) ? 'image' : 'image'
+      content = { url: rawContent }
+    }
+  } else {
+    const card = parseCard(rawContent)
+    if (card?.cardType === 'product') {
+      type = 'product'
+      content = {
+        productId: card.productId ? String(card.productId) : undefined,
+        productImage: card.productImage || '',
+        productTitle: card.productTitle || '',
+        productTag: card.productTag || '',
+        productPrice: String(card.productPrice || '')
+      }
+    } else if (card?.cardType === 'order') {
+      type = 'order'
+      content = {
+        orderId: card.orderId ? String(card.orderId) : undefined,
+        orderNumber: card.orderNumber || '',
+        productImage: card.productImage || '',
+        productTitle: card.productTitle || '',
+        orderPrice: String(card.orderPrice || ''),
+        orderTime: card.orderTime || ''
+      }
+    }
   }
 
-  // 统一 type 字段
-  const type = (apiItem.type || apiItem.messageType || 'text') as ChatMessage['type']
-
-  // 统一时间字段
-  const createdAt = apiItem.createdAt || apiItem.createTime || apiItem.timestamp || Date.now()
-
-  // 构建 content（根据 type）
-  let content: any = {}
-  if (type === 'text') {
-    content = { text: apiItem.content || apiItem.text || '' }
-  } else if (type === 'product') {
-    content = {
-      productId: apiItem.productId,
-      productImage: apiItem.productImage || '',
-      productTitle: apiItem.productTitle || '',
-      productTag: apiItem.productTag,
-      productPrice: apiItem.productPrice || ''
-    }
-  } else if (type === 'order') {
-    content = {
-      orderId: apiItem.orderId,
-      orderNumber: apiItem.orderNumber || '',
-      productImage: apiItem.productImage || '',
-      productTitle: apiItem.productTitle || '',
-      orderPrice: apiItem.orderPrice || '',
-      orderTime: apiItem.orderTime || ''
-    }
-  } else if (type === 'voice') {
-    content = {
-      url: apiItem.voiceUrl || '',
-      duration: apiItem.duration || 0,
-      tempFilePath: apiItem.tempFilePath
-    }
+  const isRecalled = Number(apiItem.status) === 2
+  if (isRecalled) {
+    type = 'text'
+    content = { text: '消息已撤回' }
   }
 
   return {
-    id: apiItem.id || apiItem.msgId || '',
-    conversationId: apiItem.conversationId || conversationId,
+    id: String(apiItem.msgId || apiItem.id || `${conversationId}-${Date.now()}`),
+    conversationId,
     from,
     type,
     content,
-    createdAt,
-    status: 'sent' // 默认已发送，乐观更新时可能为 'sending'/'failed'
+    createdAt: toTimestamp(apiItem.timestamp || apiItem.createdAt || apiItem.createTime),
+    status: 'sent'
   }
 }

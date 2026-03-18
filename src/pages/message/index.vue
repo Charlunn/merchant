@@ -32,52 +32,65 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { navigateTo } from '@/utils/router'
+import { useChatStore } from '@/store/chat'
 
 const statusBarHeight = ref(0)
+const chatStore = useChatStore()
 
-const messageList = ref([
-  {
-    id: 'msg_system_001',
-    type: 'system',
-    avatar: '/static/merchant/chat/system-notification.png',
-    title: '系统通知',
-    lastMsg: '您有一条新的租赁订单请前往后台处理',
-    timeText: '16:25',
-    unreadCount: 1
-  },
-  {
-    id: 'msg_user_001',
+const messageList = computed(() =>
+  chatStore.conversations.map((item) => ({
+    id: item.id,
     type: 'chat',
-    avatar: 'https://img.yzcdn.cn/vant/ipad.jpeg',
-    title: '用户名',
-    lastMsg: '请问我的订单什么时候发货?',
-    timeText: '16:25',
-    unreadCount: 1
-  },
-  {
-    id: 'msg_user_002',
-    type: 'chat',
-    avatar: 'https://img.yzcdn.cn/vant/cat.jpeg',
-    title: '用户名',
-    lastMsg: '请问我的押金什么时候退还?',
-    timeText: '昨天',
-    unreadCount: 0
+    avatar: item.avatar || 'https://img.yzcdn.cn/vant/ipad.jpeg',
+    title: item.title || '客服',
+    lastMsg: item.lastMessage || '',
+    timeText: formatTime(item.lastTime),
+    unreadCount: Number(item.unreadCount || 0),
+    merchantId: item.merchantId || ''
+  }))
+)
+
+const loadConversations = async () => {
+  try {
+    await chatStore.fetchConversations()
+    chatStore.initSocket()
+  } catch (error) {
+    console.error('load conversations failed', error)
   }
-])
+}
 
-const handleItemClick = (item) => {
+const formatTime = (time) => {
+  const ts = Number(time || 0)
+  if (!ts) return ''
+  const date = new Date(ts)
+  const now = new Date()
+  const isSameDay = date.toDateString() === now.toDateString()
+  if (isSameDay) {
+    return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+  }
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (date.toDateString() === yesterday.toDateString()) {
+    return '昨天'
+  }
+  return `${date.getMonth() + 1}/${date.getDate()}`
+}
+
+const handleItemClick = async (item) => {
   if (item.type === 'system') {
     navigateTo('/pages-sub/common/notification/index')
     return
   }
 
-  item.unreadCount = 0
+  await chatStore.markRead(item.id).catch(() => {})
   navigateTo('/pages-sub/user/chat/index', {
     conversationId: item.id,
     shopName: item.title,
-    shopId: item.id
+    shopId: item.id,
+    merchantId: item.merchantId
   })
 }
 
@@ -88,6 +101,11 @@ onMounted(() => {
   } catch (error) {
     statusBarHeight.value = 0
   }
+  loadConversations()
+})
+
+onShow(() => {
+  loadConversations()
 })
 </script>
 

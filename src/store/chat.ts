@@ -1,18 +1,41 @@
-/**
- * 聊天状态管理（Pinia）
- * 职责：管理会话列表、消息列表、发送消息等状态
- * 使用者：聊天页面、消息列表页面
- */
 import { defineStore } from 'pinia'
 import type { Conversation, ChatMessage } from '@/domains/chat/models'
-import * as chatService from '@/services/chat'
+import * as chatService from '@/services/chat/index'
 import { useAuthStore } from '@/store/auth'
+import { getBaseUrl } from '@/services/request'
+import { mapMessage } from '@/services/chat/mapper'
+
+function uniqueById(messages: ChatMessage[]): ChatMessage[] {
+  const map = new Map<string, ChatMessage>()
+  messages.forEach(item => {
+    if (!item?.id) return
+    map.set(item.id, item)
+  })
+  return Array.from(map.values()).sort((a, b) => a.createdAt - b.createdAt)
+}
+
+function normalizeWsUrl(): string {
+  const custom = uni.getStorageSync('IM_WS_URL')
+  if (custom && typeof custom === 'string') return custom
+  const base = getBaseUrl()
+  if (!base) return ''
+  if (base.startsWith('https://')) return base.replace('https://', 'wss://') + '/im/ws'
+  if (base.startsWith('http://')) return base.replace('http://', 'ws://') + '/im/ws'
+  return ''
+}
 
 export const useChatStore = defineStore('chat', {
   state: () => ({
     conversations: [] as Conversation[],
     messagesByConv: {} as Record<string, ChatMessage[]>,
-    cursorByConv: {} as Record<string, string | undefined>
+    pageByConv: {} as Record<string, number>,
+    hasMoreByConv: {} as Record<string, boolean>,
+    activeConversationId: '',
+    socketConnected: false,
+    socketTask: null as any,
+    heartbeatTimer: null as any,
+    reconnectTimer: null as any,
+    reconnectDelay: 1200
   }),
 
   getters: {
@@ -22,39 +45,42 @@ export const useChatStore = defineStore('chat', {
   },
 
   actions: {
-    /** 获取会话列表 */
+    setActiveConversation(conversationId: string) {
+      this.activeConversationId = conversationId || ''
+    },
+
+    clearActiveConversation() {
+      this.activeConversationId = ''
+    },
+
     async fetchConversations() {
       const list = await chatService.getConversations()
-      this.conversations = list
-      return list
+      this.conversations = list.sort((a, b) => b.lastTime - a.lastTime)
+      return this.conversations
     },
 
-    /** 获取消息列表 */
-    async fetchMessages(conversationId: string, options?: { refresh?: boolean; limit?: number }) {
-      const { refresh = false, limit = 50 } = options || {}
-      
-      if (refresh) {
-        this.messagesByConv[conversationId] = []
-        this.cursorByConv[conversationId] = undefined
-      }
+    async fetchMessages(conversationId: string, options?: { refresh?: boolean; pageSize?: number }) {
+      const { refresh = false, pageSize = 20 } = options || {}
+      const currentPage = refresh ? 1 : (this.pageByConv[conversationId] || 1) + 1
+      const result = await chatService.getMessages(conversationId, {
+        pageNum: currentPage,
+        pageSize
+      })
 
-      const cursor = this.cursorByConv[conversationId]
-      const res = await chatService.getMessages(conversationId, { cursor, limit })
-      
+      const incoming = [...(result.list || [])].sort((a, b) => a.createdAt - b.createdAt)
       if (refresh) {
-        this.messagesByConv[conversationId] = res.list
+        this.messagesByConv[conversationId] = incoming
       } else {
         const existing = this.messagesByConv[conversationId] || []
-        this.messagesByConv[conversationId] = [...existing, ...res.list]
+        this.messagesByConv[conversationId] = uniqueById([...incoming, ...existing])
       }
-      
-      this.cursorByConv[conversationId] = res.nextCursor
-      return res.list
+
+      this.pageByConv[conversationId] = result.pageNum
+      this.hasMoreByConv[conversationId] = result.hasMore
+      return incoming
     },
 
-    /** 发送文本消息（乐观更新） */
     async sendText(conversationId: string, text: string) {
-      const authStore = useAuthStore()
       const localId = `local-${Date.now()}`
       const localMsg: ChatMessage = {
         id: localId,
@@ -66,94 +92,248 @@ export const useChatStore = defineStore('chat', {
         status: 'sending'
       }
 
-      // 乐观插入
-      if (!this.messagesByConv[conversationId]) {
-        this.messagesByConv[conversationId] = []
-      }
-      this.messagesByConv[conversationId].push(localMsg)
+      this.appendIncomingMessage(conversationId, localMsg)
+      this.updateConversationSummary(conversationId, text, localMsg.createdAt, true)
 
       try {
         const res = await chatService.sendMessage(conversationId, {
           type: 'text',
           content: { text }
         })
-        
-        // 更新为成功状态
-        const index = this.messagesByConv[conversationId].findIndex(m => m.id === localId)
+        const list = this.messagesByConv[conversationId] || []
+        const index = list.findIndex(m => m.id === localId)
         if (index !== -1) {
-          this.messagesByConv[conversationId][index] = {
-            ...localMsg,
-            id: res.serverId,
-            createdAt: res.createdAt,
-            status: 'sent'
-          }
+          list[index] = { ...list[index], id: res.serverId, createdAt: res.createdAt, status: 'sent' }
         }
-        
+        this.updateConversationSummary(conversationId, text, res.createdAt, true)
         return res
       } catch (error) {
-        // 更新为失败状态
-        const index = this.messagesByConv[conversationId].findIndex(m => m.id === localId)
+        const list = this.messagesByConv[conversationId] || []
+        const index = list.findIndex(m => m.id === localId)
         if (index !== -1) {
-          this.messagesByConv[conversationId][index].status = 'failed'
+          list[index] = { ...list[index], status: 'failed' }
         }
         throw error
       }
     },
 
-    /** 发送语音消息 */
-    async sendVoice(conversationId: string, tempFilePath: string, duration?: number) {
-      const authStore = useAuthStore()
-      
-      // 先上传
-      const uploadRes = await chatService.uploadVoice(tempFilePath)
-      
-      // 再发送
-      const res = await chatService.sendMessage(conversationId, {
-        type: 'voice',
-        content: {
-          url: uploadRes.url,
-          duration: duration || uploadRes.duration || 0,
-          tempFilePath
-        }
-      })
+    async sendImage(conversationId: string, tempFilePath: string) {
+      const localId = `local-image-${Date.now()}`
+      const localMsg: ChatMessage = {
+        id: localId,
+        conversationId,
+        from: 'user',
+        type: 'image',
+        content: { url: tempFilePath },
+        createdAt: Date.now(),
+        status: 'sending'
+      }
+      this.appendIncomingMessage(conversationId, localMsg)
 
-      // 插入消息
-      const msg: ChatMessage = {
-        id: res.serverId,
+      const uploaded = await chatService.uploadFile(tempFilePath)
+      const sent = await chatService.sendMessage(conversationId, {
+        type: 'image',
+        content: { url: uploaded.url }
+      })
+      const list = this.messagesByConv[conversationId] || []
+      const index = list.findIndex(m => m.id === localId)
+      if (index !== -1) {
+        list[index] = {
+          ...list[index],
+          id: sent.serverId,
+          createdAt: sent.createdAt,
+          content: { url: uploaded.url },
+          status: 'sent'
+        }
+      }
+      this.updateConversationSummary(conversationId, '[图片]', sent.createdAt, true)
+      return sent
+    },
+
+    async sendVoice(conversationId: string, tempFilePath: string, duration?: number) {
+      const localId = `local-voice-${Date.now()}`
+      const localMsg: ChatMessage = {
+        id: localId,
         conversationId,
         from: 'user',
         type: 'voice',
-        content: {
-          url: uploadRes.url,
-          duration: duration || uploadRes.duration || 0
-        },
-        createdAt: res.createdAt,
-        status: 'sent'
+        content: { url: tempFilePath, duration: Number(duration || 0) || 0 },
+        createdAt: Date.now(),
+        status: 'sending'
       }
+      this.appendIncomingMessage(conversationId, localMsg)
 
-      if (!this.messagesByConv[conversationId]) {
-        this.messagesByConv[conversationId] = []
+      const uploaded = await chatService.uploadVoice(tempFilePath)
+      const sent = await chatService.sendMessage(conversationId, {
+        type: 'voice',
+        content: {
+          url: uploaded.url,
+          duration: Number(duration || uploaded.duration || 0) || 0
+        }
+      })
+      const list = this.messagesByConv[conversationId] || []
+      const index = list.findIndex(m => m.id === localId)
+      if (index !== -1) {
+        list[index] = {
+          ...list[index],
+          id: sent.serverId,
+          createdAt: sent.createdAt,
+          content: {
+            url: uploaded.url,
+            duration: Number(duration || uploaded.duration || 0) || 0
+          },
+          status: 'sent'
+        }
       }
-      this.messagesByConv[conversationId].push(msg)
-      
-      return msg
+      this.updateConversationSummary(conversationId, '[语音]', sent.createdAt, true)
+      return sent
     },
 
-    /** 追加接收到的消息（WebSocket/轮询） */
     appendIncomingMessage(conversationId: string, msg: ChatMessage) {
       if (!this.messagesByConv[conversationId]) {
         this.messagesByConv[conversationId] = []
       }
-      this.messagesByConv[conversationId].push(msg)
+      this.messagesByConv[conversationId] = uniqueById([
+        ...this.messagesByConv[conversationId],
+        msg
+      ])
     },
 
-    /** 标记已读 */
-    async markRead(conversationId: string) {
-      await chatService.markRead(conversationId)
+    updateConversationSummary(conversationId: string, lastMessage: string, lastTime: number, self = false) {
       const conv = this.conversations.find(c => c.id === conversationId)
       if (conv) {
-        conv.unreadCount = 0
+        conv.lastMessage = lastMessage
+        conv.lastTime = lastTime
+        if (!self && conversationId !== this.activeConversationId) {
+          conv.unreadCount = Number(conv.unreadCount || 0) + 1
+        }
+      } else {
+        this.conversations.unshift({
+          id: conversationId,
+          title: conversationId,
+          avatar: '',
+          lastMessage,
+          lastTime,
+          unreadCount: self ? 0 : 1,
+          merchantId: conversationId
+        })
       }
+      this.conversations.sort((a, b) => b.lastTime - a.lastTime)
+    },
+
+    async markRead(conversationId: string) {
+      if (!conversationId) return
+      await chatService.markRead(conversationId)
+      const conv = this.conversations.find(c => c.id === conversationId)
+      if (conv) conv.unreadCount = 0
+    },
+
+    handleSocketPayload(payload: any) {
+      if (!payload) return
+      let body: any = payload
+      if (typeof payload === 'string') {
+        try {
+          body = JSON.parse(payload)
+        } catch {
+          return
+        }
+      }
+
+      const eventType = String(body.type || body.msgType || body.msgKind || body.messageType || '').toLowerCase()
+      if (['ping', 'pong', 'heartbeat'].includes(eventType)) return
+
+      const authStore = useAuthStore()
+      const myUserId = String(authStore.userId || authStore.userInfo?.id || '')
+      const candidate: any = body.data && typeof body.data === 'object' ? body.data : body
+      const toId = String(candidate.toId || '')
+      const fromId = String(candidate.fromId || '')
+
+      const conversationId = toId.startsWith('group_')
+        ? toId
+        : (fromId && fromId === myUserId ? toId : fromId)
+
+      if (!conversationId) return
+
+      const msg = mapMessage(candidate, conversationId, myUserId)
+      this.appendIncomingMessage(conversationId, msg)
+
+      let summary = '[消息]'
+      if (msg.type === 'text') summary = String(msg.content?.text || '')
+      if (msg.type === 'image') summary = '[图片]'
+      if (msg.type === 'voice') summary = '[语音]'
+      if (msg.type === 'order') summary = '[订单]'
+      if (msg.type === 'product') summary = '[商品]'
+
+      this.updateConversationSummary(conversationId, summary, msg.createdAt, msg.from === 'user')
+
+      if (conversationId === this.activeConversationId && msg.from !== 'user') {
+        this.markRead(conversationId).catch(() => {})
+      }
+    },
+
+    initSocket() {
+      const authStore = useAuthStore()
+      if (!authStore.token) return
+      if (this.socketConnected || this.socketTask) return
+
+      const wsBase = normalizeWsUrl()
+      if (!wsBase) return
+
+      const url = `${wsBase}${wsBase.includes('?') ? '&' : '?'}token=${encodeURIComponent(authStore.token)}`
+      const task = uni.connectSocket({ url, complete: () => {} })
+      this.socketTask = task
+
+      task.onOpen(() => {
+        this.socketConnected = true
+        this.reconnectDelay = 1200
+        if (this.reconnectTimer) {
+          clearTimeout(this.reconnectTimer)
+          this.reconnectTimer = null
+        }
+        if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
+        this.heartbeatTimer = setInterval(() => {
+          if (this.socketConnected && this.socketTask) {
+            this.socketTask.send({ data: 'ping' })
+          }
+        }, 25000)
+      })
+
+      task.onMessage((res: any) => {
+        this.handleSocketPayload(res?.data)
+      })
+
+      const handleClose = () => {
+        this.socketConnected = false
+        this.socketTask = null
+        if (this.heartbeatTimer) {
+          clearInterval(this.heartbeatTimer)
+          this.heartbeatTimer = null
+        }
+        if (this.reconnectTimer) clearTimeout(this.reconnectTimer)
+        this.reconnectTimer = setTimeout(() => {
+          this.initSocket()
+        }, this.reconnectDelay)
+        this.reconnectDelay = Math.min(this.reconnectDelay + 1200, 8000)
+      }
+
+      task.onClose(handleClose)
+      task.onError(handleClose)
+    },
+
+    closeSocket() {
+      if (this.heartbeatTimer) {
+        clearInterval(this.heartbeatTimer)
+        this.heartbeatTimer = null
+      }
+      if (this.reconnectTimer) {
+        clearTimeout(this.reconnectTimer)
+        this.reconnectTimer = null
+      }
+      if (this.socketTask) {
+        this.socketTask.close({})
+      }
+      this.socketTask = null
+      this.socketConnected = false
     }
   }
 })

@@ -33,6 +33,14 @@ export async function sendMessage(
     return chatService.sendMessage(conversationId, msg)
 }
 
+export async function uploadFile(filePath: string): Promise<{ url: string; fileName?: string; ossId?: string }> {
+    if (typeof (chatService as any).uploadFile === 'function') {
+        return (chatService as any).uploadFile(filePath)
+    }
+    const voice = await chatService.uploadVoice(filePath)
+    return { url: voice.url }
+}
+
 export async function uploadVoice(filePath: string): Promise<{ url: string; duration?: number }> {
     return chatService.uploadVoice(filePath)
 }

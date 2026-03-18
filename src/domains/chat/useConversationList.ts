@@ -4,7 +4,7 @@
  * 使用者：ConversationListBlock 组件
  */
 import { ref } from 'vue'
-import { getConversations } from '@/services/chat'
+import { getConversations } from '@/services/chat/index'
 
 export function useConversationList() {
   const conversations = ref<any[]>([])

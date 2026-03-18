@@ -12,6 +12,8 @@ export interface Conversation {
     lastMessage: string
     lastTime: number // timestamp (ms)
     unreadCount: number
+    merchantId?: string
+    shopId?: string
 }
 
 /** 聊天消息 */
@@ -19,7 +21,7 @@ export interface ChatMessage {
     id: string
     conversationId: string
     from: 'user' | 'service' // 决定左右布局
-    type: 'text' | 'product' | 'order' | 'voice' | 'systemTime'
+    type: 'text' | 'product' | 'order' | 'voice' | 'image' | 'systemTime'
     content: any // 不同 type 的 payload
     createdAt: number // timestamp (ms)
     status?: 'sending' | 'sent' | 'failed' // 预留，乐观更新

@@ -1,50 +1,61 @@
-/**
- * 聊天服务类型定义（接口层）
- * 职责：定义 API 返回的原始数据结构
- */
-
-/** API 会话项（示例，根据真实接口调整） */
-export interface ApiConversation {
-  id: string
-  shopName?: string
-  title?: string
-  avatar?: string
-  lastMsg?: string
-  lastMessage?: string
-  lastTime?: number
-  createTime?: number
-  timestamp?: number
-  unreadCount?: number
-  unread?: number
+export interface ApiEnvelope<T> {
+  code?: number
+  msg?: string
+  data?: T
 }
 
-/** API 消息项（示例，根据真实接口调整） */
+export interface ApiConversation {
+  id?: string | number
+  peerId?: string | number
+  peerName?: string
+  peerAvatar?: string
+  peerAvatarUrl?: string
+  unreadCount?: number
+  lastMsgContent?: string
+  lastMsgTime?: string | number
+  createTime?: string | number
+  updateTime?: string | number
+  timestamp?: number
+  title?: string
+  avatar?: string
+  lastMessage?: string
+  lastMsg?: string
+  lastTime?: number
+  unread?: number
+  merchantId?: string | number
+  shopId?: string | number
+  storeId?: string | number
+}
+
 export interface ApiMessage {
-  id: string
-  conversationId?: string
+  id?: string
   msgId?: string
+  conversationId?: string
   from?: 'user' | 'service' | 'customer' | 'shop'
   role?: 'customer' | 'service'
-  senderId?: string
+  senderId?: string | number
   senderType?: 'user' | 'service'
   isSelf?: boolean
-  type?: 'text' | 'product' | 'order' | 'voice'
-  messageType?: 'text' | 'product' | 'order' | 'voice'
+  fromId?: string | number
+  toId?: string | number
+  type?: number | string
+  msgType?: number | string
+  msgKind?: number | string
+  messageType?: number | string
   content?: string
   text?: string
+  extend?: string | Record<string, any> | null
   data?: any
   createdAt?: number
-  createTime?: number
-  timestamp?: number
-  // 扩展字段
-  productImage?: string
-  productTitle?: string
-  productTag?: string
-  productPrice?: string
-  orderNumber?: string
-  orderPrice?: string
-  orderTime?: string
-  voiceUrl?: string
-  duration?: number
-  tempFilePath?: string
+  createTime?: string | number
+  updateTime?: string | number
+  timestamp?: number | string
+  status?: number
+}
+
+export interface ApiSendMessageResp {
+  id?: string
+  msgId?: string
+  createdAt?: number | string
+  timestamp?: number | string
 }
