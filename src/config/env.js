@@ -7,7 +7,7 @@
 
 // ==================== baseURL 配置区（按需修改）====================
 // 局域网后端配置（另一台电脑的后端服务，前端和后端不在同一台电脑）
-const LAN_BACKEND_BASE_URL = 'http://192.168.1.40:8081' // 局域网后端 IP（别人的电脑）
+const LAN_BACKEND_BASE_URL = 'http://192.168.1.40:8083' // 局域网后端 IP（别人的电脑）
 // H5 端配置
 const H5_DEV_BASE_URL = 'http://localhost:8080' // 同一台电脑的本地后端（localhost，前端和后端在同一台电脑）
 const H5_LAN_BACKEND_URL = LAN_BACKEND_BASE_URL // 使用局域网后端 IP（192.168.1.40:8081）

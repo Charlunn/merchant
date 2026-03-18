@@ -260,6 +260,12 @@
           }
         },
         {
+          "path": "auth/register",
+          "style": {
+            "navigationBarTitleText": "注册"
+          }
+        },
+        {
           "path": "profile/index",
           "style": {
             "navigationBarTitleText": "个人资料"

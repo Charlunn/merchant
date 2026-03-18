@@ -260,6 +260,12 @@
           }
         },
         {
+          "path": "auth/register",
+          "style": {
+            "navigationBarTitleText": "注册"
+          }
+        },
+        {
           "path": "profile/index",
           "style": {
             "navigationBarTitleText": "个人资料"
@@ -478,7 +484,8 @@
         {
           "path": "store-product/index",
           "style": {
-            "navigationBarTitleText": "店铺商品"
+            "navigationBarTitleText": "店铺商品",
+            "navigationStyle": "custom"
           }
         },
         {
