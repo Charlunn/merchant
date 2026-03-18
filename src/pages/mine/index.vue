@@ -5,34 +5,34 @@
         <text class="header-title">我的</text>
       </view>
 
-      <view class="profile-row">
+      <view class="profile-row" @click="handleProfileClick">
         <view class="avatar-wrap">
-          <image class="avatar-img" src="/static/brands/phone/apple.png" mode="aspectFit" />
+          <image class="avatar-img" :src="displayAvatar" mode="aspectFill" />
         </view>
         <view class="profile-main">
           <view class="name-row">
-            <text class="shop-name">XX官方旗舰店</text>
+            <text class="shop-name">{{ displayName }}</text>
             <image class="edit-icon-img" src="/static/icons/edit.png" mode="aspectFit" />
           </view>
-          <text class="shop-desc">租赁商家</text>
+          <text class="shop-desc">{{ displayDesc }}</text>
         </view>
       </view>
 
       <view class="stats-row">
         <view class="stat-item">
           <view class="stat-number-row">
-            <text class="stat-number">6666.00</text>
-            <view class="withdraw-mini" @click="goWithdraw">提现</view>
+            <text class="stat-number">{{ walletBalance }}</text>
+            <view class="withdraw-mini" @click.stop="goWithdraw">提现</view>
           </view>
           <text class="stat-label">钱包(元)</text>
         </view>
         <view class="stat-item center">
-          <text class="stat-number">66666.00</text>
+          <text class="stat-number">{{ totalIncome }}</text>
           <text class="stat-label">总收入(元)</text>
         </view>
         <view class="stat-item right">
-          <text class="stat-number">8888</text>
-          <text class="stat-label">总销量</text>
+          <text class="stat-number">{{ totalSales }}</text>
+          <text class="stat-label">累计订单</text>
         </view>
       </view>
     </view>
@@ -65,7 +65,7 @@
     <view v-if="showLogout" class="mask" @click="showLogout = false">
       <view class="logout-modal" @click.stop>
         <text class="logout-title">退出登录</text>
-        <text class="logout-desc">退出登录后无法即时获取订单信息，您确定要退出登录吗？</text>
+        <text class="logout-desc">退出后需要重新登录才能访问用户相关功能，确认退出吗？</text>
         <view class="logout-actions">
           <view class="action-btn cancel" @click="showLogout = false">取消</view>
           <view class="action-btn confirm" @click="confirmLogout">退出</view>
@@ -76,7 +76,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import { useAuthStore } from '@/store/auth'
+import { logout as logoutApi } from '@/services/auth'
+
+const authStore = useAuthStore()
 
 const statusBarHeight = ref(0)
 const showLogout = ref(false)
@@ -95,49 +100,101 @@ const menus = [
   { key: 'logout', label: '退出登录', icon: '/static/merchant/mine/menu-logout.png' }
 ]
 
+const isLoggedIn = computed(() => authStore.isLoggedIn)
+const currentUser = computed(() => authStore.userInfo || {})
+
+const displayAvatar = computed(() => {
+  return currentUser.value.avatarUrl || currentUser.value.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg'
+})
+
+const displayName = computed(() => {
+  if (!isLoggedIn.value) return '点击登录'
+  return currentUser.value.nickName || currentUser.value.userName || currentUser.value.username || '商家用户'
+})
+
+const displayDesc = computed(() => {
+  if (!isLoggedIn.value) return '未登录'
+  return currentUser.value.phonenumber || currentUser.value.email || '商家账户'
+})
+
+const walletBalance = computed(() => Number(currentUser.value.balance || 0).toFixed(2))
+const totalIncome = computed(() => Number(currentUser.value.amount || currentUser.value.balance || 0).toFixed(2))
+const totalSales = computed(() => String(currentUser.value.orderCount || currentUser.value.favoriteCount || 0))
+
+const ensureLogin = () => {
+  if (isLoggedIn.value) return true
+  uni.navigateTo({ url: '/pages-sub/user/auth/index' })
+  return false
+}
+
 const goTo = (url) => {
+  if (!ensureLogin()) return
   uni.navigateTo({ url })
 }
 
+const handleProfileClick = () => {
+  if (!ensureLogin()) return
+  uni.navigateTo({ url: '/pages-sub/user/profile/index' })
+}
+
 const goWithdraw = () => {
-  uni.navigateTo({
-    url: '/pages-sub/trade/withdraw/index'
-  })
+  if (!ensureLogin()) return
+  uni.navigateTo({ url: '/pages-sub/trade/withdraw/index' })
 }
 
 const handleMenu = (item) => {
   if (item.key === 'security') {
-    goTo('/pages-sub/user/settings/account-security')
+    if (!ensureLogin()) return
+    uni.navigateTo({ url: '/pages-sub/user/settings/account-security' })
     return
   }
 
   if (item.key === 'privacy') {
-    goTo('/pages-sub/common/webview/index?title=隐私政策')
+    uni.navigateTo({ url: '/pages-sub/common/webview/index?title=隐私政策' })
     return
   }
 
   if (item.key === 'feedback') {
-    goTo('/pages-sub/common/customer-service/index')
+    uni.navigateTo({ url: '/pages-sub/common/customer-service/index' })
     return
   }
 
   if (item.key === 'about') {
-    goTo('/pages-sub/common/webview/index?title=关于我们')
+    uni.navigateTo({ url: '/pages-sub/common/webview/index?title=关于我们' })
     return
   }
 
   if (item.key === 'logout') {
+    if (!isLoggedIn.value) {
+      uni.showToast({ title: '当前未登录', icon: 'none' })
+      return
+    }
     showLogout.value = true
   }
 }
 
-const confirmLogout = () => {
+const confirmLogout = async () => {
   showLogout.value = false
+
+  try {
+    await logoutApi()
+  } catch (e) {
+    // 后端未实现退出接口时，不阻断前端登出
+  } finally {
+    authStore.logout()
+  }
+
   uni.showToast({
-    title: '已退出',
-    icon: 'none'
+    title: '已退出登录',
+    icon: 'success'
   })
 }
+
+onShow(() => {
+  if (authStore.isLoggedIn) {
+    authStore.ensureUserInfo({ silent: true }).catch(() => {})
+  }
+})
 </script>
 
 <style lang="scss" scoped>
@@ -183,12 +240,13 @@ const confirmLogout = () => {
 }
 
 .avatar-img {
-  width: 80rpx;
-  height: 80rpx;
+  width: 100%;
+  height: 100%;
 }
 
 .profile-main {
   margin-left: 16rpx;
+  flex: 1;
 }
 
 .name-row {
@@ -248,8 +306,8 @@ const confirmLogout = () => {
   min-width: 66rpx;
   height: 36rpx;
   border-radius: 18rpx;
-  border: 1rpx solid #1F82EC;
-  color: #1F82EC;
+  border: 1rpx solid #1f82ec;
+  color: #1f82ec;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -318,77 +376,74 @@ const confirmLogout = () => {
 }
 
 .menu-label {
-  margin-left: 18rpx;
-  font-size: 32rpx;
+  margin-left: 16rpx;
+  font-size: 30rpx;
   color: #333;
 }
 
 .menu-arrow {
   width: 14rpx;
   height: 14rpx;
-  border-top: 2rpx solid #8a8a8a;
-  border-right: 2rpx solid #8a8a8a;
+  border-top: 2rpx solid #c9ced8;
+  border-right: 2rpx solid #c9ced8;
   transform: rotate(45deg);
-  box-sizing: border-box;
 }
 
 .mask {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.35);
+  background: rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
+  z-index: 999;
 }
 
 .logout-modal {
-  width: 612rpx;
-  border-radius: 30rpx;
+  width: 560rpx;
   background: #fff;
-  padding: 34rpx 28rpx 30rpx;
+  border-radius: 20rpx;
+  padding: 36rpx 28rpx;
 }
 
 .logout-title {
-  display: block;
-  text-align: center;
   font-size: 34rpx;
-  color: #333;
+  color: #222;
   font-weight: 600;
+  text-align: center;
 }
 
 .logout-desc {
-  margin-top: 20rpx;
-  display: block;
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: #666;
+  line-height: 1.5;
   text-align: center;
-  font-size: 28rpx;
-  line-height: 1.45;
-  color: #555;
 }
 
 .logout-actions {
-  margin-top: 28rpx;
+  margin-top: 30rpx;
   display: flex;
-  gap: 16rpx;
+  gap: 20rpx;
 }
 
 .action-btn {
   flex: 1;
-  height: 80rpx;
-  border-radius: 40rpx;
+  height: 76rpx;
+  border-radius: 38rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 32rpx;
+  font-size: 28rpx;
 }
 
 .action-btn.cancel {
-  background: #efefef;
-  color: #444;
+  background: #f1f3f6;
+  color: #333;
 }
 
 .action-btn.confirm {
-  background: #1F82EC;
+  background: #1f82ec;
   color: #fff;
 }
 </style>

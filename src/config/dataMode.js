@@ -1,20 +1,20 @@
-// 排错期间临时强制：如果 .env.development 不生效，启用此开关强制 DEV 走 api
+﻿// 开发环境强制走 API，避免误用 mock 破坏联调
 const FORCE_DEV_API = true
 
 export function getDataMode() {
   const explicitMode = import.meta.env.VITE_DATA_MODE
   let mode
 
-  if (explicitMode === 'mock' || explicitMode === 'api') {
+  // 最高优先级：DEV 强制 API（即使 .env 配了 mock 也覆盖）
+  if (FORCE_DEV_API && import.meta.env.DEV) {
+    if (explicitMode === 'mock') {
+      console.warn('[dataMode] DEV 下检测到 VITE_DATA_MODE=mock，已强制覆盖为 api')
+    }
+    mode = 'api'
+  } else if (explicitMode === 'mock' || explicitMode === 'api') {
     mode = explicitMode
   } else {
-    // 原逻辑：mode = import.meta.env.DEV ? 'mock' : 'api'
-    // 排错期间临时强制：DEV 环境强制走 api
-    if (FORCE_DEV_API && import.meta.env.DEV) {
-      mode = 'api'
-    } else {
-      mode = import.meta.env.DEV ? 'mock' : 'api'
-    }
+    mode = import.meta.env.DEV ? 'mock' : 'api'
   }
 
   if (import.meta.env.PROD && mode === 'mock') {

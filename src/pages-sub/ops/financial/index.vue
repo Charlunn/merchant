@@ -11,7 +11,7 @@
                 <text class="balance-label">账户余额(元)</text>
                 <image class="eye-icon" src="/static/merchant/financial/eye-visible.png" mode="aspectFit" />
               </view>
-              <text class="balance-value">123456.78</text>
+              <text class="balance-value">{{ formatMoney(financialData.balance) }}</text>
             </view>
             <view class="withdraw-btn" @click="handleWithdraw">提现</view>
           </view>
@@ -21,11 +21,11 @@
           <view class="balance-bottom">
             <view class="balance-item">
               <text class="balance-item-label">可提现金额(元)</text>
-              <text class="balance-item-value">12345.67</text>
+              <text class="balance-item-value">{{ formatMoney(financialData.balance) }}</text>
             </view>
             <view class="balance-item">
               <text class="balance-item-label">未退还押金(元)</text>
-              <text class="balance-item-value">1234.56</text>
+              <text class="balance-item-value">{{ formatMoney(financialData.totalRefundDepositReturn) }}</text>
             </view>
           </view>
         </view>
@@ -33,7 +33,7 @@
         <view class="quick-actions">
           <view class="quick-action" @click="handleWithdraw">
             <image class="quick-icon" src="/static/merchant/financial/total-withdrawn.png" mode="aspectFit" />
-            <text class="quick-text">累计提现: ¥12345.67</text>
+            <text class="quick-text">累计收入: ¥{{ formatMoney(financialData.totalAmount) }}</text>
           </view>
           <view class="quick-action" @click="handleWithdrawRecords">
             <image class="quick-icon" src="/static/merchant/financial/withdraw-record.png" mode="aspectFit" />
@@ -125,22 +125,59 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { navigateTo } from '@/utils/router'
+import { useAuthStore } from '@/store/auth'
+import { fetchWorkbenchData, getMonthRange, normalizeWorkbenchData } from '@/services/workbench'
 
+const authStore = useAuthStore()
 const activeTab = ref('settled')
 const showMonthPicker = ref(false)
 const showFilterSheet = ref(false)
 const filterType = ref('all')
 
-const years = ref(['2026', '2025', '2024', '2023', '2022'])
+const now = new Date()
+const currentYear = now.getFullYear()
+const currentMonth = now.getMonth() + 1
+const years = ref([currentYear, currentYear - 1, currentYear - 2, currentYear - 3, currentYear - 4].map(String))
 const months = ref(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12'])
 
-const selectedYear = ref('2026')
-const selectedMonth = ref('01')
-const monthPickerValue = ref([0, 0])
+const selectedYear = ref(String(currentYear))
+const selectedMonth = ref(String(currentMonth).padStart(2, '0'))
+const monthPickerValue = ref([
+  0,
+  Math.max(0, months.value.indexOf(selectedMonth.value))
+])
+
+const financialData = ref(normalizeWorkbenchData())
 
 const monthLabel = computed(() => `${selectedYear.value}年${selectedMonth.value}月`)
+
+const formatMoney = (value) => {
+  const num = Number(value)
+  return Number.isFinite(num) ? num.toFixed(2) : '0.00'
+}
+
+const loadFinancialData = async ({ silent = true } = {}) => {
+  if (!authStore.isLoggedIn) {
+    financialData.value = normalizeWorkbenchData()
+    return
+  }
+
+  try {
+    const params = getMonthRange(selectedYear.value, selectedMonth.value)
+    financialData.value = await fetchWorkbenchData(params)
+  } catch (error) {
+    console.error('[financial] load data failed', error)
+    if (!silent) {
+      uni.showToast({
+        title: error?.message || '加载财务数据失败',
+        icon: 'none'
+      })
+    }
+  }
+}
 
 const settledRecords = ref([
   {
@@ -255,6 +292,7 @@ const confirmMonthPicker = () => {
   selectedYear.value = years.value[monthPickerValue.value[0]] || years.value[0]
   selectedMonth.value = months.value[monthPickerValue.value[1]] || months.value[0]
   showMonthPicker.value = false
+  loadFinancialData({ silent: false })
 }
 
 const handleMonthPickerChange = e => {
@@ -281,6 +319,20 @@ const handleWithdraw = () => {
 const handleWithdrawRecords = () => {
   navigateTo('/pages-sub/ops/withdrawal-records/index')
 }
+
+onShow(() => {
+  if (!authStore.isLoggedIn) {
+    uni.showToast({
+      title: '请先登录',
+      icon: 'none'
+    })
+    uni.redirectTo({
+      url: `/pages-sub/user/auth/index?redirect=${encodeURIComponent('/pages-sub/ops/financial/index')}`
+    })
+    return
+  }
+  loadFinancialData()
+})
 </script>
 
 <style lang="scss" scoped>

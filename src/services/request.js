@@ -237,24 +237,15 @@ export function upload(url, filePath, options = {}) {
       ...options.header
     }
     
-    // 强制清除 Authorization 头
-    if (header['Authorization']) delete header['Authorization']
-    if (header['authorization']) delete header['authorization']
-
     // 强制清除 Content-Type 头
     if (header['Content-Type']) delete header['Content-Type']
     if (header['content-type']) delete header['content-type']
 
-    // 添加 token 到 Cookie
+    // 上传鉴权双通道：Authorization + Cookie 同时带，兼容网关策略差异
     if (authStore.token) {
-        // 关键修复：部分环境（特别是小程序/APP）Cookie 字段可能区分大小写，或者需要特定格式
-        // 尝试只传一个 Cookie 字段
+        header['Authorization'] = `Bearer ${authStore.token}`
         header['Cookie'] = `Authorization=${authStore.token}`
-        // 尝试添加 Accept 头，模仿 Apifox/浏览器
         header['Accept'] = '*/*'
-        // 强制不让 uni.uploadFile 自作聪明添加 Authorization
-        delete header['Authorization']
-        delete header['authorization']
     }
 
     // 打印调试信息

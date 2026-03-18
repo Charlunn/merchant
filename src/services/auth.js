@@ -1,119 +1,93 @@
 /**
  * 认证服务
- * 职责：提供登录、注册、登出等认证相关 API
- * 使用者：登录页面、认证相关业务
+ * 职责：提供登录、注册、退出、当前用户信息等接口封装
  */
 import { post, get } from './request'
 
 /**
- * 登录
- * @param {Object} params 登录参数
- * @returns {Promise<Object>} 登录结果（包含 token、userInfo）
+ * 账号密码登录
+ * @param {{username:string,password:string}} params
  */
 export function login(params) {
-  return post('/api/auth/login', params)
+  return post('/merchant/login', params)
 }
 
 /**
  * 注册
- * @param {Object} params 注册参数
- * @returns {Promise<Object>} 注册结果
  */
 export function register(params) {
-  return post('/api/auth/register', params)
+  return post('/merchant/register', params)
 }
 
 /**
- * 登出
- * @returns {Promise}
+ * 退出登录（后端未实现时由调用方兜底清理本地状态）
  */
 export function logout() {
-  return post('/api/auth/logout')
+  return post('/merchant/logout')
 }
 
 /**
- * 获取当前用户信息
- * @returns {Promise<Object>} 用户信息
+ * 获取当前登录用户信息
  */
 export function getCurrentUser() {
-  return get('/api/auth/me')
+  return get('/merchant/profile')
 }
 
 /**
- * 微信小程序登录（JSON body）
- * @param {import('./auth.types').WxPhoneLoginBody} body 登录参数 { code, phoneEncryptedData, phoneIv }
- *   - code: uni.login 的 code（必填）
- *   - phoneEncryptedData: getPhoneNumber 返回的 encryptedData（必填）
- *   - phoneIv: getPhoneNumber 返回的 iv（必填）
- * @returns {Promise<import('./auth.types').WxLoginResp>} 登录结果 { code, msg, data: { openid, unionid, phone?, token } }
+ * 微信手机号登录（沿用商家登录接口）
+ * @param {import('./auth.types').WxPhoneLoginBody} body
  */
 export function wxMiniLoginBody(body) {
-  // POST /api/wxlogin，使用 JSON body
-  // request.js 的 post 方法已默认设置 Content-Type: application/json
   if (import.meta.env.DEV) {
-    console.log(`[login] calling wxMiniLoginBody with body:`, {
-      code: body.code ? body.code.substring(0, 10) + '...' : 'none',
-      phoneEncryptedData: body.phoneEncryptedData ? `length=${body.phoneEncryptedData.length}` : 'none',
-      phoneIv: body.phoneIv ? `length=${body.phoneIv.length}` : 'none',
-    })
+    console.log('[login] call /merchant/login with phone auth payload')
   }
-
-  return post('/api/wxlogin', body)
+  return post('/merchant/login', body)
 }
 
 /**
- * 解析微信登录响应数据（增强兼容性，联调期抗变化）
- * @param {import('./auth.types').WxLoginResp} resp 登录响应 { code, msg, data: { frontUser, loginVo } }
- * @returns {import('./auth.types').ParsedWxLoginResult} { token, userInfo }
+ * 解析登录响应，兼容多种后端字段
+ * @param {import('./auth.types').WxLoginResp} resp
+ * @returns {import('./auth.types').ParsedWxLoginResult}
  */
 export function parseWxLoginResp(resp) {
   const root = resp?.data || {}
-  const lv = root.loginVo || {}
+  const loginVo = root.loginVo || {}
 
-  // 4.1 token 取值优先级（取第一个非空字符串）
   let token = ''
-  const tokenPaths = [
-    lv.access_token,
-    lv.accessToken,
-    lv.token,
-    root.token,
-    resp.token,
+  const tokenCandidates = [
     root.access_token,
-    root.accessToken
+    root.accessToken,
+    root.token,
+    loginVo.access_token,
+    loginVo.accessToken,
+    loginVo.token,
+    resp?.access_token,
+    resp?.token
   ]
-  for (const t of tokenPaths) {
-    if (t && typeof t === 'string' && t.length > 0) {
-      token = t
+
+  for (const candidate of tokenCandidates) {
+    if (typeof candidate === 'string' && candidate) {
+      token = candidate
       break
     }
   }
 
-  // 4.2 user 源优先级
-  const user = root.frontUser || root.user || root.userInfo || {}
+  const user = root.frontUser || root.user || root.userInfo || root.profile || {}
 
-  // 4.3 nickName 归一（只保留 nickName，唯一真相源）
-  const unifiedNick = user.nickName || user.nickname || ''
+  const normalizedUser = {
+    ...user,
+    id: user.id || user.userId || root.userId || '',
+    userId: user.userId || user.id || root.userId || '',
+    userName: user.userName || user.username || root.userName || '',
+    username: user.username || user.userName || root.userName || '',
+    nickName: user.nickName || user.nickname || root.nickName || '',
+    phonenumber: user.phonenumber || user.phoneNumber || root.phonenumber || '',
+    avatar: user.avatar || '',
+    avatarUrl: user.avatarUrl || root.avatarUrl || ''
+  }
 
-  // 4.4 openid/unionid/phone 归一输出（写入统一字段）
-  const openid = user.openId || user.openid || ''
-  const unionid = user.unionId || user.unionid || ''
-  const phone = user.phonenumber || user.phoneNumber || ''
-
-  // 4.5 avatar 归一（避免 avatar/avatarUrl 混用）
-  const avatar = user.avatar || user.avatarUrl || ''
-
-  // 4.6 保留完整 user 对象，但确保归一字段覆盖同名字段
   return {
     token,
-    userInfo: {
-      // 先展开原 user 对象（保留所有字段）
-      ...user,
-      // 再覆盖归一字段（确保统一字段名）
-      nickName: unifiedNick,
-      openid,
-      unionid,
-      phone,
-      avatar
-    }
+    userInfo: normalizedUser
   }
 }

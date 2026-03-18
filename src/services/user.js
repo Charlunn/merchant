@@ -1,35 +1,56 @@
 /**
  * 用户服务
- * 职责：提供用户资料相关的 API
- * 使用者：个人资料页面
+ * 职责：商家用户资料读取和更新
  */
-import { get, put, post } from './request'
+import { get, put, upload } from './request'
 
-/**
- * 获取用户资料
- * @param {string} userId 用户 ID（可选，不传则获取当前用户）
- * @returns {Promise<Object>} 用户资料
- */
-export function getUserProfile(userId) {
-  const url = userId ? `/api/users/${userId}` : '/api/user/profile'
-  return get(url)
+function normalizeProfilePayload(data = {}) {
+  const payload = {}
+
+  const nickName = data.nickName || data.nickname
+  if (nickName !== undefined) payload.nickName = nickName
+
+  if (data.email !== undefined) payload.email = data.email
+
+  const phone = data.phonenumber || data.phoneNumber || data.phone
+  if (phone !== undefined) payload.phonenumber = phone
+
+  if (data.sex !== undefined) payload.sex = data.sex
+
+  const avatar = data.avatar || data.avatarId || data.avatarUrl
+  if (avatar !== undefined) payload.avatar = avatar
+
+  return payload
 }
 
 /**
- * 更新用户资料
- * @param {Object} data 用户资料数据
- * @returns {Promise<Object>} 更新后的用户资料
+ * 获取用户资料
+ * @param {string|number} userId 不传时获取当前登录用户
+ */
+export function getUserProfile(userId) {
+  if (userId !== undefined && userId !== null && userId !== '') {
+    return get('/merchant/info', { userId })
+  }
+  return get('/merchant/profile')
+}
+
+/**
+ * 更新当前登录用户资料
  */
 export function updateUserProfile(data) {
-  return put('/api/user/profile', data)
+  return put('/merchant/profile', normalizeProfilePayload(data))
 }
 
 /**
  * 上传头像
- * @param {string} filePath 文件路径
- * @returns {Promise<Object>} 上传结果（包含头像 URL）
+ * 说明：后端返回结构通常为 { code, data: { url|id } }
  */
-export function uploadAvatar(filePath) {
-  // TODO: 实现文件上传逻辑
-  return Promise.resolve({ url: filePath })
+export async function uploadAvatar(filePath) {
+  const res = await upload('/file/upload', filePath, { name: 'file' })
+  const fileData = res?.data || {}
+  return {
+    ...res,
+    url: fileData.url || fileData.avatarUrl || '',
+    id: fileData.id || fileData.fileId || ''
+  }
 }

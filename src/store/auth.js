@@ -1,29 +1,65 @@
 /**
  * 认证状态管理
- * 职责：管理用户登录状态、token、用户基本信息
- * 使用者：需要认证的页面、services/auth.js
+ * 职责：统一管理 token、登录态、用户信息及按需拉取逻辑
  */
 import { defineStore } from 'pinia'
-import { post } from '@/services/request'
+import { get } from '@/services/request'
+
+const TOKEN_KEY = 'token'
+const USER_INFO_KEY = 'userInfo'
+const REFRESH_TOKEN_KEY = 'refreshToken'
+
+function normalizeUserInfo(raw) {
+  if (!raw || typeof raw !== 'object') return null
+
+  const userId = raw.userId || raw.id || ''
+  const nickName = raw.nickName || raw.nickname || ''
+  const userName = raw.userName || raw.username || ''
+  const phonenumber = raw.phonenumber || raw.phoneNumber || raw.phone || ''
+  const avatarUrl = raw.avatarUrl || ''
+
+  const normalized = {
+    ...raw,
+    id: raw.id || userId,
+    userId,
+    nickName,
+    userName,
+    username: raw.username || userName,
+    phonenumber,
+    avatarUrl,
+    coupons: raw.coupons ?? raw.couponCount ?? 0,
+    favorites: raw.favorites ?? raw.favoriteCount ?? 0
+  }
+
+  // 兼容钱包字段
+  if (normalized.balance === undefined || normalized.balance === null) {
+    normalized.balance = raw.amount ?? 0
+  }
+
+  return normalized
+}
 
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     token: '',
+    refreshToken: '',
     userId: '',
     userInfo: null,
-    loginInFlight: false
+    loginInFlight: false,
+    profileInFlight: false,
+    profileLoadedAt: 0
   }),
 
   getters: {
     isLoggedIn: (state) => !!state.token,
-    isLogin: (state) => !!state.token, // 别名，兼容不同命名
+    isLogin: (state) => !!state.token,
     userAvatar: (state) => {
-      return state.userInfo?.avatar || state.userInfo?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg'
+      return state.userInfo?.avatarUrl || state.userInfo?.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg'
     },
     profile: (state) => {
       return {
-        avatar: state.userInfo?.avatar || state.userInfo?.avatarUrl || 'https://img.yzcdn.cn/vant/cat.jpeg',
-        nickname: state.userInfo?.nickName || state.userInfo?.username || '用户',
+        avatar: state.userInfo?.avatarUrl || state.userInfo?.avatar || 'https://img.yzcdn.cn/vant/cat.jpeg',
+        nickname: state.userInfo?.nickName || state.userInfo?.userName || state.userInfo?.username || '用户',
         userId: state.userId || state.userInfo?.id || ''
       }
     }
@@ -31,103 +67,141 @@ export const useAuthStore = defineStore('auth', {
 
   actions: {
     setToken(token) {
-      this.token = token
-      // 同步写入 storage
-      if (token) {
-        uni.setStorageSync('token', token)
+      this.token = token || ''
+      if (this.token) {
+        uni.setStorageSync(TOKEN_KEY, this.token)
       } else {
-        uni.removeStorageSync('token')
+        uni.removeStorageSync(TOKEN_KEY)
       }
+    },
+
+    setRefreshToken(refreshToken) {
+      this.refreshToken = refreshToken || ''
+      if (this.refreshToken) {
+        uni.setStorageSync(REFRESH_TOKEN_KEY, this.refreshToken)
+      } else {
+        uni.removeStorageSync(REFRESH_TOKEN_KEY)
+      }
+    },
+
+    /**
+     * 从登录返回结构中提取认证信息
+     */
+    applyLoginData(loginData = {}) {
+      const accessToken = loginData.access_token || loginData.accessToken || loginData.token || ''
+      const refreshToken = loginData.refresh_token || loginData.refreshToken || ''
+      const userId = loginData.userId || loginData.id || ''
+
+      if (accessToken) this.setToken(accessToken)
+      if (refreshToken) this.setRefreshToken(refreshToken)
+      if (userId) this.userId = userId
     },
 
     setUserInfo(userInfo) {
-      this.userInfo = userInfo
-      this.userId = userInfo?.id || userInfo?.userId || ''
-      // 确保余额字段存在
-      if (this.userInfo && (this.userInfo.balance === undefined || this.userInfo.balance === null)) {
-        this.userInfo.balance = 0
-      }
-      // 同步写入 storage
-      if (userInfo) {
-        uni.setStorageSync('userInfo', userInfo)
+      const normalized = normalizeUserInfo(userInfo)
+      this.userInfo = normalized
+      this.userId = normalized?.id || normalized?.userId || this.userId || ''
+      this.profileLoadedAt = normalized ? Date.now() : 0
+
+      if (normalized) {
+        uni.setStorageSync(USER_INFO_KEY, normalized)
       } else {
-        uni.removeStorageSync('userInfo')
+        uni.removeStorageSync(USER_INFO_KEY)
       }
+    },
+
+    patchUserInfo(partial = {}) {
+      this.setUserInfo({ ...(this.userInfo || {}), ...partial })
     },
 
     setLoginInFlight(value) {
-      this.loginInFlight = value
+      this.loginInFlight = !!value
     },
 
     updateBalance(amount) {
-      if (this.userInfo) {
-        const currentBalance = parseFloat(this.userInfo.balance || 0)
-        const newBalance = currentBalance + parseFloat(amount)
-        this.userInfo.balance = newBalance
-        // 同步更新 storage
-        uni.setStorageSync('userInfo', this.userInfo)
-      }
+      if (!this.userInfo) return
+      const currentBalance = parseFloat(this.userInfo.balance || 0)
+      const delta = parseFloat(amount || 0)
+      this.patchUserInfo({ balance: currentBalance + delta })
     },
 
-    /**
-     * 微信登录（已废弃，登录逻辑已改为直接使用 getPhoneNumber 按钮）
-     * @deprecated 请使用页面组件中的 getPhoneNumber 按钮直接触发登录
-     */
-    async loginWithWeixin() {
-      // #ifdef H5
-      // H5 环境不调用 wx.login，使用 mock 数据
-      try {
-        const mockToken = 'mock_token_' + Date.now()
-        const mockUserInfo = {
-          id: 'mock_' + Date.now(),
-          nickname: '游客用户',
-          username: '游客用户',
-          avatar: 'https://img.yzcdn.cn/vant/cat.jpeg'
-        }
-
-        this.setToken(mockToken)
-        this.setUserInfo(mockUserInfo)
-
-        return true
-      } catch (error) {
-        console.error('H5 Mock 登录失败', error)
-        throw error
-      }
-      // #endif
-
-      // #ifdef MP-WEIXIN
-      throw new Error('请使用页面组件中的 getPhoneNumber 按钮直接触发登录')
-      // #endif
-    },
-
-    /**
-     * 从 storage 恢复登录状态
-     */
     initFromStorage() {
       try {
-        const token = uni.getStorageSync('token')
-        const userInfo = uni.getStorageSync('userInfo')
+        const token = uni.getStorageSync(TOKEN_KEY)
+        const refreshToken = uni.getStorageSync(REFRESH_TOKEN_KEY)
+        const userInfo = uni.getStorageSync(USER_INFO_KEY)
 
-        if (token) {
-          this.token = token
-        }
+        this.token = token || ''
+        this.refreshToken = refreshToken || ''
 
         if (userInfo) {
-          this.userInfo = userInfo
-          this.userId = userInfo?.id || userInfo?.userId || ''
+          this.setUserInfo(userInfo)
         }
       } catch (error) {
-        console.error('从 storage 恢复登录状态失败', error)
+        console.error('restore auth state failed', error)
       }
+    },
+
+    /**
+     * 拉取当前登录用户信息
+     */
+    async fetchCurrentUser({ force = false, silent = false } = {}) {
+      if (!this.token) return null
+      if (this.profileInFlight) return this.userInfo
+      if (!force && this.userInfo) return this.userInfo
+
+      this.profileInFlight = true
+      try {
+        const resp = await get('/merchant/profile')
+        const profile = resp?.data || resp
+
+        if (resp?.code && resp.code !== 200) {
+          throw new Error(resp?.msg || '获取用户信息失败')
+        }
+
+        if (profile) {
+          this.setUserInfo(profile)
+        }
+
+        return this.userInfo
+      } catch (error) {
+        if (!silent) {
+          console.error('fetch current user failed', error)
+        }
+        throw error
+      } finally {
+        this.profileInFlight = false
+      }
+    },
+
+    /**
+     * 对外统一入口：页面需要用户信息时调用
+     */
+    async ensureUserInfo({ force = false, silent = true } = {}) {
+      if (!this.token) return null
+      if (!force && this.userInfo) return this.userInfo
+      return this.fetchCurrentUser({ force: true, silent })
     },
 
     logout() {
       this.token = ''
+      this.refreshToken = ''
       this.userId = ''
       this.userInfo = null
-      // 清除 storage
-      uni.removeStorageSync('token')
-      uni.removeStorageSync('userInfo')
+      this.loginInFlight = false
+      this.profileInFlight = false
+      this.profileLoadedAt = 0
+
+      uni.removeStorageSync(TOKEN_KEY)
+      uni.removeStorageSync(USER_INFO_KEY)
+      uni.removeStorageSync(REFRESH_TOKEN_KEY)
+    },
+
+    /**
+     * 兼容旧逻辑，不再使用
+     */
+    async loginWithWeixin() {
+      throw new Error('请使用 getPhoneNumber 登录流程')
     }
   }
 })

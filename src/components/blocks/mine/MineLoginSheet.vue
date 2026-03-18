@@ -1,6 +1,6 @@
-/**
+﻿/**
  * 我的页面登录弹窗组件
- * 职责：提供底部半屏登录弹窗，支持微信一键登录
+ * 职责：提供底部半屏登录弹窗，支持微信一键登录与资料完善
  * 使用者：我的页面相关组件
  */
 <template>
@@ -8,75 +8,60 @@
     <view class="mine-login-sheet-mask" @click="handleMaskClick"></view>
     <view class="mine-login-sheet-content" @click.stop>
       <view class="mine-login-sheet-header">
-        <text class="mine-login-sheet-title">{{ step === 'phone' ? '登录后体验完整功能' : '获取你的昵称、头像和权限' }}</text>
+        <text class="mine-login-sheet-title">{{ step === 'phone' ? '登录后体验完整功能' : '完善资料以继续' }}</text>
         <text class="mine-login-sheet-close" @click="handleClose">×</text>
       </view>
-      
-      <!-- 第一阶段：手机号登录 -->
+
       <view v-if="step === 'phone'" class="mine-login-sheet-body">
-        <button 
-          class="mine-login-sheet-btn mine-login-sheet-btn-primary" 
+        <button
+          class="mine-login-sheet-btn mine-login-sheet-btn-primary"
           open-type="getPhoneNumber"
           @getphonenumber="handlePhoneLoginTap"
           :loading="loading"
         >
           一键登录
         </button>
-        <button 
-          class="mine-login-sheet-btn mine-login-sheet-btn-secondary" 
-          @click="handleCancel"
-        >
+        <button class="mine-login-sheet-btn mine-login-sheet-btn-secondary" @click="handleCancel">
           先逛逛
         </button>
       </view>
-      
-      <!-- 第二阶段：资料完善 -->
+
       <view v-if="step === 'profile'" class="mine-login-sheet-body">
         <view class="profile-form">
-          <!-- 头像选择 -->
           <view class="profile-avatar-section">
             <text class="profile-label">头像</text>
             <view class="profile-avatar-wrapper">
-              <image 
-                v-if="profileAvatarUrl || profileAvatarLocal" 
-                :src="profileAvatarUrl || profileAvatarLocal" 
+              <image
+                v-if="profileAvatarUrl || profileAvatarLocal"
+                :src="profileAvatarUrl || profileAvatarLocal"
                 class="profile-avatar"
                 mode="aspectFill"
               />
               <view v-else class="profile-avatar-placeholder">点击选择</view>
-              <button 
-                class="profile-avatar-btn" 
-                open-type="chooseAvatar"
-                @chooseavatar="handleChooseAvatar"
-              ></button>
+              <button class="profile-avatar-btn" open-type="chooseAvatar" @chooseavatar="handleChooseAvatar"></button>
             </view>
           </view>
-          
-          <!-- 昵称输入 -->
+
           <view class="profile-nickname-section">
             <text class="profile-label">昵称<text class="required">*</text></text>
-            <input 
-              v-model="profileNickname" 
-              class="profile-nickname-input" 
+            <input
+              v-model="profileNickname"
+              class="profile-nickname-input"
               placeholder="请输入昵称"
               maxlength="20"
             />
           </view>
-          
-          <!-- 操作按钮 -->
+
           <view class="profile-actions">
-            <button 
-              class="mine-login-sheet-btn mine-login-sheet-btn-secondary" 
-              @click="handleCancelProfile"
-            >
-              拒绝
+            <button class="mine-login-sheet-btn mine-login-sheet-btn-secondary" @click="handleCancelProfile">
+              跳过
             </button>
-            <button 
-              class="mine-login-sheet-btn mine-login-sheet-btn-primary" 
+            <button
+              class="mine-login-sheet-btn mine-login-sheet-btn-primary"
               @click="handleConfirmProfile"
               :loading="profileLoading"
             >
-              允许
+              保存
             </button>
           </view>
         </view>
@@ -86,11 +71,10 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { useAuthStore } from '@/store/auth'
 import { phoneNumberLogin } from '@/services/authFlow'
-import { updateUserProfile } from '@/services/user'
-import { getEnvConfig } from '@/config/env'
+import { updateUserProfile, uploadAvatar } from '@/services/user'
 
 const props = defineProps({
   modelValue: {
@@ -109,16 +93,25 @@ const authStore = useAuthStore()
 const loading = ref(false)
 const profileLoading = ref(false)
 
-// 状态机：'phone' | 'profile'
 const step = ref('phone')
-
-// 资料完善字段
 const profileNickname = ref('')
-const profileAvatarLocal = ref('') // chooseAvatar 本地临时路径
-const profileAvatarUrl = ref('')   // 上传后 URL
+const profileAvatarLocal = ref('')
+const profileAvatarUrl = ref('')
+const profileAvatarId = ref('')
 
-// 兼容 v-model:show 和 v-model:modelValue
 const show = computed(() => props.show || props.modelValue)
+
+watch(
+  show,
+  (visible) => {
+    if (!visible) return
+    step.value = 'phone'
+    profileNickname.value = ''
+    profileAvatarLocal.value = ''
+    profileAvatarUrl.value = ''
+    profileAvatarId.value = ''
+  }
+)
 
 const handleMaskClick = () => {
   handleClose()
@@ -134,76 +127,29 @@ const handleCancel = () => {
   handleClose()
 }
 
-/**
- * 拒绝资料完善：如果昵称未填，提示必填；否则关闭弹窗
- */
 const handleCancelProfile = () => {
-  const nickname = profileNickname.value.trim()
-  if (!nickname) {
-    uni.showToast({
-      title: '昵称必填',
-      icon: 'none',
-      duration: 2000
-    })
-    return
-  }
-  // 如果昵称已填，允许跳过（按产品要求）
   handleClose()
 }
 
-/**
- * 选择头像：使用微信 chooseAvatar
- */
 const handleChooseAvatar = async (e) => {
   // #ifdef MP-WEIXIN
   const avatarUrl = e?.detail?.avatarUrl || ''
   if (!avatarUrl) {
     if (import.meta.env.DEV) {
-      console.warn(`[login] chooseAvatar: avatarUrl is empty`)
+      console.warn('[login] chooseAvatar: avatarUrl is empty')
     }
     return
   }
-  
+
   profileAvatarLocal.value = avatarUrl
-  
-  if (import.meta.env.DEV) {
-    console.log(`[login] chooseAvatar: local path=${avatarUrl.substring(0, 50)}...`)
-  }
-  
-  // 上传头像到后端
+
   try {
     profileLoading.value = true
-    const envConfig = getEnvConfig()
-    const uploadUrl = `${envConfig.baseURL}/api/user/upload-avatar`
-    
-    const uploadRes = await new Promise((resolve, reject) => {
-      uni.uploadFile({
-        url: uploadUrl,
-        filePath: avatarUrl,
-        name: 'file',
-        header: {
-          'Authorization': `Bearer ${authStore.token}`
-        },
-        success: resolve,
-        fail: reject
-      })
-    })
-    
-    // 解析后端返回的 URL（按你们接口结构适配）
-    let data = {}
-    try {
-      data = typeof uploadRes.data === 'string' ? JSON.parse(uploadRes.data) : uploadRes.data
-    } catch (e) {
-      data = uploadRes.data || {}
-    }
-    
-    profileAvatarUrl.value = data.url || data.data?.url || data.avatarUrl || ''
-    
-    if (import.meta.env.DEV) {
-      console.log(`[login] uploadAvatar success: url=${profileAvatarUrl.value}`)
-    }
-    
-    if (!profileAvatarUrl.value) {
+    const uploadRes = await uploadAvatar(avatarUrl)
+    profileAvatarUrl.value = uploadRes?.url || ''
+    profileAvatarId.value = uploadRes?.id || ''
+
+    if (!profileAvatarUrl.value && !profileAvatarId.value) {
       uni.showToast({
         title: '头像上传失败',
         icon: 'none',
@@ -212,7 +158,7 @@ const handleChooseAvatar = async (e) => {
     }
   } catch (error) {
     if (import.meta.env.DEV) {
-      console.error(`[login] uploadAvatar error:`, error)
+      console.error('[login] uploadAvatar error:', error)
     }
     uni.showToast({
       title: '头像上传失败，请重试',
@@ -225,9 +171,6 @@ const handleChooseAvatar = async (e) => {
   // #endif
 }
 
-/**
- * 确认提交资料：昵称必填，头像可选
- */
 const handleConfirmProfile = async () => {
   const nickname = profileNickname.value.trim()
   if (!nickname) {
@@ -238,43 +181,36 @@ const handleConfirmProfile = async () => {
     })
     return
   }
-  
+
   try {
     profileLoading.value = true
-    
-    // 调用后端更新资料接口
+
     const updateData = {
-      nickname: nickname
+      nickName: nickname
     }
-    
-    // 如果有上传的头像 URL，添加到更新数据
-    if (profileAvatarUrl.value) {
+
+    if (profileAvatarId.value) {
+      updateData.avatar = profileAvatarId.value
+    } else if (profileAvatarUrl.value) {
       updateData.avatarUrl = profileAvatarUrl.value
     }
-    
-    if (import.meta.env.DEV) {
-      console.log(`[login] updateProfile:`, updateData)
-    }
-    
+
     const response = await updateUserProfile(updateData)
-    
-    if (import.meta.env.DEV) {
-      console.log(`[login] updateProfile response:`, response)
+    if (response?.code && response.code !== 200) {
+      throw new Error(response.msg || '资料更新失败，请重试')
     }
-    
-    // 更新 store 中的用户信息
-    authStore.setUserInfo({
-      ...authStore.userInfo,
+
+    authStore.patchUserInfo({
       nickName: nickname,
+      avatar: profileAvatarId.value || authStore.userInfo?.avatar || '',
       avatarUrl: profileAvatarUrl.value || authStore.userInfo?.avatarUrl || ''
     })
-    
-    // 触发成功事件并关闭弹窗
+
     emit('success')
     handleClose()
   } catch (error) {
     if (import.meta.env.DEV) {
-      console.error(`[login] updateProfile error:`, error)
+      console.error('[login] updateProfile error:', error)
     }
     uni.showToast({
       title: error.message || '资料更新失败，请重试',
@@ -286,12 +222,7 @@ const handleConfirmProfile = async () => {
   }
 }
 
-/**
- * 手机号登录：一键登录 + 获取手机号
- * 使用 getPhoneNumber 按钮授权，天然符合用户手势要求
- */
 const handlePhoneLoginTap = async (e) => {
-  // H5 环境不支持
   // #ifndef MP-WEIXIN
   uni.showToast({
     title: '请在微信小程序中使用微信登录',
@@ -303,30 +234,19 @@ const handlePhoneLoginTap = async (e) => {
 
   // #ifdef MP-WEIXIN
   if (loading.value) return
-  
-  // 全局锁检查（可选，flow 内也会锁）
   if (authStore.loginInFlight) return
-  
+
   loading.value = true
 
   try {
     const result = await phoneNumberLogin(e.detail)
-    
+
     if (result.ok) {
-      // 验证 store 和 storage 是否都写入成功（仅 DEV）
-      if (import.meta.env.DEV) {
-        const storeTokenOk = !!authStore.token
-        const storageTokenOk = !!uni.getStorageSync('token')
-        console.log(`[login] 存储验证: store=${storeTokenOk ? 'OK' : 'FAIL'} storage=${storageTokenOk ? 'OK' : 'FAIL'}`)
-      }
-      
-      // 等待 DOM 更新
       await nextTick()
-      
-      // 登录成功，切换到资料完善步骤（不关闭弹窗）
+      profileNickname.value = authStore.userInfo?.nickName || ''
+      profileAvatarUrl.value = authStore.userInfo?.avatarUrl || ''
       step.value = 'profile'
     } else {
-      // 登录失败，显示后端返回的错误信息
       uni.showToast({
         title: result.msg || '登录失败，请重试',
         icon: 'none',
@@ -335,7 +255,7 @@ const handlePhoneLoginTap = async (e) => {
     }
   } catch (error) {
     if (import.meta.env.DEV) {
-      console.error(`[login] phone login error:`, error)
+      console.error('[login] phone login error:', error)
     }
     uni.showToast({
       title: error.message || '登录失败，请重试',
@@ -406,7 +326,7 @@ const handlePhoneLoginTap = async (e) => {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  
+
   &:active {
     opacity: 0.6;
   }
@@ -428,7 +348,7 @@ const handlePhoneLoginTap = async (e) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  
+
   &::after {
     border: none;
   }
@@ -437,7 +357,7 @@ const handlePhoneLoginTap = async (e) => {
 .mine-login-sheet-btn-primary {
   background: linear-gradient(135deg, #ff8c42 0%, #1F82EC 100%);
   color: #ffffff;
-  
+
   &:active {
     opacity: 0.8;
   }
@@ -446,7 +366,7 @@ const handlePhoneLoginTap = async (e) => {
 .mine-login-sheet-btn-secondary {
   background-color: #f5f5f5;
   color: #666666;
-  
+
   &:active {
     background-color: #eeeeee;
   }
@@ -470,7 +390,6 @@ const handlePhoneLoginTap = async (e) => {
   }
 }
 
-/* 资料完善表单样式 */
 .profile-form {
   display: flex;
   flex-direction: column;
@@ -528,7 +447,7 @@ const handlePhoneLoginTap = async (e) => {
   border: none;
   padding: 0;
   margin: 0;
-  
+
   &::after {
     border: none;
   }
@@ -543,7 +462,7 @@ const handlePhoneLoginTap = async (e) => {
   font-size: 28rpx;
   color: #333333;
   background-color: #ffffff;
-  
+
   &:focus {
     border-color: #1F82EC;
   }
