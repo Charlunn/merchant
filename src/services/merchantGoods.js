@@ -4,6 +4,7 @@
  */
 import { get } from './request'
 import { getEnvConfig } from '@/config/env'
+import { useAuthStore } from '@/store/auth'
 
 const { baseURL } = getEnvConfig()
 const MERCHANT_GOODS_BASE = '/merchant/goods'
@@ -149,13 +150,32 @@ function resolveGoodsImage(item = {}) {
   return mainImage || DEFAULT_IMAGE
 }
 
+function getMerchantIdFromStorage() {
+  try {
+    const userInfo = uni.getStorageSync('userInfo')
+    return userInfo?.merchantId || ''
+  } catch (error) {
+    return ''
+  }
+}
+
+function getMerchantIdFromAuth() {
+  try {
+    const authStore = useAuthStore()
+    return authStore?.userInfo?.merchantId || ''
+  } catch (error) {
+    return ''
+  }
+}
+
 export function getMerchantGoodsList(params = {}) {
+  const merchantId = params.merchantId || getMerchantIdFromAuth() || getMerchantIdFromStorage()
   const query = removeEmptyFields({
     pageNum: params.pageNum ?? 1,
     pageSize: params.pageSize ?? 10,
-    orderByColumn: params.orderByColumn ?? 'create_time',
+    orderByColumn: params.orderByColumn ?? 'createTime',
     isAsc: params.isAsc ?? 'desc',
-    id: params.id,
+    id: merchantId,
     categoryId: params.categoryId,
     brandId: params.brandId,
     name: params.name,
@@ -165,7 +185,7 @@ export function getMerchantGoodsList(params = {}) {
     minRentalDays: params.minRentalDays,
     maxRentalDays: params.maxRentalDays
   })
-  return get(`${MERCHANT_GOODS_BASE}/goods`, query)
+  return get(`${MERCHANT_GOODS_BASE}/list`, query)
 }
 
 export function parseMerchantGoodsListResponse(resp = {}) {

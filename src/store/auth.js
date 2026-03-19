@@ -13,20 +13,25 @@ function normalizeUserInfo(raw) {
   if (!raw || typeof raw !== 'object') return null
 
   const userId = raw.userId || raw.id || ''
+  const merchantId = raw.merchantId || ''
   const nickName = raw.nickName || raw.nickname || ''
   const userName = raw.userName || raw.username || ''
   const phonenumber = raw.phonenumber || raw.phoneNumber || raw.phone || ''
   const avatarUrl = raw.avatarUrl || ''
+  const totalAmount = raw.totalAmount ?? raw.amount ?? raw.totalRevenueAmount ?? 0
 
   const normalized = {
     ...raw,
     id: raw.id || userId,
     userId,
+    merchantId,
     nickName,
     userName,
     username: raw.username || userName,
     phonenumber,
     avatarUrl,
+    totalAmount,
+    amount: raw.amount ?? totalAmount,
     coupons: raw.coupons ?? raw.couponCount ?? 0,
     favorites: raw.favorites ?? raw.favoriteCount ?? 0
   }
@@ -91,10 +96,24 @@ export const useAuthStore = defineStore('auth', {
       const accessToken = loginData.access_token || loginData.accessToken || loginData.token || ''
       const refreshToken = loginData.refresh_token || loginData.refreshToken || ''
       const userId = loginData.userId || loginData.id || ''
+      const merchantId = loginData.merchantId || ''
 
       if (accessToken) this.setToken(accessToken)
       if (refreshToken) this.setRefreshToken(refreshToken)
       if (userId) this.userId = userId
+
+      // 登录接口已返回基础用户态字段，先落库用于页面即时展示。
+      const loginUserInfo = normalizeUserInfo({
+        ...(this.userInfo || {}),
+        ...loginData,
+        userId: userId || this.userId,
+        merchantId: merchantId || this.userInfo?.merchantId || '',
+        balance: loginData.balance ?? this.userInfo?.balance ?? 0,
+        totalAmount: loginData.totalAmount ?? loginData.amount ?? this.userInfo?.totalAmount ?? 0
+      })
+      if (loginUserInfo) {
+        this.setUserInfo(loginUserInfo)
+      }
     },
 
     setUserInfo(userInfo) {
@@ -160,7 +179,24 @@ export const useAuthStore = defineStore('auth', {
         }
 
         if (profile) {
-          this.setUserInfo(profile)
+          const prev = this.userInfo || {}
+          const mergedProfile = {
+            ...prev,
+            ...profile
+          }
+
+          // 后端 profile 若未返回商家字段，保留登录接口拿到的值。
+          if (!mergedProfile.merchantId) {
+            mergedProfile.merchantId = prev.merchantId || ''
+          }
+          if (mergedProfile.totalAmount === undefined || mergedProfile.totalAmount === null || mergedProfile.totalAmount === '') {
+            mergedProfile.totalAmount = prev.totalAmount ?? prev.amount ?? 0
+          }
+          if (mergedProfile.balance === undefined || mergedProfile.balance === null || mergedProfile.balance === '') {
+            mergedProfile.balance = prev.balance ?? 0
+          }
+
+          this.setUserInfo(mergedProfile)
         }
 
         return this.userInfo

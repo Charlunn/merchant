@@ -130,7 +130,7 @@ function buildListQuery() {
     pageSize: pageSize.value,
     status: tabStatusMap[currentTab.value],
     name: keyword.value.trim() || undefined,
-    orderByColumn: 'create_time',
+    orderByColumn: 'createTime',
     isAsc: 'desc'
   }
 }

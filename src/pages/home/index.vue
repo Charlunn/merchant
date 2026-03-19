@@ -84,6 +84,7 @@ import { fetchWorkbenchData, normalizeWorkbenchData } from '@/services/workbench
 const statusBarHeight = ref(0)
 const authStore = useAuthStore()
 const workbenchData = ref(normalizeWorkbenchData())
+const promptedLoginOnHome = ref(false)
 
 const formatMoney = (value) => {
   const num = Number(value)
@@ -149,8 +150,17 @@ const dataMetrics = computed(() => {
 const loadWorkbenchData = async () => {
   if (!authStore.isLoggedIn) {
     workbenchData.value = normalizeWorkbenchData()
+    if (!promptedLoginOnHome.value) {
+      promptedLoginOnHome.value = true
+      uni.showToast({
+        title: '请先登录后查看工作台数据',
+        icon: 'none'
+      })
+    }
     return
   }
+
+  promptedLoginOnHome.value = false
 
   try {
     workbenchData.value = await fetchWorkbenchData()

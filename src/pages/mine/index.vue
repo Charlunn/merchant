@@ -118,7 +118,7 @@ const displayDesc = computed(() => {
 })
 
 const walletBalance = computed(() => Number(currentUser.value.balance || 0).toFixed(2))
-const totalIncome = computed(() => Number(currentUser.value.amount || currentUser.value.balance || 0).toFixed(2))
+const totalIncome = computed(() => Number(currentUser.value.totalAmount ?? currentUser.value.amount ?? currentUser.value.balance ?? 0).toFixed(2))
 const totalSales = computed(() => String(currentUser.value.orderCount || currentUser.value.favoriteCount || 0))
 
 const ensureLogin = () => {

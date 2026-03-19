@@ -13,6 +13,7 @@ import { DATA_MODE } from '@/config/dataMode'
 // 获取环境配置
 const envConfig = getEnvConfig()
 const BASE_URL = envConfig.baseURL || ''
+let lastAuthPromptAt = 0
 
 // 开发环境打印一次环境配置（便于确认当前使用的 baseURL）
 logEnvOnce(envConfig)
@@ -51,6 +52,27 @@ export function request(options) {
     }
 
     const authStore = useAuthStore()
+    const requestPath = String(options.url || '')
+    const isMerchantPath = /(^|https?:\/\/[^/]+)\/merchant\//i.test(requestPath)
+    const isAuthFreePath = /\/merchant\/(login|register)(\/|$)/i.test(requestPath)
+
+    // 未登录时直接拦截受保护接口，避免无效请求打到后端。
+    if (isMerchantPath && !isAuthFreePath && !authStore.token) {
+      const err = new Error('请先登录')
+      err.code = 'UNAUTHORIZED'
+      err.statusCode = 401
+
+      const now = Date.now()
+      if (now - lastAuthPromptAt > 1500) {
+        lastAuthPromptAt = now
+        try {
+          uni.$emit && uni.$emit('AUTH_ERROR', err)
+        } catch (e) {}
+      }
+
+      reject(err)
+      return
+    }
 
     // 构建完整 URL
     let url = options.url

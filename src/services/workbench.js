@@ -3,6 +3,7 @@
  * 职责：封装工作台接口与数据标准化逻辑
  */
 import { get } from './request'
+import { useAuthStore } from '@/store/auth'
 
 const WORKBENCH_DEFAULT_DATA = {
   id: '',
@@ -83,6 +84,24 @@ function normalizeMonth(month) {
   return m > 0 && m <= 12 ? m : 0
 }
 
+function getMerchantIdFromStorage() {
+  try {
+    const userInfo = uni.getStorageSync('userInfo')
+    return userInfo?.merchantId || ''
+  } catch (error) {
+    return ''
+  }
+}
+
+function getMerchantIdFromAuth() {
+  try {
+    const authStore = useAuthStore()
+    return authStore?.userInfo?.merchantId || ''
+  } catch (error) {
+    return ''
+  }
+}
+
 export function getRangeByDays(days, now = new Date()) {
   const end = withDayBoundary(now, 'end')
   const start = new Date(end.getTime())
@@ -109,6 +128,7 @@ function normalizeQueryParams(params = {}) {
   const payload = {}
   const keys = [
     'id',
+    'merchantId',
     'userId',
     'merchantName',
     'contactPerson',
@@ -182,7 +202,12 @@ export function normalizeWorkbenchData(data = {}) {
  * @param {Object} params
  */
 export async function getWorkbenchIndex(params = {}) {
-  const query = normalizeQueryParams(params)
+  const merchantId = params.id || params.merchantId || getMerchantIdFromAuth() || getMerchantIdFromStorage()
+  const query = normalizeQueryParams({
+    ...params,
+    id: merchantId || params.id,
+    merchantId: merchantId || params.merchantId
+  })
   let resp = await get('/merchant/workbench/index', query)
 
   // Backend parsing of LocalDateTime may vary, retry once with legacy " " separator.
