@@ -45,6 +45,16 @@ function pad2(value) {
   return String(value).padStart(2, '0')
 }
 
+export function formatDate(dateValue) {
+  const date = dateValue instanceof Date ? dateValue : new Date(dateValue)
+  if (Number.isNaN(date.getTime())) return ''
+
+  const year = date.getFullYear()
+  const month = pad2(date.getMonth() + 1)
+  const day = pad2(date.getDate())
+  return `${year}-${month}-${day}`
+}
+
 export function formatDateTime(dateValue) {
   const date = dateValue instanceof Date ? dateValue : new Date(dateValue)
   if (Number.isNaN(date.getTime())) return ''
@@ -59,14 +69,21 @@ export function formatDateTime(dateValue) {
   return `${year}-${month}-${day} ${hour}:${minute}:${second}`
 }
 
-function toIsoLikeLocalDateTime(value) {
-  if (!value || typeof value !== 'string') return value
-  return value.includes('T') ? value : value.replace(' ', 'T')
-}
-
 function toLegacyLocalDateTime(value) {
   if (!value || typeof value !== 'string') return value
   return value.includes('T') ? value.replace('T', ' ') : value
+}
+
+function toLocalDate(value) {
+  if (!value) return ''
+  if (value instanceof Date) return formatDate(value)
+  const str = String(value).trim()
+  if (!str) return ''
+
+  // Supports "yyyy-MM-dd", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm:ss"
+  const normalized = str.replace('T', ' ')
+  const datePart = normalized.split(' ')[0]
+  return /^\d{4}-\d{2}-\d{2}$/.test(datePart) ? datePart : formatDate(str)
 }
 
 function withDayBoundary(date, type = 'start') {
@@ -107,8 +124,8 @@ export function getRangeByDays(days, now = new Date()) {
   const start = new Date(end.getTime())
   start.setDate(start.getDate() - Math.max(0, toInteger(days, 0) - 1))
   return {
-    startTime: formatDateTime(withDayBoundary(start, 'start')),
-    endTime: formatDateTime(end)
+    startTime: formatDate(withDayBoundary(start, 'start')),
+    endTime: formatDate(end)
   }
 }
 
@@ -119,8 +136,8 @@ export function getMonthRange(year, month) {
   const start = new Date(normalizedYear, normalizedMonth - 1, 1, 0, 0, 0, 0)
   const end = new Date(normalizedYear, normalizedMonth, 0, 23, 59, 59, 999)
   return {
-    startTime: formatDateTime(start),
-    endTime: formatDateTime(end)
+    startTime: formatDate(start),
+    endTime: formatDate(end)
   }
 }
 
@@ -143,12 +160,12 @@ function normalizeQueryParams(params = {}) {
     if (value === undefined || value === null || value === '') return
 
     if ((key === 'startTime' || key === 'endTime') && value instanceof Date) {
-      payload[key] = toIsoLikeLocalDateTime(formatDateTime(value))
+      payload[key] = toLocalDate(value)
       return
     }
 
     if (key === 'startTime' || key === 'endTime') {
-      payload[key] = toIsoLikeLocalDateTime(value)
+      payload[key] = toLocalDate(value)
       return
     }
     payload[key] = value
@@ -210,8 +227,8 @@ export async function getWorkbenchIndex(params = {}) {
   })
   let resp = await get('/merchant/workbench/index', query)
 
-  // Backend parsing of LocalDateTime may vary, retry once with legacy " " separator.
-  const mayBeDateFormatError = Number(resp?.code) !== 200 && /LocalDateTime|Failed to convert/i.test(String(resp?.msg || ''))
+  // Retry once for date parsing edge cases when backend returns conversion errors.
+  const mayBeDateFormatError = Number(resp?.code) !== 200 && /LocalDate|LocalDateTime|Failed to convert/i.test(String(resp?.msg || ''))
   if (mayBeDateFormatError && (query.startTime || query.endTime)) {
     const legacyQuery = {
       ...query,

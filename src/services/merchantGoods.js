@@ -100,6 +100,18 @@ function dedupeStringArray(input = []) {
   return result
 }
 
+function safeParseJson(value, fallback = null) {
+  if (value === undefined || value === null) return fallback
+  if (typeof value === 'object') return value
+  const text = String(value).trim()
+  if (!text) return fallback
+  try {
+    return JSON.parse(text)
+  } catch (error) {
+    return fallback
+  }
+}
+
 function buildStatusMeta(item = {}) {
   const status = Number(item.status)
   const stock = toNumber(item.totalInventory, 0)
@@ -233,6 +245,9 @@ export function parseMerchantGoodsDetailResponse(resp = {}) {
     (Array.isArray(detail.goodsTagVoList) ? detail.goodsTagVoList : [])
       .map((tag) => tag?.tagName)
   )
+  const goodsParamList = Array.isArray(detail.goodsParamVos) ? detail.goodsParamVos : []
+  const accessoriesRaw = safeParseJson(detail.accessories, [])
+  const accessoryList = Array.isArray(accessoriesRaw) ? accessoriesRaw : []
 
   const images = dedupeStringArray([
     resolveAssetUrl(detail.mainImage),
@@ -302,25 +317,35 @@ export function parseMerchantGoodsDetailResponse(resp = {}) {
     id: detail.id ?? detail.spuId ?? '',
     spuId: detail.id ?? detail.spuId ?? '',
     name: detail.name || '',
+    merchantId: detail.merchantId || '',
+    merchantName: detail.merchantName || '',
     dailyRent: detail.dailyRent,
     originalPrice: detail.originalPrice,
     deposit: detail.deposit,
-    creditFree: Number(detail.creditDeposit) === 1,
-    totalInventory,
+    weight: detail.weight,
+    deliveryHour: detail.deliveryHour,
+    minRentalDays: detail.minRentalDays,
+    maxRentalDays: detail.maxRentalDays,
+    freeDelivery: detail.freeDelivery,
     totalRentals: toNumber(detail.totalRentals, 0),
+    score: toNumber(detail.score, 0),
     viewCount: toNumber(detail.viewCount, 0),
     status: detail.status,
+    createTime: detail.createTime || '',
+    updateTime: detail.updateTime || '',
+    creditFree: Number(detail.creditDeposit) === 1,
+    totalInventory,
     conditionText,
     tags,
     brandName: detail.brandName || '',
     categoryName: detail.categoryName || '',
     features: detail.features || '',
     description: detail.description || '',
+    videoUrl: detail.videoUrl || '',
+    goodsTagVoList: Array.isArray(detail.goodsTagVoList) ? detail.goodsTagVoList : [],
+    goodsParamList,
     accessories: detail.accessories || '',
-    deliveryHour: detail.deliveryHour,
-    minRentalDays: detail.minRentalDays,
-    maxRentalDays: detail.maxRentalDays,
-    freeDelivery: detail.freeDelivery,
+    accessoryList,
     images: images.length ? images : [DEFAULT_IMAGE],
     skuList,
     leasePlanList,

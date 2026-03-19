@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="page">
     <OverlayNavBar title="店铺营收" :withSpacer="true" />
 
@@ -18,7 +18,7 @@
             <text class="value">{{ item.value }}</text>
             <view class="trend" :class="item.trendType">
               <text>较昨日</text>
-              <text class="trend-icon">{{ item.trendType === 'up' ? '↑' : (item.trendType === 'down' ? '↓' : '-') }}</text>
+              <text class="trend-icon">{{ item.trendType === 'up' ? '^' : (item.trendType === 'down' ? 'v' : '-') }}</text>
               <text>{{ item.trendValue }}</text>
             </view>
           </view>
@@ -101,11 +101,10 @@ import { onShow } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { useAuthStore } from '@/store/auth'
 import {
-  fetchWorkbenchData,
-  getMonthRange,
-  getRangeByDays,
-  normalizeWorkbenchData
-} from '@/services/workbench'
+  fetchMerchantRevenueOverview,
+  fetchMerchantRevenueStatistics,
+  getRevenueRangeByDays
+} from '@/services/merchantRevenue'
 
 const authStore = useAuthStore()
 
@@ -120,12 +119,23 @@ const formatCount = (value) => {
   return String(Math.max(0, Math.round(num)))
 }
 
+const createEmptyRevenueData = () => ({
+  totalRevenueAmount: 0,
+  totalVisitorCount: 0,
+  totalCustomerCount: 0,
+  totalOrderCount: 0,
+  totalRefundAmount: 0,
+  periodRefundDeposit: 0,
+  totalFinishDepositReturn: 0,
+  totalRefundDepositReturn: 0
+})
+
 const overviewRanges = ref([
   { label: '昨天', value: 'yesterday' },
   { label: '近7天', value: '7days' },
   { label: '近30天', value: '30days' },
   { label: '近60天', value: '60days' },
-  { label: '近90天', value: '90days' },
+  { label: '近90天', value: '90days' }
 ])
 const overviewRangeIndex = ref(1)
 
@@ -140,17 +150,17 @@ const tempOverviewIndex = ref(overviewRangeIndex.value)
 const tempYearIndex = ref(yearRangeIndex.value)
 
 const selectedBarIndex = ref(currentMonth)
-const overviewData = ref(normalizeWorkbenchData())
+const overviewData = ref(createEmptyRevenueData())
 const monthlyRevenue = ref(Array(12).fill(0))
 const yearlyRevenueCache = ref({})
 
 const chartSeries = computed(() => {
   const safeData = monthlyRevenue.value.length ? monthlyRevenue.value : Array(12).fill(0)
   const max = Math.max(...safeData, 1)
-  return monthlyRevenue.value.map((value, idx) => ({
+  return safeData.map((value, idx) => ({
     month: String(idx + 1).padStart(2, '0'),
     value,
-    height: Math.max(20, Math.round((value / max) * 100)),
+    height: Math.max(20, Math.round((value / max) * 100))
   }))
 })
 
@@ -161,37 +171,38 @@ const selectedRevenueAmount = computed(() => {
 })
 
 const overviewMetrics = computed(() => {
-  const unitPrice = overviewData.value.totalOrderCount > 0
-    ? overviewData.value.totalRevenueAmount / overviewData.value.totalOrderCount
+  const orderCount = Number(overviewData.value.totalOrderCount) || Number(overviewData.value.totalCustomerCount) || 0
+  const unitPrice = orderCount > 0
+    ? Number(overviewData.value.totalRevenueAmount || 0) / orderCount
     : 0
 
   return [
-    { key: 'amount', label: '成交金额', value: `¥${formatMoney(overviewData.value.totalRevenueAmount)}`, trendType: 'flat', trendValue: '--' },
+    { key: 'amount', label: '成交金额', value: `￥${formatMoney(overviewData.value.totalRevenueAmount)}`, trendType: 'flat', trendValue: '--' },
     { key: 'visitor', label: '访问人数', value: formatCount(overviewData.value.totalVisitorCount), trendType: 'flat', trendValue: '--' },
-    { key: 'buyer', label: '成交人数', value: formatCount(overviewData.value.totalCustomerCount), trendType: 'flat', trendValue: '--' },
-    { key: 'unit', label: '客单价', value: `¥${formatMoney(unitPrice)}`, trendType: 'flat', trendValue: '--' },
-    { key: 'refund', label: '退款金额', value: `¥${formatMoney(overviewData.value.totalRefundAmount)}`, trendType: 'flat', trendValue: '--' },
-    { key: 'deposit', label: '退还押金', value: `¥${formatMoney(overviewData.value.periodRefundDeposit)}`, trendType: 'flat', trendValue: '--' },
+    { key: 'buyer', label: '成交人数', value: formatCount(overviewData.value.totalCustomerCount || overviewData.value.totalOrderCount), trendType: 'flat', trendValue: '--' },
+    { key: 'unit', label: '客单价', value: `￥${formatMoney(unitPrice)}`, trendType: 'flat', trendValue: '--' },
+    { key: 'refund', label: '退款金额', value: `￥${formatMoney(overviewData.value.totalRefundAmount)}`, trendType: 'flat', trendValue: '--' },
+    { key: 'deposit', label: '退还押金', value: `￥${formatMoney(overviewData.value.periodRefundDeposit)}`, trendType: 'flat', trendValue: '--' }
   ]
 })
 
 const getOverviewRangeParams = () => {
   const rangeValue = overviewRanges.value[overviewRangeIndex.value]?.value
-  if (rangeValue === 'yesterday') return getRangeByDays(1)
-  if (rangeValue === '30days') return getRangeByDays(30)
-  if (rangeValue === '60days') return getRangeByDays(60)
-  if (rangeValue === '90days') return getRangeByDays(90)
-  return getRangeByDays(7)
+  if (rangeValue === 'yesterday') return getRevenueRangeByDays(1)
+  if (rangeValue === '30days') return getRevenueRangeByDays(30)
+  if (rangeValue === '60days') return getRevenueRangeByDays(60)
+  if (rangeValue === '90days') return getRevenueRangeByDays(90)
+  return getRevenueRangeByDays(7)
 }
 
 const loadOverviewData = async () => {
   if (!authStore.isLoggedIn) {
-    overviewData.value = normalizeWorkbenchData()
+    overviewData.value = createEmptyRevenueData()
     return
   }
 
   try {
-    overviewData.value = await fetchWorkbenchData(getOverviewRangeParams())
+    overviewData.value = await fetchMerchantRevenueOverview(getOverviewRangeParams())
   } catch (error) {
     console.error('[store-revenue] load overview failed', error)
     uni.showToast({
@@ -213,20 +224,22 @@ const loadYearlyChartData = async () => {
     return
   }
 
-  const monthPromises = Array.from({ length: 12 }, (_, index) => {
-    const month = index + 1
-    const range = getMonthRange(year, month)
-    return fetchWorkbenchData(range)
-      .then(data => Number(data.totalRevenueAmount) || 0)
-      .catch(() => 0)
-  })
-
-  const monthValues = await Promise.all(monthPromises)
-  yearlyRevenueCache.value = {
-    ...yearlyRevenueCache.value,
-    [year]: monthValues
+  try {
+    const statistics = await fetchMerchantRevenueStatistics({ year })
+    const monthValues = (statistics.monthRevenueList || []).map(item => Number(item.revenue) || 0)
+    yearlyRevenueCache.value = {
+      ...yearlyRevenueCache.value,
+      [year]: monthValues
+    }
+    monthlyRevenue.value = monthValues
+  } catch (error) {
+    console.error('[store-revenue] load statistics failed', error)
+    monthlyRevenue.value = Array(12).fill(0)
+    uni.showToast({
+      title: error?.message || '加载营收趋势失败',
+      icon: 'none'
+    })
   }
-  monthlyRevenue.value = monthValues
 }
 
 const openOverviewPicker = () => {
@@ -279,6 +292,7 @@ onShow(() => {
     })
     return
   }
+
   selectedBarIndex.value = yearRangeIndex.value === 0 ? currentMonth : 0
   loadOverviewData()
   loadYearlyChartData()
@@ -535,3 +549,5 @@ onShow(() => {
   height: 20rpx;
 }
 </style>
+
+

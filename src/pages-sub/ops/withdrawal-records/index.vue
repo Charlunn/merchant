@@ -1,12 +1,7 @@
-<template>
+﻿<template>
   <view class="page">
     <view class="header" :style="{ paddingTop: `${safeTop}px` }">
-      <view class="nav-bar">
-        <view class="back-btn" @click="handleBack">
-          <text class="back-icon">&lt;</text>
-        </view>
-        <text class="title">提现记录</text>
-      </view>
+    <OverlayNavBar title="提现记录" :withSpacer="true" />
     </view>
 
     <scroll-view scroll-y class="content" :style="{ marginTop: `${safeTop + navHeight}px` }">
@@ -40,11 +35,21 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { navigateBack } from '@/utils/router'
-
+import { useAuthStore } from '@/store/auth'
+import {
+  fetchMerchantRevenueOverview,
+  getRevenueMonthRange
+} from '@/services/merchantRevenue'
+import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
+const authStore = useAuthStore()
 const safeTop = ref(0)
 const navHeight = 88
-const currentDate = ref('2026-01')
+
+const now = new Date()
+const currentDate = ref(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`)
+const listData = ref([])
 
 const currentDateFormatted = computed(() => {
   const [year, month] = currentDate.value.split('-')
@@ -55,36 +60,59 @@ const handleBack = () => {
   navigateBack()
 }
 
-const handleDateChange = e => {
-  currentDate.value = e.detail.value
+const formatMoney = (value) => {
+  const num = Number(value)
+  return Number.isFinite(num) ? num.toFixed(2) : '0.00'
 }
 
-const listData = ref([
-  {
-    icon: '/static/merchant/financial/item-withdraw.png',
-    title: '提现-工商银行(6666)',
-    amount: '-236.53',
-    time: '2026/01/23 10:44:58',
-  },
-  {
-    icon: '/static/merchant/financial/item-withdraw.png',
-    title: '提现-微信',
-    amount: '-236.53',
-    time: '2026/01/23 10:44:58',
-  },
-  {
-    icon: '/static/merchant/financial/item-withdraw.png',
-    title: '提现-工商银行(6666)',
-    amount: '-236.53',
-    time: '2026/01/23 10:44:58',
-  },
-  {
-    icon: '/static/merchant/financial/item-withdraw.png',
-    title: '提现-工商银行(6666)',
-    amount: '-236.53',
-    time: '2026/01/23 10:44:58',
-  },
-])
+const buildRecords = (data) => {
+  const [year, month] = currentDate.value.split('-')
+  const timeText = `${year}/${month}/01 00:00:00`
+  const withdrawable = Math.max(Number(data.revenue || 0) - Number(data.refundAmount || 0) - Number(data.depositRefund || 0), 0)
+
+  return [
+    {
+      icon: '/static/merchant/financial/item-withdraw.png',
+      title: `提现-当月可提现金额(${year}-${month})`,
+      amount: `-${formatMoney(withdrawable)}`,
+      time: timeText
+    },
+    {
+      icon: '/static/merchant/financial/item-withdraw.png',
+      title: '提现-当月已退押金',
+      amount: `-${formatMoney(data.depositRefund)}`,
+      time: timeText
+    }
+  ]
+}
+
+const loadWithdrawalRecords = async ({ silent = true } = {}) => {
+  if (!authStore.isLoggedIn) {
+    listData.value = []
+    return
+  }
+
+  const [year, month] = currentDate.value.split('-')
+
+  try {
+    const detail = await fetchMerchantRevenueOverview(getRevenueMonthRange(year, month))
+    listData.value = buildRecords(detail)
+  } catch (error) {
+    console.error('[withdrawal-records] load data failed', error)
+    listData.value = []
+    if (!silent) {
+      uni.showToast({
+        title: error?.message || '加载提现记录失败',
+        icon: 'none'
+      })
+    }
+  }
+}
+
+const handleDateChange = e => {
+  currentDate.value = e.detail.value
+  loadWithdrawalRecords({ silent: false })
+}
 
 onMounted(() => {
   const systemInfo = uni.getSystemInfoSync()
@@ -94,6 +122,21 @@ onMounted(() => {
   } else {
     safeTop.value = systemInfo.statusBarHeight || 0
   }
+})
+
+onShow(() => {
+  if (!authStore.isLoggedIn) {
+    uni.showToast({
+      title: '请先登录',
+      icon: 'none'
+    })
+    uni.redirectTo({
+      url: `/pages-sub/user/auth/index?redirect=${encodeURIComponent('/pages-sub/ops/withdrawal-records/index')}`
+    })
+    return
+  }
+
+  loadWithdrawalRecords()
 })
 </script>
 

@@ -126,15 +126,132 @@
           <text class="label">归还政策</text>
           <text class="value">{{ returnPolicyText }}</text>
         </view>
-        
-        <view class="info-row">
-          <text class="label">参数信息</text>
-          <text class="value params-text">{{ paramsInfoText }}</text>
-        </view>
-        
+
         <view class="info-row">
           <text class="label">服务内容</text>
           <text class="value">{{ serviceContentText }}</text>
+        </view>
+
+        <view class="info-row" v-if="videoUrlText !== '--'">
+          <text class="label">视频地址</text>
+          <text class="value params-text">{{ videoUrlText }}</text>
+        </view>
+      </view>
+
+      <!-- Product Params Card -->
+      <view class="card">
+        <view class="card-title">参数信息</view>
+        <view class="param-list" v-if="paramsList.length">
+          <view class="param-row" v-for="(item, index) in paramsList" :key="item.id || item.paramName || index">
+            <text class="param-name">{{ item.paramName || '--' }}</text>
+            <text class="param-value">{{ item.paramValue || '--' }}</text>
+          </view>
+        </view>
+        <view class="info-row" v-else>
+          <text class="label">参数信息</text>
+          <text class="value params-text">{{ paramsInfoText }}</text>
+        </view>
+      </view>
+
+      <!-- Accessories Card -->
+      <view class="card">
+        <view class="card-title">配件信息</view>
+        <view class="param-list" v-if="accessoryList.length">
+          <view class="param-row" v-for="(item, index) in accessoryList" :key="`${item.name || 'accessory'}-${index}`">
+            <text class="param-name">
+              {{ item.name || '--' }}
+              <text v-if="item.count || item.unit">（{{ item.count || 0 }}{{ item.unit || '' }}）</text>
+            </text>
+            <text class="param-value">{{ item.description || '--' }}</text>
+          </view>
+        </view>
+        <view class="info-row" v-else>
+          <text class="label">配件信息</text>
+          <text class="value">{{ accessoriesText }}</text>
+        </view>
+      </view>
+
+      <!-- Rent Plan Card -->
+      <view class="card">
+        <view class="card-title">租赁方案</view>
+        <view class="param-list" v-if="leasePlanRows.length">
+          <view class="param-row" v-for="(item, index) in leasePlanRows" :key="item.id || index">
+            <text class="param-name">{{ item.planName || '--' }}</text>
+            <text class="param-value">{{ item.summary || '--' }}</text>
+          </view>
+        </view>
+        <view class="info-row" v-else>
+          <text class="label">租赁方案</text>
+          <text class="value">--</text>
+        </view>
+      </view>
+
+      <!-- SKU Card -->
+      <view class="card">
+        <view class="card-title">SKU信息</view>
+        <view class="param-list" v-if="skuRows.length">
+          <view class="param-row" v-for="(item, index) in skuRows" :key="item.id || item.skuCode || index">
+            <text class="param-name">{{ item.skuCode || '--' }}</text>
+            <text class="param-value">{{ item.summary || '--' }}</text>
+          </view>
+        </view>
+        <view class="info-row" v-else>
+          <text class="label">SKU信息</text>
+          <text class="value">--</text>
+        </view>
+      </view>
+
+      <!-- Business Data Card -->
+      <view class="card">
+        <view class="card-title">经营数据</view>
+        <view class="info-row">
+          <text class="label">商家信息</text>
+          <text class="value">{{ merchantText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">原价</text>
+          <text class="value">{{ originalPriceText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">重量</text>
+          <text class="value">{{ weightText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">租期范围</text>
+          <text class="value">{{ rentalRangeText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">总租赁量</text>
+          <text class="value">{{ totalRentalsText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">浏览量</text>
+          <text class="value">{{ viewCountText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">上架状态</text>
+          <text class="value">{{ statusText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">创建时间</text>
+          <text class="value">{{ createTimeText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">更新时间</text>
+          <text class="value">{{ updateTimeText }}</text>
+        </view>
+      </view>
+
+      <!-- Description Card -->
+      <view class="card">
+        <view class="card-title">商品描述</view>
+        <view class="info-row">
+          <text class="label">商品描述</text>
+          <text class="value params-text">{{ descriptionText }}</text>
+        </view>
+        <view class="info-row">
+          <text class="label">商品特征</text>
+          <text class="value params-text">{{ featureText }}</text>
         </view>
       </view>
 
@@ -163,6 +280,24 @@ const deliveryText = ref('付款后24小时内发货')
 const returnPolicyText = ref('满180天归还包邮')
 const paramsInfoText = ref('苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行')
 const serviceContentText = ref('包邮')
+const accessoriesText = ref('--')
+const merchantText = ref('--')
+const originalPriceText = ref('--')
+const weightText = ref('--')
+const rentalRangeText = ref('--')
+const totalRentalsText = ref('--')
+const viewCountText = ref('--')
+const statusText = ref('--')
+const createTimeText = ref('--')
+const updateTimeText = ref('--')
+const descriptionText = ref('--')
+const featureText = ref('--')
+const videoUrlText = ref('--')
+
+const paramsList = ref([])
+const accessoryList = ref([])
+const leasePlanRows = ref([])
+const skuRows = ref([])
 
 const selectorModelOptions = ref([])
 const selectorRentalOptions = ref([])
@@ -225,6 +360,20 @@ function normalizeImageList(images = []) {
   return list
 }
 
+function toDisplayText(value, fallback = '--') {
+  if (value === undefined || value === null) return fallback
+  const text = String(value).trim()
+  return text || fallback
+}
+
+function toMoneyText(value, suffix = '') {
+  if (value === undefined || value === null || value === '') return '--'
+  const num = Number(value)
+  if (!Number.isFinite(num)) return '--'
+  const display = Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '')
+  return `¥${display}${suffix}`
+}
+
 function getConditionText(tags = [], fallback = '--') {
   const fromTag = tags.find((tag) => /新/.test(String(tag)))
   if (fromTag) return String(fromTag)
@@ -240,6 +389,10 @@ function applyCommonDetail(detail = {}) {
   creditFree.value = Boolean(detail.creditFree)
   const imageList = normalizeImageList(detail.images || [])
   productImages.value = imageList.length ? imageList : defaultImages
+  originalPriceText.value = toMoneyText(detail.originalPrice)
+  descriptionText.value = toDisplayText(detail.description)
+  featureText.value = toDisplayText(detail.features)
+  videoUrlText.value = toDisplayText(detail.videoUrl)
 }
 
 function applyUserDetail(detail = {}) {
@@ -250,6 +403,19 @@ function applyUserDetail(detail = {}) {
   returnPolicyText.value = '满180天归还包邮'
   serviceContentText.value = '包邮'
   paramsInfoText.value = '苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行'
+  accessoriesText.value = '--'
+  paramsList.value = []
+  accessoryList.value = []
+  leasePlanRows.value = []
+  skuRows.value = []
+  merchantText.value = toDisplayText(detail.merchantId || detail.merchantName)
+  weightText.value = '--'
+  rentalRangeText.value = '--'
+  totalRentalsText.value = '--'
+  viewCountText.value = '--'
+  statusText.value = '--'
+  createTimeText.value = '--'
+  updateTimeText.value = '--'
 
   const optionMap = detail.optionMap || {}
   const toArray = (setLike) => Array.from(setLike || [])
@@ -324,18 +490,62 @@ function applyMerchantDetail(detail = {}) {
     const min = Number(detail.minRentalDays) || 0
     const max = Number(detail.maxRentalDays) || 0
     returnPolicyText.value = `支持${min}-${max}天租期`
+    rentalRangeText.value = `${min}-${max}天`
   } else {
     returnPolicyText.value = '以商家归还政策为准'
+    rentalRangeText.value = '--'
   }
 
   serviceContentText.value = Number(detail.freeDelivery) === 1 ? '包邮' : '不包邮'
-  paramsInfoText.value = [
-    detail.brandName,
-    detail.categoryName,
-    detail.features,
-    detail.accessories,
-    detail.description
-  ].filter(Boolean).join(' | ') || '--'
+  paramsList.value = Array.isArray(detail.goodsParamList) ? detail.goodsParamList : []
+  paramsInfoText.value = paramsList.value.length
+    ? paramsList.value.map((item) => `${item.paramName}:${item.paramValue}`).join(' | ')
+    : [
+        detail.brandName,
+        detail.categoryName,
+        detail.features,
+        detail.description
+      ].filter(Boolean).join(' | ') || '--'
+
+  accessoryList.value = Array.isArray(detail.accessoryList) ? detail.accessoryList : []
+  accessoriesText.value = accessoryList.value.length
+    ? accessoryList.value.map((item) => `${item.name || '--'} x ${item.count || 0}${item.unit || ''}`).join('，')
+    : toDisplayText(detail.accessories)
+
+  leasePlanRows.value = (Array.isArray(detail.leasePlanList) ? detail.leasePlanList : []).map((item) => {
+    const min = Number(item?.minDays) || 0
+    const max = Number(item?.maxDays) || 0
+    const cycle = Number(item?.billingCycle) || 0
+    return {
+      id: item?.id,
+      planName: item?.planName || '--',
+      summary: [
+        cycle ? `计费周期${cycle}天` : '',
+        (min || max) ? `租期${min}-${max}天` : '',
+        `可续租:${Number(item?.canRenew) === 1 ? '是' : '否'}`,
+        `可买断:${Number(item?.canBuy) === 1 ? '是' : '否'}`
+      ].filter(Boolean).join(' | ')
+    }
+  })
+
+  skuRows.value = (Array.isArray(detail.skuList) ? detail.skuList : []).map((item) => ({
+    id: item?.id,
+    skuCode: item?.skuCode || '--',
+    summary: [
+      item?.serialNumber ? `SN:${item.serialNumber}` : '',
+      item?.goodsCateId ? `分类:${item.goodsCateId}` : '',
+      item?.createTime ? `创建:${item.createTime}` : ''
+    ].filter(Boolean).join(' | ') || '--'
+  }))
+
+  const merchantName = [detail.merchantName, detail.merchantId].filter(Boolean).join(' / ')
+  merchantText.value = merchantName || '--'
+  weightText.value = detail.weight !== undefined && detail.weight !== null ? `${detail.weight}kg` : '--'
+  totalRentalsText.value = toDisplayText(detail.totalRentals)
+  viewCountText.value = toDisplayText(detail.viewCount)
+  statusText.value = Number(detail.status) === 1 ? '上架' : Number(detail.status) === 0 ? '下架' : '--'
+  createTimeText.value = toDisplayText(detail.createTime)
+  updateTimeText.value = toDisplayText(detail.updateTime)
 }
 
 async function loadUserDetail(productId) {
@@ -407,6 +617,37 @@ const setupMockData = () => {
   returnPolicyText.value = '满180天归还包邮'
   serviceContentText.value = '包邮'
   paramsInfoText.value = '苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行'
+  accessoriesText.value = '充电器 x 1个，数据线 x 1条，手机壳 x 1个'
+  merchantText.value = '示例商家 / 2015685724565000198'
+  originalPriceText.value = '¥100'
+  weightText.value = '0.5kg'
+  rentalRangeText.value = '7-365天'
+  totalRentalsText.value = '5000'
+  viewCountText.value = '10000'
+  statusText.value = '上架'
+  createTimeText.value = '2026-01-21 10:36:35'
+  updateTimeText.value = '2026-03-09 10:27:37'
+  descriptionText.value = 'ThinkPad X1 Carbon 14英寸高端商务笔记本电脑，采用碳纤维材质，轻薄坚固，适合商务出差使用。'
+  featureText.value = '--'
+  videoUrlText.value = '--'
+  paramsList.value = [
+    { paramName: '品牌', paramValue: '苹果' },
+    { paramName: '型号', paramValue: 'iPhone 17 Pro Max' },
+    { paramName: '网络制式', paramValue: '全网通' }
+  ]
+  accessoryList.value = [
+    { name: '充电器', count: 1, unit: '个', description: '20W快充充电器' },
+    { name: '数据线', count: 1, unit: '条', description: 'USB-C数据线' },
+    { name: '手机壳', count: 1, unit: '个', description: '透明硅胶手机壳' }
+  ]
+  leasePlanRows.value = [
+    { id: 1, planName: '随借随还', summary: '计费周期1天 | 租期7-30天 | 可续租:是 | 可买断:是' },
+    { id: 2, planName: '长租优惠', summary: '计费周期30天 | 租期31-365天 | 可续租:是 | 可买断:是' }
+  ]
+  skuRows.value = [
+    { skuCode: 'SKU00000012', summary: 'SN:6827444377208 | 分类:1,4,7 | 创建:2026-01-28 14:39:18' },
+    { skuCode: 'SKU00000013', summary: 'SN:7555518085627 | 分类:2,5,8 | 创建:2026-01-28 14:39:18' }
+  ]
 
   selectorModelOptions.value = normalizeOptionList(['iPhone17', 'iPhone17 pro', 'iPhone17 pro max'])
   selectorRentalOptions.value = normalizeOptionList(['随租随还/随时购买', '到期可归还/续租/购买', '随租随还(1个月起)/随时购买', '随租随还(6个月起)/随时购买'])
@@ -613,5 +854,30 @@ const setupMockData = () => {
   color: #666;
   line-height: 1.6;
   text-align: justify;
+}
+
+.param-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.param-row {
+  display: flex;
+  gap: 20rpx;
+}
+
+.param-name {
+  width: 200rpx;
+  font-size: 26rpx;
+  color: #999;
+  flex-shrink: 0;
+}
+
+.param-value {
+  flex: 1;
+  font-size: 26rpx;
+  color: #333;
+  line-height: 1.5;
 }
 </style>

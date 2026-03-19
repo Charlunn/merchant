@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <view class="financial-page">
     <OverlayNavBar title="财务管理" :withSpacer="true" />
 
@@ -43,17 +43,6 @@
       </view>
 
       <view class="records-wrap">
-        <view class="tabs">
-          <view class="tab-item" :class="{ active: activeTab === 'settled' }" @click="switchTab('settled')">
-            <text class="tab-text">已结算</text>
-            <view v-if="activeTab === 'settled'" class="tab-line"></view>
-          </view>
-          <view class="tab-item" :class="{ active: activeTab === 'pending' }" @click="switchTab('pending')">
-            <text class="tab-text">待结算</text>
-            <view v-if="activeTab === 'pending'" class="tab-line"></view>
-          </view>
-        </view>
-
         <view class="toolbar">
           <view class="toolbar-btn" @click="openMonthPicker">
             <text class="toolbar-text">{{ monthLabel }}</text>
@@ -66,7 +55,7 @@
         </view>
 
         <view class="record-list">
-          <view v-for="item in displayRecords" :key="item.id" class="record-item">
+          <view v-for="item in displayRecords" :key="item.id" class="record-item" @click="handleRecordClick(item)">
             <view class="record-left">
               <view class="record-icon-box">
                 <image class="record-icon" :src="item.icon" mode="aspectFit" />
@@ -78,7 +67,7 @@
             </view>
             <view class="record-right">
               <text class="record-amount">{{ item.amount }}</text>
-              <text class="record-meta">{{ activeTab === 'pending' ? item.status : item.time }}</text>
+              <text class="record-meta">{{ item.meta }}</text>
             </view>
           </view>
           <view v-if="!displayRecords.length" class="empty-state">暂无数据</view>
@@ -109,13 +98,20 @@
       <view class="filter-sheet" @click.stop>
         <view class="filter-sheet-close" @click="closeFilterSheet">×</view>
         <view class="filter-options">
-          <view class="filter-option" :class="{ active: filterType === 'product' }" @click="toggleFilter('product')">
-            <image class="filter-icon" src="/static/merchant/financial/item-product.png" mode="aspectFit" />
-            <text class="filter-text">商品</text>
+          <view class="filter-option" :class="{ active: filterType === 'all' }" @click="toggleFilter('all')">
+            <text class="filter-text">全部</text>
           </view>
-          <view class="filter-option" :class="{ active: filterType === 'deposit' }" @click="toggleFilter('deposit')">
+          <view class="filter-option" :class="{ active: filterType === 'income' }" @click="toggleFilter('income')">
+            <image class="filter-icon" src="/static/merchant/financial/item-product.png" mode="aspectFit" />
+            <text class="filter-text">收入</text>
+          </view>
+          <view class="filter-option" :class="{ active: filterType === 'refund' }" @click="toggleFilter('refund')">
             <image class="filter-icon" src="/static/merchant/financial/item-deposit.png" mode="aspectFit" />
-            <text class="filter-text">押金</text>
+            <text class="filter-text">退款</text>
+          </view>
+          <view class="filter-option" :class="{ active: filterType === 'withdraw' }" @click="toggleFilter('withdraw')">
+            <image class="filter-icon" src="/static/merchant/financial/item-withdraw.png" mode="aspectFit" />
+            <text class="filter-text">提现</text>
           </view>
         </view>
       </view>
@@ -129,10 +125,12 @@ import { onShow } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { navigateTo } from '@/utils/router'
 import { useAuthStore } from '@/store/auth'
-import { fetchWorkbenchData, getMonthRange, normalizeWorkbenchData } from '@/services/workbench'
+import {
+  fetchMerchantRevenueOverview,
+  fetchMerchantRevenueStatistics
+} from '@/services/merchantRevenue'
 
 const authStore = useAuthStore()
-const activeTab = ref('settled')
 const showMonthPicker = ref(false)
 const showFilterSheet = ref(false)
 const filterType = ref('all')
@@ -150,24 +148,112 @@ const monthPickerValue = ref([
   Math.max(0, months.value.indexOf(selectedMonth.value))
 ])
 
-const financialData = ref(normalizeWorkbenchData())
+const createEmptyFinancialData = () => ({
+  balance: 0,
+  totalAmount: 0,
+  totalRefundDepositReturn: 0
+})
+
+const financialData = ref(createEmptyFinancialData())
+const monthRevenueList = ref([])
 
 const monthLabel = computed(() => `${selectedYear.value}年${selectedMonth.value}月`)
+const selectedMonthKey = computed(() => `${selectedYear.value}-${selectedMonth.value}`)
 
 const formatMoney = (value) => {
   const num = Number(value)
   return Number.isFinite(num) ? num.toFixed(2) : '0.00'
 }
 
+const resolveMonthKey = (rawItem = {}) => {
+  const raw = String(
+    rawItem.month ||
+    rawItem.time ||
+    rawItem.createTime ||
+    rawItem.payTime ||
+    rawItem.orderTime ||
+    ''
+  ).trim()
+  if (!raw) return ''
+  const match = raw.match(/(\d{4})-(\d{2})/)
+  if (!match) return ''
+  return `${match[1]}-${match[2]}`
+}
+
+const normalizeRecord = (rawItem = {}, index = 0) => {
+  const amountNum = Number(
+    rawItem.amount ??
+    rawItem.revenue ??
+    rawItem.orderAmount ??
+    rawItem.money ??
+    0
+  )
+
+  const typeText = String(
+    rawItem.orderType ||
+    rawItem.type ||
+    rawItem.bizType ||
+    rawItem.category ||
+    (amountNum >= 0 ? '收入' : '退款') ||
+    '收入'
+  )
+
+  const lowerType = typeText.toLowerCase()
+  const isWithdraw = /提现|withdraw/.test(typeText) || lowerType.includes('withdraw')
+  const isRefund = /退款|refund/.test(typeText) || lowerType.includes('refund')
+  const category = isWithdraw ? 'withdraw' : (isRefund ? 'refund' : 'income')
+  const sign = category === 'income' ? '+' : '-'
+  const icon = category === 'income'
+    ? '/static/merchant/financial/item-product.png'
+    : (category === 'refund' ? '/static/merchant/financial/item-deposit.png' : '/static/merchant/financial/item-withdraw.png')
+
+  const timeText = String(
+    rawItem.time ||
+    rawItem.createTime ||
+    rawItem.payTime ||
+    rawItem.orderTime ||
+    rawItem.month ||
+    '--'
+  )
+  const orderNo = rawItem.orderNo || rawItem.orderSn || rawItem.serialNo || ''
+
+  return {
+    id: rawItem.id || rawItem.orderId || rawItem.bizId || `${selectedMonthKey.value}-${index}`,
+    orderId: rawItem.orderId || rawItem.id || '',
+    title: typeText || '未知类型',
+    subtitle: orderNo ? `订单号: ${orderNo}` : '订单号字段待补充',
+    amount: `${sign}${formatMoney(Math.abs(amountNum))}`,
+    meta: timeText,
+    category,
+    icon,
+    monthKey: resolveMonthKey(rawItem)
+  }
+}
+
+const displayRecords = computed(() => {
+  let source = monthRevenueList.value.map((item, index) => normalizeRecord(item, index))
+  source = source.filter(item => !item.monthKey || item.monthKey === selectedMonthKey.value)
+  if (filterType.value !== 'all') {
+    source = source.filter(item => item.category === filterType.value)
+  }
+  return source
+})
+
 const loadFinancialData = async ({ silent = true } = {}) => {
   if (!authStore.isLoggedIn) {
-    financialData.value = normalizeWorkbenchData()
+    financialData.value = createEmptyFinancialData()
+    monthRevenueList.value = []
     return
   }
 
   try {
-    const params = getMonthRange(selectedYear.value, selectedMonth.value)
-    financialData.value = await fetchWorkbenchData(params)
+    const [summary, statistics] = await Promise.all([
+      fetchMerchantRevenueOverview(),
+      fetchMerchantRevenueStatistics({ year: Number(selectedYear.value) })
+    ])
+
+    financialData.value = summary
+    monthRevenueList.value = Array.isArray(statistics.monthRevenueList) ? statistics.monthRevenueList : []
   } catch (error) {
     console.error('[financial] load data failed', error)
     if (!silent) {
@@ -179,107 +265,11 @@ const loadFinancialData = async ({ silent = true } = {}) => {
   }
 }
 
-const settledRecords = ref([
-  {
-    id: 1,
-    title: '商品名称',
-    subtitle: '首期租金',
-    amount: '+236.53',
-    time: '2026/01/23 10:44',
-    status: '',
-    category: 'product',
-    icon: '/static/merchant/financial/item-product.png',
-  },
-  {
-    id: 2,
-    title: '提现-到工商银行(2164)',
-    subtitle: '',
-    amount: '+236.53',
-    time: '2026/01/23 10:44',
-    status: '',
-    category: 'withdraw',
-    icon: '/static/merchant/financial/item-withdraw.png',
-  },
-  {
-    id: 3,
-    title: '商品名称押金',
-    subtitle: '收取押金',
-    amount: '+236.53',
-    time: '2026/01/23 10:44',
-    status: '',
-    category: 'deposit',
-    icon: '/static/merchant/financial/item-deposit.png',
-  },
-  {
-    id: 4,
-    title: '商品名称',
-    subtitle: '首期租金',
-    amount: '+236.53',
-    time: '2026/01/23 10:44',
-    status: '',
-    category: 'product',
-    icon: '/static/merchant/financial/item-product.png',
-  },
-])
-
-const pendingRecords = ref([
-  {
-    id: 11,
-    title: '商品名称',
-    subtitle: '首期租金',
-    amount: '+236.53',
-    time: '',
-    status: '等待用户支付',
-    category: 'product',
-    icon: '/static/merchant/financial/item-product.png',
-  },
-  {
-    id: 12,
-    title: '商品名称',
-    subtitle: '2期租金',
-    amount: '+236.53',
-    time: '',
-    status: '等待用户支付',
-    category: 'product',
-    icon: '/static/merchant/financial/item-product.png',
-  },
-  {
-    id: 13,
-    title: '商品名称',
-    subtitle: '收取押金',
-    amount: '+236.53',
-    time: '',
-    status: '等待用户支付',
-    category: 'deposit',
-    icon: '/static/merchant/financial/item-deposit.png',
-  },
-  {
-    id: 14,
-    title: '商品名称',
-    subtitle: '首期租金',
-    amount: '+236.53',
-    time: '',
-    status: '等待用户支付',
-    category: 'product',
-    icon: '/static/merchant/financial/item-product.png',
-  },
-])
-
-const displayRecords = computed(() => {
-  const source = activeTab.value === 'settled' ? settledRecords.value : pendingRecords.value
-  if (filterType.value === 'all') return source
-  return source.filter(item => item.category === filterType.value)
-})
-
-const switchTab = tab => {
-  activeTab.value = tab
-}
-
 const openMonthPicker = () => {
   showFilterSheet.value = false
   monthPickerValue.value = [
     Math.max(0, years.value.indexOf(selectedYear.value)),
-    Math.max(0, months.value.indexOf(selectedMonth.value)),
+    Math.max(0, months.value.indexOf(selectedMonth.value))
   ]
   showMonthPicker.value = true
 }
@@ -309,7 +299,19 @@ const closeFilterSheet = () => {
 }
 
 const toggleFilter = type => {
-  filterType.value = filterType.value === type ? 'all' : type
+  filterType.value = type
+}
+
+const handleRecordClick = item => {
+  if (item.orderId) {
+    navigateTo(`/pages-sub/trade/order/detail?orderId=${encodeURIComponent(item.orderId)}`)
+    return
+  }
+
+  uni.showToast({
+    title: '待补充订单ID字段后可进入详情',
+    icon: 'none'
+  })
 }
 
 const handleWithdraw = () => {
@@ -714,3 +716,4 @@ onShow(() => {
   color: #333;
 }
 </style>
+
