@@ -19,8 +19,8 @@ function normalizeWsUrl(): string {
   if (custom && typeof custom === 'string') return custom
   const base = getBaseUrl()
   if (!base) return ''
-  if (base.startsWith('https://')) return base.replace('https://', 'wss://') + '/im/ws'
-  if (base.startsWith('http://')) return base.replace('http://', 'ws://') + '/im/ws'
+  if (base.startsWith('https://')) return base.replace('https://', 'wss://').replace('8083', '18081')+ '/im'
+  if (base.startsWith('http://')) return base.replace('http://', 'ws://').replace('8083', '18081')+ '/im'
   return ''
 }
 
