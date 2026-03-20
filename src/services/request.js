@@ -54,7 +54,7 @@ export function request(options) {
     const authStore = useAuthStore()
     const requestPath = String(options.url || '')
     const isMerchantPath = /(^|https?:\/\/[^/]+)\/merchant\//i.test(requestPath)
-    const isAuthFreePath = /\/merchant\/(login|register)(\/|$)/i.test(requestPath)
+    const isAuthFreePath = /\/merchant\/(login|register|wxlogin)(\/|$)/i.test(requestPath)
 
     // 未登录时直接拦截受保护接口，避免无效请求打到后端。
     if (isMerchantPath && !isAuthFreePath && !authStore.token) {

@@ -5,7 +5,7 @@
         <text class="header-title">我的</text>
       </view>
 
-      <view class="profile-row" @click="handleProfileClick">
+      <view class="profile-row" @click="isLoggedIn ? handleProfileClick() : handleGuestProfileClick()">
         <view class="avatar-wrap">
           <image class="avatar-img" :src="displayAvatar" mode="aspectFill" />
         </view>
@@ -16,6 +16,17 @@
           </view>
           <text class="shop-desc">{{ displayDesc }}</text>
         </view>
+        <!-- #ifdef MP-WEIXIN -->
+        <button
+          v-if="!isLoggedIn"
+          class="profile-login-overlay-btn"
+          open-type="getPhoneNumber"
+          @getphonenumber="handleWechatProfileLogin"
+          :loading="wxLoginLoading"
+        >
+          登录
+        </button>
+        <!-- #endif -->
       </view>
 
       <view class="stats-row">
@@ -80,11 +91,13 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useAuthStore } from '@/store/auth'
 import { logout as logoutApi } from '@/services/auth'
+import { phoneNumberLogin } from '@/services/authFlow'
 
 const authStore = useAuthStore()
 
 const statusBarHeight = ref(0)
 const showLogout = ref(false)
+const wxLoginLoading = ref(false)
 
 try {
   statusBarHeight.value = uni.getSystemInfoSync().statusBarHeight || 0
@@ -133,8 +146,35 @@ const goTo = (url) => {
 }
 
 const handleProfileClick = () => {
-  if (!ensureLogin()) return
   uni.navigateTo({ url: '/pages-sub/user/profile/index' })
+}
+
+const handleGuestProfileClick = () => {
+  // #ifdef MP-WEIXIN
+  return
+  // #endif
+  ensureLogin()
+}
+
+const handleWechatProfileLogin = async (e) => {
+  // #ifdef MP-WEIXIN
+  if (wxLoginLoading.value || authStore.loginInFlight) return
+
+  wxLoginLoading.value = true
+
+  try {
+    const result = await phoneNumberLogin(e.detail)
+    if (result.ok) {
+      uni.showToast({ title: '登录成功', icon: 'success' })
+      return
+    }
+    uni.showToast({ title: result.msg || '登录失败，请重试', icon: 'none' })
+  } catch (error) {
+    uni.showToast({ title: error?.message || '登录失败，请重试', icon: 'none' })
+  } finally {
+    wxLoginLoading.value = false
+  }
+  // #endif
 }
 
 const goWithdraw = () => {
@@ -226,6 +266,25 @@ onShow(() => {
   margin-top: 12rpx;
   display: flex;
   align-items: center;
+  position: relative;
+}
+
+.profile-login-overlay-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  opacity: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+
+  &::after {
+    border: none;
+  }
 }
 
 .avatar-wrap {

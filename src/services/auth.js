@@ -34,14 +34,14 @@ export function getCurrentUser() {
 }
 
 /**
- * 微信手机号登录（沿用商家登录接口）
+ * 微信手机号登录
  * @param {import('./auth.types').WxPhoneLoginBody} body
  */
 export function wxMiniLoginBody(body) {
   if (import.meta.env.DEV) {
-    console.log('[login] call /merchant/login with phone auth payload')
+    console.log('[login] call /merchant/wxlogin with phone auth payload')
   }
-  return post('/merchant/login', body)
+  return post('/merchant/wxlogin', body)
 }
 
 /**
