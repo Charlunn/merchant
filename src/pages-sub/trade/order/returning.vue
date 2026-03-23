@@ -1,7 +1,7 @@
 /**
  * 归还中详情页
- * 职责：展示归还中订单详情，支持查看物流
- * 使用者：订单列表页「查看物流」按钮（归还中状态）
+ * 职责：展示归还中订单详情，支持商家跟进回收进度
+ * 使用者：商家订单列表页
  */
 <template>
   <view class="returning-page">
@@ -105,14 +105,14 @@
 
     <!-- 底部固定操作栏 -->
     <view class="returning-bottom-bar">
-      <view class="returning-bottom-btn returning-bottom-btn-default" @click="handleContactMerchant">
-        <text class="returning-bottom-btn-text">联系商家</text>
+      <view class="returning-bottom-btn returning-bottom-btn-default" @click="handleContactCustomer">
+        <text class="returning-bottom-btn-text">联系客户</text>
       </view>
       <view class="returning-bottom-btn returning-bottom-btn-default" @click="handleViewLogistics">
         <text class="returning-bottom-btn-text">查看物流</text>
       </view>
-      <view class="returning-bottom-btn returning-bottom-btn-primary" @click="handleConfirmReceipt">
-        <text class="returning-bottom-btn-text">确认收货</text>
+      <view class="returning-bottom-btn returning-bottom-btn-primary" @click="handleConfirmReturn">
+        <text class="returning-bottom-btn-text">确认回收处理</text>
       </view>
     </view>
   </view>
@@ -124,11 +124,10 @@ import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { onLoad } from '@dcloudio/uni-app'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 
-// 导航栏已由 OverlayNavBar 组件处理
-
+// 页面状态
 const orderId = ref('')
 
-// Mock 数据（后续从接口获取）
+// 数据加载/转换
 const logisticsCurrent = ref({
   title: '运输中',
   desc: '您的订单由宜宾市翠屏区发出,正在前往四川省自贡市途中'
@@ -159,17 +158,21 @@ const orderInfo = ref({
   deliveryMethod: '顺丰快递'
 })
 
-// 点击店铺
+// 事件处理
 const handleShopClick = () => {
-  // TODO: 跳转到店铺详情页
+  uni.showToast({
+    title: '待接入店铺详情',
+    icon: 'none'
+  })
 }
 
-// 点击商品
 const handleProductClick = () => {
-  // TODO: 跳转到商品详情页
+  uni.showToast({
+    title: '待接入商品详情',
+    icon: 'none'
+  })
 }
 
-// 复制订单号
 const handleCopyOrderNumber = () => {
   const orderNumber = orderInfo.value.orderNumber || orderId.value || '777788889999'
   
@@ -223,31 +226,37 @@ const handleCopyOrderNumber = () => {
   // #endif
 }
 
-// 点击交易快照
 const handleTransactionSnapshot = () => {
-  // TODO: 跳转到交易快照页面
+  uni.showToast({
+    title: '待接入交易快照',
+    icon: 'none'
+  })
 }
 
-// 联系商家
-const handleContactMerchant = () => {
-  // TODO: 跳转到商家聊天页面
+const handleContactCustomer = () => {
+  uni.navigateTo({
+    url: '/pages-sub/user/chat/index'
+  })
 }
 
-// 查看物流
 const handleViewLogistics = () => {
-  // TODO: 跳转到物流详情页面或显示物流信息
+  uni.showToast({
+    title: '待接入物流详情',
+    icon: 'none'
+  })
 }
 
-// 确认收货
-const handleConfirmReceipt = () => {
-  // TODO: 调用确认收货接口
+const handleConfirmReturn = () => {
+  uni.showToast({
+    title: '待接入回收确认能力',
+    icon: 'none'
+  })
 }
 
+// 生命周期
 onLoad((options) => {
   if (options.orderId) {
     orderId.value = options.orderId
-    // TODO: 从接口获取订单详情
-    // fetchOrderDetail(options.orderId)
   }
 })
 </script>

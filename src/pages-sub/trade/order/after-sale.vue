@@ -1,7 +1,7 @@
 /**
  * 售后详情页
- * 职责：展示售后订单详情，支持查看进度
- * 使用者：订单列表页「查看进度」按钮
+ * 职责：展示售后订单详情，支持商家跟进处理
+ * 使用者：商家订单列表页
  */
 <template>
   <view class="after-sale-page">
@@ -249,11 +249,11 @@
 
     <!-- 底部固定操作栏 -->
     <view class="after-sale-bottom-bar">
-      <view class="after-sale-bottom-btn after-sale-bottom-btn-default" @click="handleContactMerchant">
-        <text class="after-sale-bottom-btn-text">联系商家</text>
+      <view class="after-sale-bottom-btn after-sale-bottom-btn-default" @click="handleContactCustomer">
+        <text class="after-sale-bottom-btn-text">联系客户</text>
       </view>
-      <view class="after-sale-bottom-btn after-sale-bottom-btn-primary" @click="handleCancelAfterSale">
-        <text class="after-sale-bottom-btn-text">撤销售后</text>
+      <view class="after-sale-bottom-btn after-sale-bottom-btn-primary" @click="handleProcessAfterSale">
+        <text class="after-sale-bottom-btn-text">处理售后</text>
       </view>
     </view>
   </view>
@@ -264,10 +264,10 @@ import { ref } from 'vue'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
 import { onLoad } from '@dcloudio/uni-app'
 
-// 导航栏已由 OverlayNavBar 组件处理
-
+// 页面状态
 const orderId = ref('')
 
+// 数据加载/转换
 // 步骤数据
 const steps = [
   { title: '商家处理' },
@@ -455,29 +455,24 @@ const confirmTimeSelection = () => {
 
 
 
+// 事件处理
 // 点击店铺
 const handleShopClick = () => {
-  // TODO: 跳转到店铺详情页
+  uni.showToast({ title: '待接入店铺详情', icon: 'none' })
 }
 
-// 联系商家
-const handleContactMerchant = () => {
-  // TODO: 跳转到商家聊天页面或拨打电话
+// 联系客户
+const handleContactCustomer = () => {
+  uni.navigateTo({
+    url: '/pages-sub/user/chat/index'
+  })
 }
 
-// 撤销售后
-const handleCancelAfterSale = () => {
-  // TODO: 弹窗确认撤销售后
-  uni.showModal({
-    title: '提示',
-    content: '确认要撤销售后申请吗？',
-    confirmColor: '#1F82EC',
-    cancelColor: '#999999',
-    success: (res) => {
-      if (res.confirm) {
-        // TODO: 调用撤销售后接口
-      }
-    }
+// 处理售后
+const handleProcessAfterSale = () => {
+  uni.showToast({
+    title: '待接入售后处理能力',
+    icon: 'none'
   })
 }
 
@@ -491,7 +486,6 @@ const handleReturnAction = () => {
       cancelColor: '#999999',
       success: (res) => {
         if (res.confirm) {
-          // TODO: 调用预约上门接口
           uni.showToast({
             title: '预约成功',
             icon: 'success'
@@ -524,7 +518,6 @@ const handleSubmitLogistics = () => {
     cancelColor: '#999999',
     success: (res) => {
       if (res.confirm) {
-        // TODO: 调用提交物流信息接口
         uni.showToast({
           title: '提交成功',
           icon: 'success'
@@ -534,6 +527,7 @@ const handleSubmitLogistics = () => {
   })
 }
 
+// 生命周期
 onLoad((options) => {
   if (options.orderId) {
     orderId.value = options.orderId

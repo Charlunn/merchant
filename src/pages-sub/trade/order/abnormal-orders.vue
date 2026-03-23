@@ -1,10 +1,17 @@
+/**
+ * 异常订单页
+ * 职责：展示逾期或异常订单，支持联系客户和查看详情
+ * 使用者：商家工作台快捷入口、我的页面快捷入口
+ */
 <template>
-  <view class="page">
+  <view class="r-abnormal-orders-page">
     <OverlayNavBar title="异常订单" :withSpacer="true" />
 
     <scroll-view class="list" scroll-y>
+      <view v-if="orders.length === 0" class="empty">暂无异常订单</view>
+
       <view v-for="item in orders" :key="item.id" class="card">
-        <view class="card-head">订单号:{{ item.orderNo }}</view>
+        <view class="card-head">订单号 {{ item.orderNo }}</view>
         <view class="divider" />
 
         <view class="body">
@@ -12,49 +19,61 @@
           <view class="body-main">
             <view class="title-row">
               <text class="title-prefix">已逾期</text>
-              <text class="title-days"> {{ item.days }} </text>
+              <text class="title-days">{{ item.overdueDays }}</text>
               <text class="title-prefix">天</text>
             </view>
-            <view class="line"><text class="label">商品名</text><text class="value">{{ item.name }}</text></view>
-            <view class="line"><text class="label">租期</text><text class="value">2026.01.26 ~ 2027.01.25</text></view>
+            <view class="line"><text class="label">商品名称</text><text class="value">{{ item.name }}</text></view>
+            <view class="line"><text class="label">租期</text><text class="value">{{ item.rentPeriodText || '-' }}</text></view>
           </view>
         </view>
 
         <view class="card-footer">
-          <view class="footer-btn" @click="contactCustomer">联系客户</view>
+          <view class="footer-btn" @click="contactCustomer(item)">联系客户</view>
           <view class="footer-split" />
-          <view class="footer-btn blue" @click="openDetail">查看详情</view>
+          <view class="footer-btn blue" @click="openDetail(item)">查看详情</view>
         </view>
       </view>
+
       <view class="bottom-space" />
     </scroll-view>
   </view>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
+import { navigateTo } from '@/utils/router'
+import { getAbnormalOrders } from '@/services/orderBuckets'
 
-const orders = [
-  { id: 1, orderNo: '777788889999', name: 'Apple/苹果 iPhone 17 Pro max全...', days: 10, image: '/static/chat/Product Image.png' },
-  { id: 2, orderNo: '777788889999', name: 'Apple/苹果 iPhone 17 Pro max全...', days: 6, image: '/static/chat/Product Image.png' },
-  { id: 3, orderNo: '777788889999', name: 'Apple/苹果 iPhone 17 Pro max全...', days: 1, image: '/static/chat/Product Image.png' }
-]
+// 页面状态
+const orders = ref([])
 
-const contactCustomer = () => {
-  uni.navigateTo({
-    url: '/pages-sub/user/chat/index?shopName=用户名'
+// 数据加载/转换
+async function fetchOrders() {
+  orders.value = await getAbnormalOrders()
+}
+
+// 事件处理
+function contactCustomer(item) {
+  navigateTo('/pages-sub/user/chat/index', { orderId: item.id })
+}
+
+function openDetail(item) {
+  navigateTo('/pages-sub/trade/order/detail', {
+    orderId: item.id,
+    scene: 'abnormal'
   })
 }
 
-const openDetail = () => {
-  uni.navigateTo({
-    url: '/pages-sub/trade/order/detail?scene=abnormal'
-  })
-}
+// 生命周期
+onShow(() => {
+  fetchOrders()
+})
 </script>
 
 <style lang="scss" scoped>
-.page {
+.r-abnormal-orders-page {
   min-height: 100vh;
   background: #f3f3f3;
 }
@@ -63,6 +82,13 @@ const openDetail = () => {
   height: calc(100vh - 116rpx);
   padding: 18rpx 20rpx;
   box-sizing: border-box;
+}
+
+.empty {
+  padding: 120rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+  color: #999;
 }
 
 .card {
@@ -118,6 +144,7 @@ const openDetail = () => {
   font-size: 34rpx;
   color: #1F82EC;
   font-weight: 700;
+  margin: 0 6rpx;
 }
 
 .line {

@@ -8,7 +8,6 @@ import { getEnvConfig } from '@/config/env'
 import { logEnvOnce } from '@/utils/logger'
 import { mockDelay } from '@/utils/mock'
 import { getMockData } from '@/mock/index'
-import { DATA_MODE } from '@/config/dataMode'
 
 // 获取环境配置
 const envConfig = getEnvConfig()
@@ -101,23 +100,10 @@ export function request(options) {
       header['Authorization'] = `Bearer ${authStore.token}`
     }
 
-    // 排错期间日志：仅 DEV 环境打印请求详情
-    if (import.meta.env.DEV) {
-      console.log(`[request] env.mock=${envConfig.mock} dataMode=${DATA_MODE}`)
-      console.log(`[request] platform=${envConfig.platform} baseURL=${BASE_URL}`)
-      console.log(`[request] -> ${options.method || 'GET'} ${url}`)
-    }
-
-    // 追踪 /goods/category/list 的调用栈
-    if (url.includes('/goods/category/list')) {
-      console.log('[TRACE] /goods/category/list called from:', new Error().stack)
-    }
-
-    // 读取并打印调用来源标记（如果存在）
+    // 读取调用来源标记（如果存在），仅用于透传链路标识
     const requestData = options.data || {}
     const trace = requestData.__trace
     if (trace) {
-      console.log('[TRACE_TAG]', url, trace)
       delete requestData.__trace
     }
 
@@ -127,11 +113,6 @@ export function request(options) {
       data: requestData,
       header,
       success: (res) => {
-        // 排错期间日志：仅 DEV 环境打印响应详情
-        if (import.meta.env.DEV) {
-          console.log(`[request] <- statusCode=${res.statusCode} res.data.code=${res.data?.code || 'N/A'}`)
-        }
-
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data)
         } else if (res.statusCode === 401) {
@@ -265,15 +246,10 @@ export function upload(url, filePath, options = {}) {
 
     // 上传鉴权双通道：Authorization + Cookie 同时带，兼容网关策略差异
     if (authStore.token) {
-        header['Authorization'] = `Bearer ${authStore.token}`
-        header['Cookie'] = `Authorization=${authStore.token}`
-        header['Accept'] = '*/*'
+      header['Authorization'] = `Bearer ${authStore.token}`
+      header['Cookie'] = `Authorization=${authStore.token}`
+      header['Accept'] = '*/*'
     }
-
-    // 打印调试信息
-    console.log('[upload] url:', fullUrl)
-    console.log('[upload] header:', header)
-    console.log('[upload] filePath:', filePath)
 
     const uploadTask = uni.uploadFile({
       url: fullUrl,

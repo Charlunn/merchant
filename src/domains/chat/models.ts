@@ -8,8 +8,11 @@
 export type {
     Conversation,
     ChatMessage,
+    ChatMessageContent,
     TextContent,
+    ImageContent,
     ProductContent,
     OrderContent,
-    VoiceContent
+    VoiceContent,
+    SystemTimeContent
 } from '@/shared/models/chat'

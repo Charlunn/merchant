@@ -22,7 +22,7 @@ export interface ChatMessage {
     conversationId: string
     from: 'user' | 'service' // 决定左右布局
     type: 'text' | 'product' | 'order' | 'voice' | 'image' | 'systemTime'
-    content: any // 不同 type 的 payload
+    content: ChatMessageContent
     createdAt: number // timestamp (ms)
     status?: 'sending' | 'sent' | 'failed' // 预留，乐观更新
 }
@@ -30,6 +30,11 @@ export interface ChatMessage {
 /** 文本消息 content */
 export interface TextContent {
     text: string
+}
+
+/** 图片消息 content */
+export interface ImageContent {
+    url: string
 }
 
 /** 商品卡片 content */
@@ -57,3 +62,16 @@ export interface VoiceContent {
     duration: number // 秒
     tempFilePath?: string // 小程序临时路径（上传前）
 }
+
+/** 系统时间消息 content */
+export interface SystemTimeContent {
+    text: string
+}
+
+export type ChatMessageContent =
+    | TextContent
+    | ImageContent
+    | ProductContent
+    | OrderContent
+    | VoiceContent
+    | SystemTimeContent

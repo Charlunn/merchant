@@ -1,5 +1,13 @@
-import type { ChatMessage, Conversation } from '@/shared/models/chat'
+/**
+ * 聊天字段映射
+ * 职责：将聊天接口返回结构归一化为前端共享模型
+ * 使用者：聊天 API 服务、聊天 Store
+ */
+import type { ChatMessage, ChatMessageContent, Conversation } from '@/shared/models/chat'
 import type { ApiConversation, ApiMessage } from './types'
+
+type ExtendRecord = Record<string, unknown>
+type CardPayload = { cardType: string } & Record<string, unknown>
 
 function toTimestamp(value: unknown, fallback = Date.now()): number {
   if (typeof value === 'number' && Number.isFinite(value)) return value
@@ -12,7 +20,7 @@ function toTimestamp(value: unknown, fallback = Date.now()): number {
   return fallback
 }
 
-function parseExtend(extend: ApiMessage['extend']): Record<string, any> {
+function parseExtend(extend: ApiMessage['extend']): ExtendRecord {
   if (!extend) return {}
   if (typeof extend === 'object') return extend
   if (typeof extend === 'string') {
@@ -26,7 +34,7 @@ function parseExtend(extend: ApiMessage['extend']): Record<string, any> {
   return {}
 }
 
-function parseCard(content: string): null | { cardType: string; [key: string]: any } {
+function parseCard(content: string): null | CardPayload {
   const prefix = '[CARD]'
   if (!content || !content.startsWith(prefix)) return null
   try {
@@ -38,7 +46,7 @@ function parseCard(content: string): null | { cardType: string; [key: string]: a
   return null
 }
 
-function isImageLike(url: string, extend: Record<string, any>): boolean {
+function isImageLike(url: string, extend: ExtendRecord): boolean {
   const explicit = String(extend.fileType || extend.mimeType || '').toLowerCase()
   if (explicit.startsWith('image/')) return true
   return /\.(jpg|jpeg|png|gif|webp|bmp|heic|svg)(\?.*)?$/i.test(url || '')
@@ -69,7 +77,7 @@ export function mapMessage(apiItem: ApiMessage, conversationId: string, myUserId
   const messageType = apiItem.msgType ?? apiItem.msgKind ?? apiItem.messageType ?? apiItem.type ?? 1
   const numericType = Number(messageType)
   let type: ChatMessage['type'] = 'text'
-  let content: any = { text: rawContent }
+  let content: ChatMessageContent = { text: rawContent }
 
   if (numericType === 2) {
     const duration = Number(extend.duration ?? extend.voiceDuration ?? 0) || 0

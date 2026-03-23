@@ -5,7 +5,7 @@
 import { DATA_MODE } from '@/config/dataMode'
 import * as chatMock from './chat.mock'
 import * as chatApi from './chat.api'
-import type { Conversation, ChatMessage } from '@/shared/models/chat'
+import type { Conversation, ChatMessage, ChatMessageContent } from '@/shared/models/chat'
 
 // 排错期间阻断：DEV 环境禁止使用 mock
 if (DATA_MODE === 'mock' && import.meta.env.DEV) {
@@ -28,14 +28,14 @@ export async function getMessages(
 
 export async function sendMessage(
     conversationId: string,
-    msg: { type: ChatMessage['type']; content: any }
+    msg: { type: ChatMessage['type']; content: ChatMessageContent }
 ): Promise<{ serverId: string; createdAt: number }> {
     return chatService.sendMessage(conversationId, msg)
 }
 
 export async function uploadFile(filePath: string): Promise<{ url: string; fileName?: string; ossId?: string }> {
-    if (typeof (chatService as any).uploadFile === 'function') {
-        return (chatService as any).uploadFile(filePath)
+    if ('uploadFile' in chatService && typeof chatService.uploadFile === 'function') {
+        return chatService.uploadFile(filePath)
     }
     const voice = await chatService.uploadVoice(filePath)
     return { url: voice.url }

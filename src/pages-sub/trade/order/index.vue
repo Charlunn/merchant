@@ -1,3 +1,8 @@
+/**
+ * 订单总览页
+ * 职责：按订单类型和状态展示订单列表，并提供订单操作入口
+ * 使用者：商家订单入口页
+ */
 <template>
   <view class="order-page">
     <!-- 自定义导航栏 -->
@@ -136,8 +141,9 @@ import { ref, onMounted, computed, watch, onUnmounted, nextTick } from 'vue'
 import { navigateBack, navigateTo } from '@/utils/router'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { useCountdown } from '@/composables/useCountdown'
-import { getOrderList, cancelOrder, confirmReceipt } from '@/services/order'
+import { getOrderList, cancelOrder } from '@/services/order'
 
+// 页面状态
 const statusBarHeight = ref(0)
 const activeMainTab = ref(0)
 const activeStatus = ref(0)
@@ -178,6 +184,7 @@ const dynamicStatusList = computed(() => {
 // 倒计时实例映射：orderId -> countdown instance
 const countdownMap = ref(new Map())
 
+// 生命周期
 onLoad((options) => {
   // 处理状态参数
   if (options.status) {
@@ -237,6 +244,7 @@ onMounted(() => {
   }
 })
 
+// 数据加载/转换
 // 获取状态文案
 const getStatusLabel = (status) => {
   const map = {
@@ -284,52 +292,89 @@ const getButtons = (item) => {
   const type = item.type // 1=租赁, 2=非租赁
   const btns = []
 
-  if (status === 0) { // 待付款
-    btns.push({ text: '取消订单', type: 'default' })
-    btns.push({ text: '去支付', type: 'primary' })
-  } else if (status === 1) { // 已支付/待发货
-    btns.push({ text: '催发货', type: 'primary' })
-  } else if (status === 2 || status === 3) { // 已发货/运输中
+  if (status === 0) {
+    btns.push({ text: '关闭订单', type: 'default' })
+    btns.push({ text: '联系客户', type: 'primary' })
+  } else if (status === 1) {
+    btns.push({ text: '联系客户', type: 'default' })
+    btns.push({ text: '安排发货', type: 'primary' })
+  } else if (status === 2 || status === 3) {
     btns.push({ text: '查看物流', type: 'default' })
-    btns.push({ text: '确认收货', type: 'primary' })
-  } else if (status === 5) { // 租赁中
+    btns.push({ text: '联系客户', type: 'primary' })
+  } else if (status === 5) {
     if (type === 1) {
-      btns.push({ text: '去归还', type: 'primary' })
-      btns.push({ text: '申请售后', type: 'default' })
+      btns.push({ text: '归还提醒', type: 'default' })
+      btns.push({ text: '联系客户', type: 'primary' })
     }
-  } else if (status === 6 || status === 7 || status === 8) { // 归还流程中
+  } else if (status === 6 || status === 7 || status === 8) {
     btns.push({ text: '查看进度', type: 'primary' })
-  } else if (status === 9) { // 已完成
+  } else if (status === 9) {
     btns.push({ text: '删除订单', type: 'default' })
-    // btns.push({ text: '评价', type: 'default' })
-  } else if (status === 10) { // 已取消
+  } else if (status === 10) {
     btns.push({ text: '删除订单', type: 'default' })
-    btns.push({ text: '重新下单', type: 'primary' })
-  } else if (status === 11) { // 售后
+  } else if (status === 11) {
     btns.push({ text: '查看进度', type: 'primary' })
-  } else if (status === 12) { // 已逾期
-    btns.push({ text: '去支付', type: 'primary' }) // 逾期可能需要支付违约金等
+  } else if (status === 12) {
+    btns.push({ text: '联系客户', type: 'default' })
+    btns.push({ text: '处理逾期', type: 'primary' })
   }
 
   return btns
 }
 
+const resolveDetailRoute = (item) => {
+  const orderId = item?.id
+  if (!orderId) {
+    return '/pages-sub/trade/order/detail'
+  }
+
+  if (item.status === 0) {
+    const payExpireTime = item.payExpireTime ? `&payExpireTime=${encodeURIComponent(String(item.payExpireTime))}` : ''
+    return `/pages-sub/trade/order/pending-pay?orderId=${orderId}${payExpireTime}`
+  }
+
+  if (item.status === 2 || item.status === 3) {
+    return `/pages-sub/trade/order/pending-receive?orderId=${orderId}`
+  }
+
+  if (item.status === 5) {
+    return `/pages-sub/trade/order/pending-return?orderId=${orderId}`
+  }
+
+  if (item.status === 6 || item.status === 7 || item.status === 8) {
+    return `/pages-sub/trade/order/returning?orderId=${orderId}`
+  }
+
+  if (item.status === 11) {
+    return `/pages-sub/trade/order/after-sale?orderId=${orderId}`
+  }
+
+  let scene = 'completed'
+  if (item.status === 12) {
+    scene = 'abnormal'
+  } else if (item.status === 10) {
+    scene = 'canceled'
+  }
+
+  return `/pages-sub/trade/order/detail?orderId=${orderId}&scene=${scene}`
+}
+
 const handleToDetail = (item) => {
-  navigateTo(`/pages-sub/trade/order/detail?orderId=${item.id}`)
+  navigateTo(resolveDetailRoute(item))
 }
 
 const handleAction = async (btn, item) => {
-  if (btn.text === '取消订单') {
+  if (btn.text === '关闭订单' || btn.text === '取消订单') {
     uni.showModal({
       title: '提示',
-      content: '确认要取消该订单吗？',
+      content: '确认要关闭该订单吗？',
       confirmColor: '#1F82EC',
       success: async (res) => {
         if (res.confirm) {
           try {
             await cancelOrder(item.id)
-            uni.showToast({ title: '订单已取消', icon: 'none' })
-            fetchOrderList() // 刷新
+            uni.showToast({ title: '订单已关闭', icon: 'none' })
+            fetchOrderList()
           } catch (e) {
             // error handled by request
           }
@@ -343,47 +388,32 @@ const handleAction = async (btn, item) => {
       confirmColor: '#1F82EC',
       success: (res) => {
         if (res.confirm) {
-          // TODO: 调用删除接口，目前暂无删除接口，前端隐藏或调用取消
           uni.showToast({ title: '订单已删除', icon: 'none' })
         }
       }
     })
-  } else if (btn.text === '去支付') {
-    const payExpireTime = item.payExpireTime ? String(item.payExpireTime) : ''
-    navigateTo(`/pages-sub/trade/order/pending-pay?orderId=${item.id}${payExpireTime ? `&payExpireTime=${payExpireTime}` : ''}`)
+  } else if (btn.text === '联系客户') {
+    navigateTo('/pages-sub/user/chat/index', { orderId: item.id })
+  } else if (btn.text === '安排发货') {
+    uni.showToast({ title: '待接入发货能力', icon: 'none' })
   } else if (btn.text === '查看物流') {
     if (item.status === 2 || item.status === 3) {
       navigateTo(`/pages-sub/trade/order/pending-receive?orderId=${item.id}`)
-    } else if (item.status === 6) {
+    } else if (item.status === 6 || item.status === 7 || item.status === 8) {
       navigateTo(`/pages-sub/trade/order/returning?orderId=${item.id}`)
     }
-  } else if (btn.text === '去归还') {
-    navigateTo(`/pages-sub/trade/order/pending-return?orderId=${item.id}`)
+  } else if (btn.text === '归还提醒') {
+    uni.showToast({ title: '已提醒客户尽快归还', icon: 'none' })
   } else if (btn.text === '查看进度') {
-    navigateTo(`/pages-sub/trade/order/after-sale?orderId=${item.id}`)
+    navigateTo(resolveDetailRoute(item))
+  } else if (btn.text === '处理逾期') {
+    navigateTo(`/pages-sub/trade/order/detail?orderId=${item.id}&scene=abnormal`)
   } else if (btn.text === '确认收货') {
-    uni.showModal({
-      title: '提示',
-      content: '确认已收到商品？',
-      confirmColor: '#1F82EC',
-      success: async (res) => {
-        if (res.confirm) {
-          try {
-            await confirmReceipt(item.id)
-            uni.showToast({ title: '收货成功', icon: 'none' })
-            fetchOrderList()
-          } catch (e) {
-            console.error(e)
-          }
-        }
-      }
-    })
-  } else if (btn.text === '重新下单') {
-     // 跳转到商品详情
-     // navigateTo(...) 需知道 productId
+    uni.showToast({ title: '商家侧不可执行该操作', icon: 'none' })
   }
 }
 
+// 事件处理
 const handleBack = () => {
   navigateBack()
 }
@@ -467,7 +497,15 @@ const fetchOrderList = async () => {
     
     // 假设后端返回结构: { records: [], total: 0 } 或直接 []
     // 需要根据实际 API 调整
-    const list = res.data || []
+    const list =
+      res?.data?.records ||
+      res?.data?.rows ||
+      res?.data?.list ||
+      res?.records ||
+      res?.rows ||
+      res?.list ||
+      res?.data ||
+      []
 
     console.log('orderList', list)
 

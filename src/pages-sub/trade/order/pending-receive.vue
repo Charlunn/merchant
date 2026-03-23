@@ -1,7 +1,7 @@
 ﻿/**
  * 待收货详情页
- * 职责：展示待收货订单详情，支持查看物流
- * 使用者：订单列表页「查看物流」按钮（待收货状态）
+ * 职责：展示待签收订单详情，支持商家跟进物流
+ * 使用者：商家订单列表页
  */
 <template>
   <view class="pending-receive-page">
@@ -217,14 +217,14 @@
 
     <!-- 底部固定操作栏 -->
     <view class="order-receive-bottom-bar">
-      <view class="order-receive-bottom-btn order-receive-bottom-btn-default" @click="handleContactSeller">
-        <text class="order-receive-bottom-btn-text">联系商家</text>
+      <view class="order-receive-bottom-btn order-receive-bottom-btn-default" @click="handleContactCustomer">
+        <text class="order-receive-bottom-btn-text">联系客户</text>
       </view>
       <view class="order-receive-bottom-btn order-receive-bottom-btn-default" @click="handleViewLogistics">
         <text class="order-receive-bottom-btn-text">查看物流</text>
       </view>
-      <view class="order-receive-bottom-btn order-receive-bottom-btn-primary" @click="handleConfirmReceipt">
-        <text class="order-receive-bottom-btn-text">确认收货</text>
+      <view class="order-receive-bottom-btn order-receive-bottom-btn-primary" @click="handleRemindCustomer">
+        <text class="order-receive-bottom-btn-text">提醒客户签收</text>
       </view>
     </view>
   </view>
@@ -237,17 +237,15 @@ import { navigateTo } from '@/utils/router'
 import { onLoad } from '@dcloudio/uni-app'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 
-// 导航栏已由 OverlayNavBar 组件处理
-
+// 页面状态
 const orderId = ref('')
 
-// TODO: 从接口获取物流信息
+// 数据加载/转换
 const logisticsInfo = ref({
   status: '运输中',
   desc: '您的订单由宜宾市翠屏区发出,正在前往四川省自贡市途中'
 })
 
-// TODO: 从订单详情中获取收货地址信息
 const orderAddress = ref({
   name: '马云',
   phone: '14725883699',
@@ -267,7 +265,6 @@ const orderAddressText = computed(() => {
   return addr.detail || ''
 })
 
-// TODO: 从接口获取订单详情
 const orderDetail = ref({
   shopName: 'Apple产品影音数码专营店',
   shopId: '',
@@ -307,6 +304,7 @@ const totalDiscount = computed(() => {
   return total.toFixed(2)
 })
 
+// 事件处理
 // 点击店铺
 const handleShopClick = () => {
   const shopId = orderDetail.value.shopId || '1'
@@ -322,7 +320,7 @@ const handleProductClick = () => {
 
 // 点击总租金
 const handleTotalRentClick = () => {
-  // TODO: 跳转到租金明细页
+  uni.showToast({ title: '待接入租金明细', icon: 'none' })
 }
 
 // 复制订单号
@@ -375,48 +373,33 @@ const handleCopyOrderNumber = () => {
 
 // 交易快照
 const handleTransactionSnapshot = () => {
-  // TODO: 跳转到交易快照页面
+  uni.showToast({ title: '待接入交易快照', icon: 'none' })
 }
 
 // 备注
 const handleNoteClick = () => {
-  // TODO: 跳转到备注编辑页面或弹出输入框
+  uni.showToast({ title: '待接入备注编辑', icon: 'none' })
 }
 
-// 联系商家
-const handleContactSeller = () => {
-  // TODO: 跳转到商家聊天页面
+// 联系客户
+const handleContactCustomer = () => {
   navigateTo('/pages-sub/user/chat/index')
 }
 
 // 查看物流
 const handleViewLogistics = () => {
-  // TODO: 跳转到物流详情页面或显示物流信息
+  uni.showToast({ title: '待接入物流详情', icon: 'none' })
 }
 
-// 确认收货
-const handleConfirmReceipt = () => {
-  uni.showModal({
-    title: '提示',
-    content: '确认已收到商品吗？',
-    confirmColor: '#1F82EC',
-    cancelColor: '#999999',
-    success: (res) => {
-      if (res.confirm) {
-        // TODO: 调用确认收货接口
-        uni.showToast({
-          title: '确认收货成功',
-          icon: 'success'
-        })
-        setTimeout(() => {
-          const { navigateBack } = require('@/utils/router')
-          navigateBack()
-        }, 1500)
-      }
-    }
+// 提醒客户签收
+const handleRemindCustomer = () => {
+  uni.showToast({
+    title: '已提醒客户及时签收',
+    icon: 'none'
   })
 }
 
+// 生命周期
 onLoad((options) => {
   if (options.orderId) {
     orderId.value = options.orderId

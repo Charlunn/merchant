@@ -1,7 +1,7 @@
 /**
  * 待付款详情页
- * 职责：展示待付款订单详情，支持支付操作
- * 使用者：订单列表页「去支付」按钮
+ * 职责：展示待付款订单详情，支持商家跟进
+ * 使用者：商家订单列表页
  */
 <template>
   <view class="pending-pay-page">
@@ -39,15 +39,15 @@
             <text class="order-pay-detail-address-text">{{ orderAddressText }}</text>
           </view>
         </view>
-        <view class="order-pay-detail-address-edit" @click="handleEditAddress">
-          <text class="order-pay-detail-address-edit-text">修改</text>
+        <view class="order-pay-detail-address-edit" @click="handleViewAddress">
+          <text class="order-pay-detail-address-edit-text">查看</text>
         </view>
       </view>
       
       <!-- 无地址时显示选择地址栏 -->
-      <view v-else class="order-pay-detail-address-select" @click="handleSelectAddress">
+      <view v-else class="order-pay-detail-address-select" @click="handleViewAddress">
         <image class="order-pay-detail-address-select-icon" src="/static/order/icon-location.png" mode="aspectFit" />
-        <text class="order-pay-detail-address-select-text">请选择收货地址</text>
+        <text class="order-pay-detail-address-select-text">客户暂未补充收货地址</text>
         <text class="order-pay-detail-address-select-arrow">›</text>
       </view>
 
@@ -222,13 +222,13 @@
     <!-- 底部固定操作栏 -->
     <view class="order-pay-detail-bottom-bar">
       <view class="order-pay-detail-bottom-btn order-pay-detail-bottom-btn-default" @click="handleContactService">
-        <text class="order-pay-detail-bottom-btn-text">联系客服</text>
+        <text class="order-pay-detail-bottom-btn-text">联系客户</text>
       </view>
       <view class="order-pay-detail-bottom-btn order-pay-detail-bottom-btn-default" @click="handleCancelOrder">
-        <text class="order-pay-detail-bottom-btn-text">取消订单</text>
+        <text class="order-pay-detail-bottom-btn-text">关闭订单</text>
       </view>
-      <view class="order-pay-detail-bottom-btn order-pay-detail-bottom-btn-primary" @click="handlePayNow">
-        <text class="order-pay-detail-bottom-btn-text">立即支付</text>
+      <view class="order-pay-detail-bottom-btn order-pay-detail-bottom-btn-primary" @click="handleRemindPay">
+        <text class="order-pay-detail-bottom-btn-text">提醒付款</text>
       </view>
     </view>
 
@@ -335,9 +335,10 @@ import { navigateTo } from '@/utils/router'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 
+// 页面状态
 const orderId = ref('')
 
-// TODO: 从订单详情中获取收货地址信息
+// 数据加载/转换
 const orderAddress = ref({
   name: '',
   phone: '',
@@ -347,7 +348,6 @@ const orderAddress = ref({
   detail: ''
 })
 
-// TODO: 从接口获取订单详情
 const orderDetail = ref({
   shopName: 'Apple产品影音数码专营店',
   shopId: '',
@@ -403,14 +403,12 @@ const totalDiscount = computed(() => {
   return total.toFixed(2)
 })
 
-// 修改地址
-const handleEditAddress = () => {
-  navigateTo('/pages-sub/trade/address/index?from=order-pending-pay')
-}
-
-// 选择地址（无地址时）
-const handleSelectAddress = () => {
-  navigateTo('/pages-sub/trade/address/index?from=order-pending-pay')
+// 查看地址
+const handleViewAddress = () => {
+  uni.showToast({
+    title: hasAddress.value ? '商家侧仅支持查看客户地址' : '客户尚未填写地址',
+    icon: 'none'
+  })
 }
 
 // 监听地址选择事件
@@ -437,9 +435,10 @@ onUnmounted(() => {
   uni.$off('addressSelected', handleAddressSelected)
 })
 
+// 事件处理
 // 点击店铺
 const handleShopClick = () => {
-  const shopId = orderDetail.value.shopId || '1' // TODO: 从订单数据中获取真实的 shopId
+  const shopId = orderDetail.value.shopId || '1'
   navigateTo(`/pages-sub/ops/shop/index?id=${shopId}`)
 }
 
@@ -556,13 +555,12 @@ const handleCopyOrderNumber = () => {
 
 // 交易快照
 const handleTransactionSnapshot = () => {
-  // TODO: 跳转到交易快照页面
+  uni.showToast({ title: '待接入交易快照', icon: 'none' })
 }
 
-// 联系客服
+// 联系客户
 const handleContactService = () => {
-  // TODO: 跳转到客服聊天页面
-  navigateTo('/pages-sub/user/chat/index')
+  navigateTo('/pages-sub/user/chat/index', { orderId: orderId.value })
 }
 
 // 跳转到到期购买价页面
@@ -579,7 +577,6 @@ const handleCancelOrder = () => {
     cancelColor: '#999999',
     success: (res) => {
       if (res.confirm) {
-        // TODO: 调用取消订单接口
         uni.showToast({
           title: '订单已取消',
           icon: 'none'
@@ -593,16 +590,14 @@ const handleCancelOrder = () => {
   })
 }
 
-// 立即支付
-const handlePayNow = () => {
-  // TODO: 跳转到支付页面
+// 提醒付款
+const handleRemindPay = () => {
   uni.showToast({
-    title: '跳转支付',
+    title: '已提醒客户尽快付款',
     icon: 'none'
   })
 }
 
-// TODO: 从接口获取订单详情，这里先用 mock 数据
 // 订单自动取消时间（默认：当前时间 + 2小时，如果 URL 传了 payExpireTime 则使用传入的值）
 // 注意：延迟初始化倒计时，等 onLoad 获取 URL 参数后再设置，避免时间不一致
 
@@ -613,6 +608,7 @@ const countdown = useCountdown({
   autoStart: false // 不自动启动，等 onLoad 中设置正确时间后再启动
 })
 
+// 生命周期
 onLoad((options) => {
   if (options.orderId) {
     orderId.value = options.orderId

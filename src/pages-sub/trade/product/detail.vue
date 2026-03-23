@@ -1,6 +1,10 @@
+/**
+ * 商品详情页
+ * 职责：展示用户侧和商家侧商品详情信息，并处理详情加载失败兜底
+ * 使用者：商品列表、店铺商品页
+ */
 <template>
-  <view class="page">
-    <!-- Header -->
+  <view class="r-product-detail-page">
     <view class="header" :style="{ paddingTop: safeTop + 'px' }">
       <view class="nav-bar">
         <view class="back-btn" @click="handleBack">
@@ -10,10 +14,7 @@
       </view>
     </view>
 
-    <!-- Content -->
     <scroll-view scroll-y class="content" :style="{ marginTop: (safeTop + 44) + 'px' }">
-      
-      <!-- Basic Info Card -->
       <view class="card">
         <view class="card-title">商品基本信息</view>
         
@@ -50,7 +51,6 @@
         </view>
       </view>
 
-      <!-- Tags Card -->
       <view class="card">
         <view class="card-title">商品标签</view>
         <view class="tags-container">
@@ -58,7 +58,6 @@
         </view>
       </view>
 
-      <!-- Images Card -->
       <view class="card">
         <view class="card-title">商品图片</view>
         <view class="images-grid">
@@ -73,7 +72,6 @@
         </view>
       </view>
 
-      <!-- Specs Card -->
       <view class="card">
         <view class="card-title">商品规格</view>
         
@@ -113,7 +111,6 @@
         </view>
       </view>
 
-      <!-- Service & Policy Card -->
       <view class="card">
         <view class="card-title">服务与政策</view>
         
@@ -138,7 +135,6 @@
         </view>
       </view>
 
-      <!-- Product Params Card -->
       <view class="card">
         <view class="card-title">参数信息</view>
         <view class="param-list" v-if="paramsList.length">
@@ -153,7 +149,6 @@
         </view>
       </view>
 
-      <!-- Accessories Card -->
       <view class="card">
         <view class="card-title">配件信息</view>
         <view class="param-list" v-if="accessoryList.length">
@@ -171,7 +166,6 @@
         </view>
       </view>
 
-      <!-- Rent Plan Card -->
       <view class="card">
         <view class="card-title">租赁方案</view>
         <view class="param-list" v-if="leasePlanRows.length">
@@ -186,7 +180,6 @@
         </view>
       </view>
 
-      <!-- SKU Card -->
       <view class="card">
         <view class="card-title">SKU信息</view>
         <view class="param-list" v-if="skuRows.length">
@@ -201,7 +194,6 @@
         </view>
       </view>
 
-      <!-- Business Data Card -->
       <view class="card">
         <view class="card-title">经营数据</view>
         <view class="info-row">
@@ -242,7 +234,6 @@
         </view>
       </view>
 
-      <!-- Description Card -->
       <view class="card">
         <view class="card-title">商品描述</view>
         <view class="info-row">
@@ -266,6 +257,7 @@ import { navigateBack } from '@/utils/router'
 import { getSpuDetail, parseSpuDetailResponse } from '@/services/product'
 import { getMerchantGoodsDetail, parseMerchantGoodsDetailResponse } from '@/services/merchantGoods'
 
+// 页面状态
 const safeTop = ref(0)
 const sourceType = ref('user')
 const titleText = ref('')
@@ -313,6 +305,7 @@ const defaultImages = [
   '/static/icons/iPhoneIcon.png'
 ]
 
+// 事件处理
 const handleBack = () => {
   navigateBack()
 }
@@ -378,6 +371,44 @@ function getConditionText(tags = [], fallback = '--') {
   const fromTag = tags.find((tag) => /新/.test(String(tag)))
   if (fromTag) return String(fromTag)
   return fallback || '--'
+}
+
+// 数据加载/转换
+function resetDetailState() {
+  titleText.value = '商品详情'
+  priceText.value = '--'
+  creditFree.value = false
+  depositAmount.value = 0
+  stock.value = 0
+  conditionText.value = '--'
+  tagList.value = []
+  productImages.value = defaultImages
+  deliveryText.value = '--'
+  returnPolicyText.value = '--'
+  paramsInfoText.value = '--'
+  serviceContentText.value = '--'
+  accessoriesText.value = '--'
+  merchantText.value = '--'
+  originalPriceText.value = '--'
+  weightText.value = '--'
+  rentalRangeText.value = '--'
+  totalRentalsText.value = '--'
+  viewCountText.value = '--'
+  statusText.value = '--'
+  createTimeText.value = '--'
+  updateTimeText.value = '--'
+  descriptionText.value = '--'
+  featureText.value = '--'
+  videoUrlText.value = '--'
+  paramsList.value = []
+  accessoryList.value = []
+  leasePlanRows.value = []
+  skuRows.value = []
+  selectorModelOptions.value = []
+  selectorRentalOptions.value = []
+  selectorColorOptions.value = []
+  selectorStorageOptions.value = []
+  selectorPeriodOptions.value = []
 }
 
 function applyCommonDetail(detail = {}) {
@@ -569,6 +600,15 @@ async function loadMerchantDetail(productId) {
   applyMerchantDetail(detail)
 }
 
+function handleLoadFailure(message) {
+  resetDetailState()
+  uni.showToast({
+    title: message,
+    icon: 'none'
+  })
+}
+
+// 生命周期
 onMounted(() => {
   const systemInfo = uni.getSystemInfoSync()
   const safeArea = systemInfo.safeArea
@@ -584,7 +624,7 @@ onLoad(async (options = {}) => {
   sourceType.value = options.source === 'merchant' ? 'merchant' : 'user'
 
   if (!productId) {
-    setupMockData()
+    handleLoadFailure('缺少商品编号')
     return
   }
 
@@ -600,65 +640,13 @@ onLoad(async (options = {}) => {
     await loadUserDetail(productId)
   } catch (error) {
     console.error('[product-detail] load detail failed', error)
-    setupMockData()
+    handleLoadFailure('商品详情加载失败')
   }
 })
-
-const setupMockData = () => {
-  titleText.value = 'Apple/苹果 iPhone 17 Pro Max 手机 A19 Pro 芯片 2025 新品上新'
-  priceText.value = '¥5.21/天'
-  depositAmount.value = 1234
-  stock.value = 1234
-  creditFree.value = true
-  conditionText.value = '99新'
-  tagList.value = ['iPhone', '99新', '信用免押']
-  productImages.value = defaultImages
-  deliveryText.value = '付款后24小时内发货'
-  returnPolicyText.value = '满180天归还包邮'
-  serviceContentText.value = '包邮'
-  paramsInfoText.value = '苹果 | iPhone17 pro | 全网通 | 256G、512G | 官方未公布 | 双卡双待 | 面容识别 | 2025年9月19日 | 120Hz | 6.3英寸 | 租赁服务设备零售机 | A19仿生芯片 | Type-C | 支持 | 国行'
-  accessoriesText.value = '充电器 x 1个，数据线 x 1条，手机壳 x 1个'
-  merchantText.value = '示例商家 / 2015685724565000198'
-  originalPriceText.value = '¥100'
-  weightText.value = '0.5kg'
-  rentalRangeText.value = '7-365天'
-  totalRentalsText.value = '5000'
-  viewCountText.value = '10000'
-  statusText.value = '上架'
-  createTimeText.value = '2026-01-21 10:36:35'
-  updateTimeText.value = '2026-03-09 10:27:37'
-  descriptionText.value = 'ThinkPad X1 Carbon 14英寸高端商务笔记本电脑，采用碳纤维材质，轻薄坚固，适合商务出差使用。'
-  featureText.value = '--'
-  videoUrlText.value = '--'
-  paramsList.value = [
-    { paramName: '品牌', paramValue: '苹果' },
-    { paramName: '型号', paramValue: 'iPhone 17 Pro Max' },
-    { paramName: '网络制式', paramValue: '全网通' }
-  ]
-  accessoryList.value = [
-    { name: '充电器', count: 1, unit: '个', description: '20W快充充电器' },
-    { name: '数据线', count: 1, unit: '条', description: 'USB-C数据线' },
-    { name: '手机壳', count: 1, unit: '个', description: '透明硅胶手机壳' }
-  ]
-  leasePlanRows.value = [
-    { id: 1, planName: '随借随还', summary: '计费周期1天 | 租期7-30天 | 可续租:是 | 可买断:是' },
-    { id: 2, planName: '长租优惠', summary: '计费周期30天 | 租期31-365天 | 可续租:是 | 可买断:是' }
-  ]
-  skuRows.value = [
-    { skuCode: 'SKU00000012', summary: 'SN:6827444377208 | 分类:1,4,7 | 创建:2026-01-28 14:39:18' },
-    { skuCode: 'SKU00000013', summary: 'SN:7555518085627 | 分类:2,5,8 | 创建:2026-01-28 14:39:18' }
-  ]
-
-  selectorModelOptions.value = normalizeOptionList(['iPhone17', 'iPhone17 pro', 'iPhone17 pro max'])
-  selectorRentalOptions.value = normalizeOptionList(['随租随还/随时购买', '到期可归还/续租/购买', '随租随还(1个月起)/随时购买', '随租随还(6个月起)/随时购买'])
-  selectorColorOptions.value = normalizeOptionList(['银色', '星宇橙', '深蓝色', '随机颜色'])
-  selectorStorageOptions.value = normalizeOptionList(['256G', '512G', '1TB'])
-  selectorPeriodOptions.value = normalizeOptionList(['90天', '180天', '365天', '400天'])
-}
 </script>
 
 <style lang="scss" scoped>
-.page {
+.r-product-detail-page {
   min-height: 100vh;
   background-color: #f5f6f7;
 }
@@ -754,7 +742,7 @@ const setupMockData = () => {
 .checkbox-row {
   display: flex;
   align-items: center;
-  margin-left: 140rpx; /* Align with value column */
+  margin-left: 140rpx;
 }
 
 .checkbox {
@@ -766,7 +754,7 @@ const setupMockData = () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #333; /* Checked state */
+  background-color: #333;
 }
 
 .checkbox.checked {
@@ -785,7 +773,6 @@ const setupMockData = () => {
   color: #333;
 }
 
-/* Tags */
 .tags-container {
   display: flex;
   flex-wrap: wrap;
@@ -800,7 +787,6 @@ const setupMockData = () => {
   border-radius: 8rpx;
 }
 
-/* Images Grid */
 .images-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -814,7 +800,6 @@ const setupMockData = () => {
   background-color: #f0f0f0;
 }
 
-/* Specs */
 .spec-row {
   display: flex;
   margin-bottom: 30rpx;
@@ -848,7 +833,6 @@ const setupMockData = () => {
   background-color: #fff;
 }
 
-/* Params Text */
 .params-text {
   font-size: 24rpx;
   color: #666;

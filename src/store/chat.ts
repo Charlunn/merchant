@@ -1,3 +1,8 @@
+/**
+ * 聊天状态 Store
+ * 职责：维护会话列表、消息缓存、未读状态与 WebSocket 连接
+ * 使用者：消息页、聊天页
+ */
 import { defineStore } from 'pinia'
 import type { Conversation, ChatMessage } from '@/domains/chat/models'
 import * as chatService from '@/services/chat/index'
@@ -5,6 +10,15 @@ import { useAuthStore } from '@/store/auth'
 import { getBaseUrl } from '@/services/request'
 import { mapMessage } from '@/services/chat/mapper'
 
+type SocketTaskLike = ReturnType<typeof uni.connectSocket>
+type TimerHandle = ReturnType<typeof setInterval> | ReturnType<typeof setTimeout>
+type SocketBody = Record<string, unknown>
+
+function isSocketBody(value: unknown): value is SocketBody {
+  return typeof value === 'object' && value !== null
+}
+
+// 按消息 id 去重，并按创建时间升序排列，避免分页和实时消息合并后出现重复或乱序。
 function uniqueById(messages: ChatMessage[]): ChatMessage[] {
   const map = new Map<string, ChatMessage>()
   messages.forEach(item => {
@@ -14,9 +28,16 @@ function uniqueById(messages: ChatMessage[]): ChatMessage[] {
   return Array.from(map.values()).sort((a, b) => a.createdAt - b.createdAt)
 }
 
+// 优先使用本地配置的 IM 地址，其次基于接口基础地址推导 WebSocket 地址。
 function normalizeWsUrl(): string {
   const custom = uni.getStorageSync('IM_WS_URL')
   if (custom && typeof custom === 'string') return custom
+
+  // --- For Development ---
+  // To connect to your local WebSocket server on port 18081, uncomment the following line.
+  // If you are testing on a real device, replace 'localhost' with your computer's IP address.
+  // return 'ws://localhost:18081/im/ws'
+
   const base = getBaseUrl()
   if (!base) return ''
   if (base.startsWith('https://')) return base.replace('https://', 'wss://').replace('8083', '18081')+ '/im'
@@ -26,19 +47,21 @@ function normalizeWsUrl(): string {
 
 export const useChatStore = defineStore('chat', {
   state: () => ({
+    // 会话列表及每个会话的消息、分页状态都按会话 id 缓存，方便切换会话时直接复用。
     conversations: [] as Conversation[],
     messagesByConv: {} as Record<string, ChatMessage[]>,
     pageByConv: {} as Record<string, number>,
     hasMoreByConv: {} as Record<string, boolean>,
     activeConversationId: '',
     socketConnected: false,
-    socketTask: null as any,
-    heartbeatTimer: null as any,
-    reconnectTimer: null as any,
+    socketTask: null as SocketTaskLike | null,
+    heartbeatTimer: null as TimerHandle | null,
+    reconnectTimer: null as TimerHandle | null,
     reconnectDelay: 1200
   }),
 
   getters: {
+    // 统一兜底，避免页面直接读取 undefined。
     getMessages: (state) => (conversationId: string) => {
       return state.messagesByConv[conversationId] || []
     }
@@ -61,6 +84,7 @@ export const useChatStore = defineStore('chat', {
 
     async fetchMessages(conversationId: string, options?: { refresh?: boolean; pageSize?: number }) {
       const { refresh = false, pageSize = 20 } = options || {}
+      // 刷新时从第一页覆盖，本地上拉翻页时继续请求下一页。
       const currentPage = refresh ? 1 : (this.pageByConv[conversationId] || 1) + 1
       const result = await chatService.getMessages(conversationId, {
         pageNum: currentPage,
@@ -71,6 +95,7 @@ export const useChatStore = defineStore('chat', {
       if (refresh) {
         this.messagesByConv[conversationId] = incoming
       } else {
+        // 历史消息通常是向前翻页拿到更早的数据，这里与现有消息合并后再统一去重排序。
         const existing = this.messagesByConv[conversationId] || []
         this.messagesByConv[conversationId] = uniqueById([...incoming, ...existing])
       }
@@ -82,6 +107,7 @@ export const useChatStore = defineStore('chat', {
 
     async sendText(conversationId: string, text: string) {
       const localId = `local-${Date.now()}`
+      // 先插入本地发送态消息，保证用户侧发送操作立即有反馈。
       const localMsg: ChatMessage = {
         id: localId,
         conversationId,
@@ -100,6 +126,7 @@ export const useChatStore = defineStore('chat', {
           type: 'text',
           content: { text }
         })
+        // 服务端返回后，用正式消息 id 和时间覆盖本地占位消息。
         const list = this.messagesByConv[conversationId] || []
         const index = list.findIndex(m => m.id === localId)
         if (index !== -1) {
@@ -130,6 +157,7 @@ export const useChatStore = defineStore('chat', {
       }
       this.appendIncomingMessage(conversationId, localMsg)
 
+      // 图片先上传文件，再以上传后的可访问地址发送消息体。
       const uploaded = await chatService.uploadFile(tempFilePath)
       const sent = await chatService.sendMessage(conversationId, {
         type: 'image',
@@ -163,6 +191,7 @@ export const useChatStore = defineStore('chat', {
       }
       this.appendIncomingMessage(conversationId, localMsg)
 
+      // 语音时长优先使用调用方传入值，没有时再回退到上传接口识别的时长。
       const uploaded = await chatService.uploadVoice(tempFilePath)
       const sent = await chatService.sendMessage(conversationId, {
         type: 'voice',
@@ -193,6 +222,7 @@ export const useChatStore = defineStore('chat', {
       if (!this.messagesByConv[conversationId]) {
         this.messagesByConv[conversationId] = []
       }
+      // 实时消息和本地占位消息都走同一入口，统一保证列表去重和排序。
       this.messagesByConv[conversationId] = uniqueById([
         ...this.messagesByConv[conversationId],
         msg
@@ -204,6 +234,7 @@ export const useChatStore = defineStore('chat', {
       if (conv) {
         conv.lastMessage = lastMessage
         conv.lastTime = lastTime
+        // 当前会话或自己发出的消息不累加未读，其他情况视为新的未读消息。
         if (!self && conversationId !== this.activeConversationId) {
           conv.unreadCount = Number(conv.unreadCount || 0) + 1
         }
@@ -228,9 +259,9 @@ export const useChatStore = defineStore('chat', {
       if (conv) conv.unreadCount = 0
     },
 
-    handleSocketPayload(payload: any) {
+    handleSocketPayload(payload: unknown) {
       if (!payload) return
-      let body: any = payload
+      let body: unknown = payload
       if (typeof payload === 'string') {
         try {
           body = JSON.parse(payload)
@@ -239,15 +270,18 @@ export const useChatStore = defineStore('chat', {
         }
       }
 
+      if (!isSocketBody(body)) return
+
       const eventType = String(body.type || body.msgType || body.msgKind || body.messageType || '').toLowerCase()
       if (['ping', 'pong', 'heartbeat'].includes(eventType)) return
 
       const authStore = useAuthStore()
       const myUserId = String(authStore.userId || authStore.userInfo?.id || '')
-      const candidate: any = body.data && typeof body.data === 'object' ? body.data : body
+      const candidate = isSocketBody(body.data) ? body.data : body
       const toId = String(candidate.toId || '')
       const fromId = String(candidate.fromId || '')
 
+      // 单聊场景下，会话 id 始终取“对方 id”；群聊则直接使用群 id。
       const conversationId = toId.startsWith('group_')
         ? toId
         : (fromId && fromId === myUserId ? toId : fromId)
@@ -267,6 +301,7 @@ export const useChatStore = defineStore('chat', {
       this.updateConversationSummary(conversationId, summary, msg.createdAt, msg.from === 'user')
 
       if (conversationId === this.activeConversationId && msg.from !== 'user') {
+        // 当前正在查看该会话时，收到对方新消息后立即同步已读状态。
         this.markRead(conversationId).catch(() => {})
       }
     },
@@ -293,12 +328,13 @@ export const useChatStore = defineStore('chat', {
         if (this.heartbeatTimer) clearInterval(this.heartbeatTimer)
         this.heartbeatTimer = setInterval(() => {
           if (this.socketConnected && this.socketTask) {
+            // 定时心跳用于维持连接，服务端无业务消息时也能及时感知断线。
             this.socketTask.send({ data: 'ping' })
           }
         }, 25000)
       })
 
-      task.onMessage((res: any) => {
+      task.onMessage((res) => {
         this.handleSocketPayload(res?.data)
       })
 
@@ -313,6 +349,7 @@ export const useChatStore = defineStore('chat', {
         this.reconnectTimer = setTimeout(() => {
           this.initSocket()
         }, this.reconnectDelay)
+        // 断线后逐步退避重连，避免频繁失败时持续打满请求。
         this.reconnectDelay = Math.min(this.reconnectDelay + 1200, 8000)
       }
 

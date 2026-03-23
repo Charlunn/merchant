@@ -1,5 +1,10 @@
+/**
+ * 聊天 API 服务
+ * 职责：对接聊天相关远程接口，包括会话、消息、发送与上传能力
+ * 使用者：聊天 Store、聊天页面
+ */
 import { get, post, upload } from '../request'
-import type { Conversation, ChatMessage } from '@/shared/models/chat'
+import type { ChatMessage, ChatMessageContent, Conversation } from '@/shared/models/chat'
 import { mapConversation, mapMessage } from './mapper'
 import type { ApiConversation, ApiEnvelope, ApiMessage, ApiSendMessageResp } from './types'
 
@@ -14,7 +19,7 @@ function unwrap<T>(resp: ApiEnvelope<T> | T): T {
   return resp as T
 }
 
-function toMessagePayload(msg: { type: ChatMessage['type']; content: any }): {
+function toMessagePayload(msg: { type: ChatMessage['type']; content: ChatMessageContent }): {
   type: number
   content: string
   extend?: string
@@ -93,7 +98,7 @@ export async function getMessages(
 
 export async function sendMessage(
   conversationId: string,
-  msg: { type: ChatMessage['type']; content: any }
+  msg: { type: ChatMessage['type']; content: ChatMessageContent }
 ): Promise<{ serverId: string; createdAt: number }> {
   const payload = toMessagePayload(msg)
   const resp = await post('/im/msg/send', {

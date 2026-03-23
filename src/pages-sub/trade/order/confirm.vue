@@ -1,7 +1,7 @@
 /**
  * 确定订单页
- * 职责：展示订单详情，供用户确认后提交订单
- * 使用者：商品选择弹窗「确定」按钮
+ * 职责：展示商家侧订单详情与客户信息
+ * 使用者：商家订单页
  */
 <template>
   <view class="confirm-order-page">
@@ -30,15 +30,15 @@
             <text class="order-pay-detail-address-text">{{ orderAddressText }}</text>
           </view>
         </view>
-        <view class="order-pay-detail-address-edit" @click="handleEditAddress">
-          <text class="order-pay-detail-address-edit-text">修改</text>
+        <view class="order-pay-detail-address-edit" @click="handleViewAddress">
+          <text class="order-pay-detail-address-edit-text">查看</text>
         </view>
       </view>
       
       <!-- 无地址时显示选择地址栏 -->
-      <view v-else class="order-pay-detail-address-select" @click="handleSelectAddress">
+      <view v-else class="order-pay-detail-address-select" @click="handleViewAddress">
         <image class="order-pay-detail-address-select-icon" src="/static/order/icon-location.png" mode="aspectFit" />
-        <text class="order-pay-detail-address-select-text">请选择收货地址</text>
+        <text class="order-pay-detail-address-select-text">客户暂未补充收货地址</text>
         <text class="order-pay-detail-address-select-arrow">›</text>
       </view>
 
@@ -213,10 +213,10 @@
     <!-- 底部固定操作栏 -->
     <view class="order-pay-detail-bottom-bar">
       <view class="order-pay-detail-bottom-btn order-pay-detail-bottom-btn-default" @click="handleContactService">
-        <text class="order-pay-detail-bottom-btn-text">联系客服</text>
+        <text class="order-pay-detail-bottom-btn-text">联系客户</text>
       </view>
       <view class="order-pay-detail-bottom-btn order-pay-detail-bottom-btn-primary" @click="handleSubmitOrder">
-        <text class="order-pay-detail-bottom-btn-text">提交订单</text>
+        <text class="order-pay-detail-bottom-btn-text">返回订单列表</text>
       </view>
     </view>
 
@@ -342,10 +342,11 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 import { useAddressStore } from '@/store/address'
 
+// 页面状态
 const orderId = ref('')
 const addressStore = useAddressStore()
 
-// TODO: 从订单详情中获取收货地址信息
+// 数据加载/转换
 const orderAddress = ref({
   name: '',
   phone: '',
@@ -355,7 +356,6 @@ const orderAddress = ref({
   detail: ''
 })
 
-// TODO: 从接口获取订单详情
 const orderDetail = ref({
   shopName: 'Apple产品影音数码专营店',
   shopId: '',
@@ -415,14 +415,12 @@ const totalDiscount = computed(() => {
   return total.toFixed(2)
 })
 
-// 修改地址
-const handleEditAddress = () => {
-  navigateTo('/pages-sub/trade/address/index?from=order-confirm')
-}
-
-// 选择地址（无地址时）
-const handleSelectAddress = () => {
-  navigateTo('/pages-sub/trade/address/index?from=order-confirm')
+// 查看地址
+const handleViewAddress = () => {
+  uni.showToast({
+    title: hasAddress.value ? '商家侧仅支持查看客户地址' : '客户尚未填写地址',
+    icon: 'none'
+  })
 }
 
 // 监听地址选择事件
@@ -457,9 +455,10 @@ onUnmounted(() => {
   uni.$off('addressSelected', handleAddressSelected)
 })
 
+// 事件处理
 // 点击店铺
 const handleShopClick = () => {
-  const shopId = orderDetail.value.shopId || '1' // TODO: 从订单数据中获取真实的 shopId
+  const shopId = orderDetail.value.shopId || '1'
   navigateTo(`/pages-sub/ops/shop/index?id=${shopId}`)
 }
 
@@ -550,17 +549,16 @@ const handleCopyOrderNumber = () => {
 
 // 交易快照
 const handleTransactionSnapshot = () => {
-  // TODO: 跳转到交易快照页面
+  uni.showToast({ title: '待接入交易快照', icon: 'none' })
 }
 
 // 备注
 const handleNoteClick = () => {
-  // TODO: 跳转到备注编辑页面或弹出输入框
+  uni.showToast({ title: '待接入备注编辑', icon: 'none' })
 }
 
-// 联系客服
+// 联系客户
 const handleContactService = () => {
-  // TODO: 跳转到客服聊天页面
   navigateTo('/pages-sub/user/chat/index')
 }
 
@@ -569,62 +567,12 @@ const handlePurchasePriceClick = () => {
   navigateTo('/pages-sub/trade/order/purchase-price')
 }
 
-// 提交订单
+// 返回订单列表
 const handleSubmitOrder = async () => {
-  // 如果已有订单号，直接支付
-  if (orderId.value) {
-    await handlePay(orderId.value)
-    return
-  }
-
-  const params = pendingParams.value
-  if (!params || !params.spuId || !params.leasePlanId || !params.rentDays) {
-    uni.showToast({ title: '订单信息不完整', icon: 'none' })
-    return
-  }
-  try {
-    if (!params.lng || !params.lat) {
-      try {
-        const loc = await getLocationSafe()
-        params.lng = loc.longitude
-        params.lat = loc.latitude
-      } catch (_) {}
-    }
-    const payload = {
-      goodsSpuId: Number(params.spuId),
-      goodsSkuId: Number(params.goodsSkuId || 0),
-      merchantId: Number(params.merchantId || 0),
-      leasePlanId: Number(params.leasePlanId),
-      rentTime: Number(params.rentDays),
-      totalRentAmount: Number(params.totalRent || 0),
-      originalPrice: Number(params.originalPrice || 0),
-      rentPerPeriod: String(params.rentPerPeriod || orderDetail.value.finalRent || '0'),
-      totalPeriod: String(params.totalPeriod || orderDetail.value.remainingRentPeriods || 1),
-      buyNum: Number(params.buyNum || 1),
-      userAddressId: Number(params.addressId || 0),
-      lng: Number(params.lng || 0),
-      lat: Number(params.lat || 0),
-      couponId: selectedCoupon.value ? Number(selectedCoupon.value.id) : 0,
-      goodsName: params.goodsName || orderDetail.value.productTitle || ''
-    }
-    const resp = await createOrder(payload)
-    const oid = resp?.data?.orderId || resp?.data?.id || null
-    if (!oid) {
-      uni.showToast({ title: resp?.msg || '下单失败', icon: 'none' })
-      return
-    }
-    
-    // 订单创建成功，发起支付
-    orderId.value = oid
-    await handlePay(oid)
-    
-  } catch (e) {
-    uni.showToast({ title: '下单失败', icon: 'none' })
-    console.error(e)
-  }
+  navigateTo('/pages-sub/trade/order/index')
 }
 
-const title = ref('确定订单')
+const title = ref('订单详情')
 
 // 发起支付
 const handlePay = async (oid) => {
@@ -728,6 +676,7 @@ const loadDefaultAddress = async () => {
 }
 
 const pendingParams = ref(null)
+// 生命周期
 onLoad(async (options) => {
   if (options.orderId) {
     orderId.value = options.orderId

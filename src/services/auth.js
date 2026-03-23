@@ -38,9 +38,6 @@ export function getCurrentUser() {
  * @param {import('./auth.types').WxPhoneLoginBody} body
  */
 export function wxMiniLoginBody(body) {
-  if (import.meta.env.DEV) {
-    console.log('[login] call /merchant/wxlogin with phone auth payload')
-  }
   return post('/merchant/wxlogin', body)
 }
 

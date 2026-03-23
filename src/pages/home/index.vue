@@ -1,15 +1,17 @@
+/**
+ * 首页
+ * 职责：展示商家工作台数据与通知摘要，并提供核心业务入口
+ * 使用者：商家
+ */
 <template>
-  <!-- Header -->
-    <view class="work-navbar" :style="{ paddingTop: `${statusBarHeight}px` }">
-      <view class="work-navbar-inner">
-        <text class="work-navbar-title">工作台</text>
-      </view>
+  <view class="work-navbar" :style="{ paddingTop: `${statusBarHeight}px` }">
+    <view class="work-navbar-inner">
+      <text class="work-navbar-title">工作台</text>
     </view>
+  </view>
   <view class="work-navbar-placeholder" :style="{ height: `calc(${statusBarHeight}px + 88rpx)` }" />
-  <view class="page">
-    
 
-    <!-- Stats Cards -->
+  <view class="r-home-page">
     <view class="stats-cards">
       <view class="card blue">
         <text class="label">今日成交额</text>
@@ -25,7 +27,6 @@
       </view>
     </view>
 
-    <!-- Action Grid -->
     <view class="action-grid">
       <view class="action-item" @click="navigateToStoreProduct">
         <image class="action-icon" src="/static/merchant/home/action-store-product.png" mode="aspectFit" />
@@ -45,31 +46,60 @@
       </view>
     </view>
 
-    <!-- Store Data -->
     <view class="data-section">
       <view class="section-title">店铺数据</view>
       <view class="data-grid">
-        <view class="data-item" v-for="item in dataMetrics" :key="item.key">
+        <view v-for="item in dataMetrics" :key="item.key" class="data-item">
           <text class="data-value">{{ item.value }}</text>
           <text class="data-label">{{ item.label }}</text>
         </view>
       </view>
     </view>
 
-    <!-- Notifications -->
     <view class="notifications">
-      <view class="notification-item">
-        <image class="notification-icon" src="/static/merchant/common/notice-dot.png" mode="aspectFit" />
-        <view class="notification-content">
-          <text class="notification-title">新订单通知</text>
-          <text class="notification-desc">您有一条新的租赁订单消息请前往后台处理</text>
+      <view class="notifications-header">
+        <view class="notifications-title-wrap">
+          <text class="notifications-title">通知消息</text>
+          <text v-if="unreadCount > 0" class="notifications-badge">{{ unreadCount }}</text>
         </view>
+        <text class="notifications-meta">{{ notificationMetaText }}</text>
       </view>
-      <view class="notification-item">
-        <image class="notification-icon" src="/static/merchant/common/notice-dot.png" mode="aspectFit" />
-        <view class="notification-content">
-          <text class="notification-title">新订单通知</text>
-          <text class="notification-desc">您有一条退租订单消息请前往后台处理</text>
+
+      <view v-if="notificationLoading" class="notifications-status">
+        <text class="notifications-status-text">通知加载中...</text>
+      </view>
+
+      <view v-else-if="homeNotifications.length === 0" class="notifications-empty">
+        <text class="notifications-empty-title">暂无待处理通知</text>
+        <text class="notifications-empty-desc">后续接入接口后，新的通知会动态出现在这里。</text>
+      </view>
+
+      <view
+        v-for="item in homeNotifications"
+        :key="item.id"
+        class="notification-item"
+        :class="{ 'notification-item-read': item.isRead }"
+      >
+        <view class="notification-main" @click="handleNotificationClick(item)">
+          <image class="notification-icon" src="/static/merchant/common/notice-dot.png" mode="aspectFit" />
+          <view class="notification-content">
+            <view class="notification-title-row">
+              <text class="notification-title">{{ item.title }}</text>
+              <text class="notification-time">{{ item.timeText }}</text>
+            </view>
+            <text class="notification-desc">{{ item.content }}</text>
+          </view>
+        </view>
+
+        <view class="notification-actions">
+          <text
+            v-if="!item.isRead"
+            class="notification-action notification-action-primary"
+            @click.stop="handleNotificationRead(item)"
+          >
+            已读
+          </text>
+          <text class="notification-action" @click.stop="handleNotificationDismiss(item)">关闭</text>
         </view>
       </view>
     </view>
@@ -77,12 +107,17 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted} from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useAuthStore } from '@/store/auth'
+import { useNotificationStore } from '@/store/notification'
 import { fetchWorkbenchData, normalizeWorkbenchData } from '@/services/workbench'
+
 const statusBarHeight = ref(0)
+
+// 页面状态
 const authStore = useAuthStore()
+const notificationStore = useNotificationStore()
 const workbenchData = ref(normalizeWorkbenchData())
 const promptedLoginOnHome = ref(false)
 
@@ -97,56 +132,50 @@ const formatCount = (value) => {
   return String(Math.max(0, Math.round(num)))
 }
 
-const storeName = computed(() => {
-  if (workbenchData.value.merchantName) {
-    return `Hi,${workbenchData.value.merchantName}`
+const dataMetrics = computed(() => ([
+  {
+    key: 'totalRevenueAmount',
+    label: '成交金额',
+    value: `¥${formatMoney(workbenchData.value.totalRevenueAmount)}`
+  },
+  {
+    key: 'totalOrderCount',
+    label: '成交订单数',
+    value: formatCount(workbenchData.value.totalOrderCount)
+  },
+  {
+    key: 'totalCustomerCount',
+    label: '成交人数',
+    value: formatCount(workbenchData.value.totalCustomerCount)
+  },
+  {
+    key: 'totalVisitorCount',
+    label: '商品访客数',
+    value: formatCount(workbenchData.value.totalVisitorCount)
+  },
+  {
+    key: 'totalRefundAmount',
+    label: '退款金额',
+    value: `¥${formatMoney(workbenchData.value.totalRefundAmount)}`
+  },
+  {
+    key: 'refundOrderCount',
+    label: '退款订单数',
+    value: formatCount(workbenchData.value.refundOrderCount)
   }
-  return 'Hi,商家工作台'
+]))
+
+const homeNotifications = computed(() => notificationStore.homeItems)
+const unreadCount = computed(() => notificationStore.unreadCount)
+const notificationLoading = computed(() => notificationStore.loading)
+const notificationMetaText = computed(() => {
+  if (notificationLoading.value) return '同步中'
+  if (unreadCount.value > 0) return `${unreadCount.value} 条未读`
+  if (homeNotifications.value.length > 0) return `展示 ${homeNotifications.value.length} 条`
+  return '已清空'
 })
 
-const locationText = computed(() => {
-  if (workbenchData.value.contactPhone) {
-    const contactPerson = workbenchData.value.contactPerson || '店铺联系人'
-    return `${contactPerson} ${workbenchData.value.contactPhone}`
-  }
-  return authStore.isLoggedIn ? '请完善店铺联系信息' : '登录后展示店铺数据'
-})
-
-const dataMetrics = computed(() => {
-  return [
-    {
-      key: 'totalRevenueAmount',
-      label: '成交金额',
-      value: `¥${formatMoney(workbenchData.value.totalRevenueAmount)}`
-    },
-    {
-      key: 'totalOrderCount',
-      label: '成交订单数',
-      value: formatCount(workbenchData.value.totalOrderCount)
-    },
-    {
-      key: 'totalCustomerCount',
-      label: '成交人数',
-      value: formatCount(workbenchData.value.totalCustomerCount)
-    },
-    {
-      key: 'totalVisitorCount',
-      label: '商品访客数',
-      value: formatCount(workbenchData.value.totalVisitorCount)
-    },
-    {
-      key: 'totalRefundAmount',
-      label: '退款金额',
-      value: `¥${formatMoney(workbenchData.value.totalRefundAmount)}`
-    },
-    {
-      key: 'refundOrderCount',
-      label: '退款订单数',
-      value: formatCount(workbenchData.value.refundOrderCount)
-    }
-  ]
-})
-
+// 数据加载/转换
 const loadWorkbenchData = async () => {
   if (!authStore.isLoggedIn) {
     workbenchData.value = normalizeWorkbenchData()
@@ -169,6 +198,20 @@ const loadWorkbenchData = async () => {
   }
 }
 
+const loadNotifications = async () => {
+  if (!authStore.isLoggedIn) {
+    notificationStore.clear()
+    return
+  }
+
+  try {
+    await notificationStore.refresh()
+  } catch (error) {
+    console.error('[home] load notifications failed', error)
+  }
+}
+
+// 事件处理
 const ensureLogin = () => {
   if (authStore.isLoggedIn) return true
 
@@ -202,7 +245,7 @@ const navigateToStoreRevenue = () => {
     url: '/pages-sub/ops/store-revenue/index',
     fail: (err) => {
       uni.showToast({
-        title: '跳转失败: ' + (err.errMsg || '未知错误'),
+        title: `跳转失败: ${err.errMsg || '未知错误'}`,
         icon: 'none'
       })
     }
@@ -215,6 +258,36 @@ const navigateToFinancial = () => {
     url: '/pages-sub/ops/financial/index'
   })
 }
+
+const handleNotificationRead = async (item) => {
+  await notificationStore.markAsRead(item.id)
+}
+
+const handleNotificationDismiss = async (item) => {
+  await notificationStore.dismiss(item.id)
+}
+
+const handleNotificationClick = async (item) => {
+  await notificationStore.markAsRead(item.id)
+
+  if (item.actionUrl) {
+    uni.navigateTo({
+      url: item.actionUrl,
+      fail: () => {
+        uni.navigateTo({
+          url: `/pages-sub/common/notification/index?id=${encodeURIComponent(item.id)}`
+        })
+      }
+    })
+    return
+  }
+
+  uni.navigateTo({
+    url: `/pages-sub/common/notification/index?id=${encodeURIComponent(item.id)}`
+  })
+}
+
+// 生命周期
 onMounted(() => {
   try {
     const systemInfo = uni.getSystemInfoSync()
@@ -223,62 +296,26 @@ onMounted(() => {
     statusBarHeight.value = 0
   }
 })
+
 onShow(() => {
   loadWorkbenchData()
+  loadNotifications()
 })
 </script>
 
 <style lang="scss" scoped>
-.page {
+.r-home-page {
   padding: 30rpx;
   background-color: #f3f3f3;
   min-height: 100vh;
   padding-bottom: 140rpx;
 }
 
-.header {
-  margin-bottom: 40rpx;
-  padding-top: 40rpx;
-  
-  .title {
-    font-size: 36rpx;
-    font-weight: 500;
-    text-align: center;
-    margin-bottom: 40rpx;
-    color: #333;
-  }
-  .store-info {
-    .store-name {
-      font-size: 34rpx;
-      font-weight: bold;
-      color: #333;
-      display: block;
-      margin-bottom: 16rpx;
-    }
-    
-    .location {
-      display: flex;
-      align-items: center;
-      
-      .location-icon {
-        width: 32rpx;
-        height: 32rpx;
-        margin-right: 8rpx;
-      }
-      
-      .location-text {
-        font-size: 26rpx;
-        color: #666;
-      }
-    }
-  }
-}
-
 .stats-cards {
   display: flex;
   justify-content: space-between;
   margin-bottom: 52rpx;
-  
+
   .card {
     flex: 1;
     margin: 0 10rpx;
@@ -290,24 +327,33 @@ onShow(() => {
     justify-content: space-between;
     height: 160rpx;
     box-sizing: border-box;
-    
+
     &:first-child {
       margin-left: 0;
     }
+
     &:last-child {
       margin-right: 0;
     }
-    
-    &.blue { background-color: #2b85e4; }
-    &.red { background-color: #f55347; }
-    &.orange { background-color: #ffaa4e; }
-    
+
+    &.blue {
+      background-color: #2b85e4;
+    }
+
+    &.red {
+      background-color: #f55347;
+    }
+
+    &.orange {
+      background-color: #ffaa4e;
+    }
+
     .label {
       font-size: 24rpx;
       margin-bottom: 10rpx;
       opacity: 0.9;
     }
-    
+
     .value {
       font-size: 32rpx;
       font-weight: bold;
@@ -321,19 +367,19 @@ onShow(() => {
   justify-content: space-between;
   padding: 0 10rpx;
   margin-bottom: 44rpx;
-  
+
   .action-item {
     display: flex;
     flex-direction: column;
     align-items: center;
     width: 25%;
-    
+
     .action-icon {
       width: 76rpx;
       height: 76rpx;
       margin-bottom: 14rpx;
     }
-    
+
     .action-text {
       font-size: 26rpx;
       color: #333;
@@ -342,27 +388,27 @@ onShow(() => {
 }
 
 .data-section {
-  background-color: white;
+  background-color: #ffffff;
   padding: 30rpx 28rpx 10rpx;
   border-radius: 24rpx;
   margin-bottom: 26rpx;
-  
+
   .section-title {
     font-size: 30rpx;
     font-weight: bold;
     margin-bottom: 40rpx;
     color: #333;
   }
-  
+
   .data-grid {
     display: flex;
     flex-wrap: wrap;
-    
+
     .data-item {
       width: 33.33%;
       margin-bottom: 40rpx;
       text-align: center;
-      
+
       .data-value {
         font-size: 34rpx;
         font-weight: bold;
@@ -370,7 +416,7 @@ onShow(() => {
         display: block;
         margin-bottom: 10rpx;
       }
-      
+
       .data-label {
         font-size: 24rpx;
         color: #999;
@@ -380,41 +426,152 @@ onShow(() => {
 }
 
 .notifications {
-  .notification-item {
-    background-color: white;
-    padding: 32rpx 30rpx;
-    border-radius: 24rpx;
-    margin-bottom: 22rpx;
+  background-color: #ffffff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+
+  &-header {
     display: flex;
-    align-items: flex-start;
-    
-    .notification-icon {
-      width: 40rpx;
-      height: 40rpx;
-      margin-right: 20rpx;
-      flex-shrink: 0;
-      margin-top: 4rpx;
-    }
-    
-    .notification-content {
-      flex: 1;
-      
-      .notification-title {
-        font-size: 28rpx;
-        font-weight: bold;
-        color: #333;
-        display: block;
-        margin-bottom: 8rpx;
-      }
-      
-      .notification-desc {
-        font-size: 26rpx;
-        color: #666;
-        line-height: 1.4;
-      }
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12rpx;
+  }
+
+  &-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12rpx;
+  }
+
+  &-title {
+    font-size: 30rpx;
+    font-weight: 700;
+    color: #333;
+  }
+
+  &-badge {
+    min-width: 36rpx;
+    height: 36rpx;
+    padding: 0 10rpx;
+    border-radius: 999rpx;
+    background: #f55347;
+    color: #ffffff;
+    font-size: 22rpx;
+    line-height: 36rpx;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  &-meta {
+    font-size: 22rpx;
+    color: #999;
+  }
+
+  &-status,
+  &-empty {
+    padding: 36rpx 0 12rpx;
+    text-align: center;
+  }
+
+  &-status-text,
+  &-empty-title {
+    display: block;
+    font-size: 26rpx;
+    color: #333;
+  }
+
+  &-empty-desc {
+    display: block;
+    margin-top: 10rpx;
+    font-size: 24rpx;
+    color: #999;
+    line-height: 1.5;
+  }
+}
+
+.notification-item {
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #f0f0f0;
+
+  &:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  &-read {
+    .notification-title,
+    .notification-desc,
+    .notification-time {
+      color: #999;
     }
   }
 }
+
+.notification-main {
+  display: flex;
+  align-items: flex-start;
+}
+
+.notification-icon {
+  width: 40rpx;
+  height: 40rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+  margin-top: 4rpx;
+}
+
+.notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.notification-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  margin-bottom: 8rpx;
+}
+
+.notification-title {
+  flex: 1;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #333;
+}
+
+.notification-time {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: #999;
+}
+
+.notification-desc {
+  font-size: 26rpx;
+  color: #666;
+  line-height: 1.5;
+}
+
+.notification-actions {
+  margin-top: 18rpx;
+  display: flex;
+  justify-content: flex-end;
+  gap: 18rpx;
+}
+
+.notification-action {
+  font-size: 24rpx;
+  color: #666;
+  padding: 10rpx 22rpx;
+  border-radius: 999rpx;
+  background: #f5f5f5;
+
+  &-primary {
+    background: rgba(43, 133, 228, 0.12);
+    color: #2b85e4;
+  }
+}
+
 .work-navbar {
   background-color: #fff;
   position: fixed;

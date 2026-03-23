@@ -4,6 +4,20 @@
  * 使用者：订单列表/详情页面
  */
 import { get, post, put } from './request'
+import { getMockOrderList, getMockOrderDetail, cancelMockOrder, confirmMockReceipt } from './order.mock'
+
+async function withDevFallback(label, requestTask, fallbackTask) {
+  try {
+    return await requestTask()
+  } catch (error) {
+    if (!import.meta.env.DEV) {
+      throw error
+    }
+
+    console.warn(`[order] ${label} failed, fallback to mock data`, error)
+    return fallbackTask()
+  }
+}
 
 /**
  * 获取订单列表
@@ -11,7 +25,7 @@ import { get, post, put } from './request'
  * @returns {Promise<Object>} 订单列表
  */
 export function getOrderList(params) {
-  return get('/order/list', params)
+  return withDevFallback('getOrderList', () => get('/order/list', params), () => getMockOrderList(params))
 }
 
 /**
@@ -20,7 +34,7 @@ export function getOrderList(params) {
  * @returns {Promise<Object>} 订单详情
  */
 export function getOrderDetail(orderId) {
-  return get(`/order/detail`, { orderId })
+  return withDevFallback('getOrderDetail', () => get('/order/detail', { orderId }), () => getMockOrderDetail(orderId))
 }
 
 /**
@@ -38,7 +52,7 @@ export function createOrder(data) {
  * @returns {Promise}
  */
 export function cancelOrder(orderId) {
-  return put(`/api/orders/${orderId}/cancel`)
+  return withDevFallback('cancelOrder', () => put(`/api/orders/${orderId}/cancel`), () => cancelMockOrder(orderId))
 }
 
 /** 
@@ -47,7 +61,7 @@ export function cancelOrder(orderId) {
  * @returns {Promise}
  */
 export function confirmReceipt(orderId) {
-  return put(`/api/orders/${orderId}/confirm`)
+  return withDevFallback('confirmReceipt', () => put(`/api/orders/${orderId}/confirm`), () => confirmMockReceipt(orderId))
 }
 
 export function setOrderAddress(orderId, userAddressId) {

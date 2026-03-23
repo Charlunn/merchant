@@ -5,23 +5,25 @@
  */
 import { ref } from 'vue'
 import { getConversations } from '@/services/chat/index'
+import type { Conversation } from '@/shared/models/chat'
 
 export function useConversationList() {
-  const conversations = ref<any[]>([])
+  const conversations = ref<Conversation[]>([])
   const loading = ref(false)
   const error = ref<Error | null>(null)
 
+  /**
+   * 加载会话列表
+   * 输入：无
+   * 输出：更新响应式会话列表、加载态和错误态
+   */
   const loadConversations = async () => {
     loading.value = true
     error.value = null
 
     try {
-      // TODO: 替换为真实 API 调用
-      // const data = await getConversations()
-      // conversations.value = data || []
-      
-      // 当前保持原组件行为：不实际请求，返回空数组
-      conversations.value = []
+      const data = await getConversations()
+      conversations.value = Array.isArray(data) ? data : []
     } catch (err) {
       console.error('加载会话列表失败', err)
       error.value = err instanceof Error ? err : new Error(String(err))

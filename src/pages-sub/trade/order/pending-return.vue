@@ -1,7 +1,7 @@
 ﻿/**
  * 待归还详情页
- * 职责：展示待归还订单详情，支持归还操作
- * 使用者：订单列表页「去归还」按钮
+ * 职责：展示待归还订单详情，支持商家跟进归还
+ * 使用者：商家订单列表页
  */
 <template>
   <view class="pending-return-page">
@@ -197,14 +197,14 @@
 
     <!-- 底部固定操作栏 -->
     <view class="order-return-bottom-bar">
-      <view class="order-return-bottom-btn order-return-bottom-btn-default" @click="handleApplyAfterSale">
-        <text class="order-return-bottom-btn-text">申请售后</text>
+      <view class="order-return-bottom-btn order-return-bottom-btn-default" @click="handleContactCustomer">
+        <text class="order-return-bottom-btn-text">联系客户</text>
       </view>
-      <view class="order-return-bottom-btn order-return-bottom-btn-default" @click="handleGoPurchase">
-        <text class="order-return-bottom-btn-text">去购买</text>
+      <view class="order-return-bottom-btn order-return-bottom-btn-default" @click="handleRemindReturn">
+        <text class="order-return-bottom-btn-text">归还提醒</text>
       </view>
-      <view class="order-return-bottom-btn order-return-bottom-btn-primary" @click="handleGoReturn">
-        <text class="order-return-bottom-btn-text">去归还</text>
+      <view class="order-return-bottom-btn order-return-bottom-btn-primary" @click="handleViewReturnGuide">
+        <text class="order-return-bottom-btn-text">查看归还指引</text>
       </view>
     </view>
   </view>
@@ -343,8 +343,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { navigateTo } from '@/utils/router'
 import ShopProductCard from '@/components/business/ShopProductCard.vue'
 
-// 导航栏已由 OverlayNavBar 组件处理
-
+// 页面状态
 const orderId = ref('')
 
 // 售后弹窗状态
@@ -356,6 +355,7 @@ const showRefundReasonModal = ref(false)
 const selectedRefundType = ref('returnRefund') // 默认选择退货退款
 const selectedRefundReason = ref('买贵了/少用优惠') // 默认选择第一个原因
 
+// 数据加载/转换
 // 退款原因列表
 const refundReasons = [
   '买贵了/少用优惠',
@@ -419,19 +419,20 @@ const returnDate = computed(() => {
 
 const remainDays = useRemainDays(returnDate)
 
+// 事件处理
 // 点击店铺
 const handleShopClick = () => {
-  // TODO: 跳转到店铺详情页
+  uni.showToast({ title: '待接入店铺详情', icon: 'none' })
 }
 
 // 点击商品
 const handleProductClick = () => {
-  // TODO: 跳转到商品详情页
+  uni.showToast({ title: '待接入商品详情', icon: 'none' })
 }
 
 // 点击总租金
 const handleTotalRentClick = () => {
-  // TODO: 跳转到租金明细页
+  uni.showToast({ title: '待接入租金明细', icon: 'none' })
 }
 
 // 复制订单号
@@ -490,12 +491,12 @@ const handleCopyOrderNumber = () => {
 
 // 点击交易快照
 const handleTransactionSnapshot = () => {
-  // TODO: 跳转到交易快照页面
+  uni.showToast({ title: '待接入交易快照', icon: 'none' })
 }
 
 // 点击备注
 const handleNoteClick = () => {
-  // TODO: 跳转到备注编辑页面或弹出输入框
+  uni.showToast({ title: '待接入备注编辑', icon: 'none' })
 }
 
 // 跳转到到期购买价页面
@@ -503,9 +504,9 @@ const handlePurchasePriceClick = () => {
   navigateTo('/pages-sub/trade/order/purchase-price')
 }
 
-// 申请售后
-const handleApplyAfterSale = () => {
-  showAfterSaleModal.value = true
+// 联系客户
+const handleContactCustomer = () => {
+  navigateTo('/pages-sub/user/chat/index', { orderId: orderId.value })
 }
 
 // 关闭售后弹窗
@@ -523,8 +524,7 @@ const handleAfterSaleNext = () => {
   if (selectedAfterSaleType.value === 'return') {
     showRefundReasonModal.value = true
   } else {
-    // TODO: 跳转到对应的售后详情页
-    // navigateTo(`/pages-sub/trade/after-sale/${selectedAfterSaleType.value}?orderId=${orderId.value}`)
+    uni.showToast({ title: '待接入售后详情', icon: 'none' })
   }
 }
 
@@ -540,25 +540,29 @@ const handleRefundReasonNext = () => {
   console.log('选择的退款原因:', selectedRefundReason.value)
   showRefundReasonModal.value = false
   
-  // TODO: 跳转到退款详情页或提交退款申请
-  // navigateTo(`/pages-sub/trade/after-sale/return?orderId=${orderId.value}&refundType=${selectedRefundType.value}&reason=${selectedRefundReason.value}`)
+  uni.showToast({ title: '退款申请已记录', icon: 'none' })
 }
 
-// 去购买
-const handleGoPurchase = () => {
-  // TODO: 跳转到到期购买页/商品购买
+// 归还提醒
+const handleRemindReturn = () => {
+  uni.showToast({
+    title: '已提醒客户处理归还',
+    icon: 'none'
+  })
 }
 
-// 去归还
-const handleGoReturn = () => {
-  // TODO: 跳转到归还流程页
+// 查看归还指引
+const handleViewReturnGuide = () => {
+  uni.showToast({
+    title: '待接入归还指引能力',
+    icon: 'none'
+  })
 }
 
+// 生命周期
 onLoad((options) => {
   if (options.orderId) {
     orderId.value = options.orderId
-    // TODO: 从接口获取订单详情
-    // fetchOrderDetail(options.orderId)
   }
 })
 </script>

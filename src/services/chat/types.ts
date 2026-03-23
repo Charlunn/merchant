@@ -1,3 +1,10 @@
+/**
+ * 聊天接口类型
+ * 职责：定义聊天接口入参与出参的结构类型
+ * 使用者：聊天 API 服务、字段映射层
+ */
+type JsonRecord = Record<string, unknown>
+
 export interface ApiEnvelope<T> {
   code?: number
   msg?: string
@@ -44,8 +51,8 @@ export interface ApiMessage {
   messageType?: number | string
   content?: string
   text?: string
-  extend?: string | Record<string, any> | null
-  data?: any
+  extend?: string | JsonRecord | null
+  data?: unknown
   createdAt?: number
   createTime?: string | number
   updateTime?: string | number

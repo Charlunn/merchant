@@ -1,52 +1,77 @@
+/**
+ * 退押订单页
+ * 职责：展示待处理退押订单，支持联系客户和进入押金处理
+ * 使用者：商家工作台快捷入口、我的页面快捷入口
+ */
 <template>
-  <view class="page">
+  <view class="r-deposit-orders-page">
     <OverlayNavBar title="退押订单" :withSpacer="true" />
 
     <scroll-view class="list" scroll-y>
+      <view v-if="orders.length === 0" class="empty">暂无待处理退押订单</view>
+
       <view v-for="item in orders" :key="item.id" class="card">
-        <view class="card-head">订单号:{{ item.orderNo }}</view>
+        <view class="card-head">订单号 {{ item.orderNo }}</view>
         <view class="divider" />
 
         <view class="body">
           <image class="cover" :src="item.image" mode="aspectFill" />
           <view class="body-main">
-            <text class="title">客户已完成商品归还请退还押金</text>
-            <view class="line"><text class="label">商品名</text><text class="value">{{ item.name }}</text></view>
-            <view class="line"><text class="label">商品押金</text><text class="value">￥ 1200.00</text></view>
-            <view class="line"><text class="label">协商结果</text><text class="value">归还检查手机有磨损，扣除40%押金</text></view>
+            <text class="title">客户已完成归还，待商家处理押金</text>
+            <view class="line"><text class="label">商品名称</text><text class="value">{{ item.name }}</text></view>
+            <view class="line"><text class="label">商品押金</text><text class="value">¥{{ item.depositAmount }}</text></view>
+            <view class="line"><text class="label">处理建议</text><text class="value">{{ item.depositDeductRemark }}</text></view>
           </view>
         </view>
 
         <view class="card-footer">
-          <view class="footer-btn" @click="openDetail(item, true)">退还押金</view>
+          <view class="footer-btn" @click="contactCustomer(item)">联系客户</view>
           <view class="footer-split" />
-          <view class="footer-btn blue" @click="openDetail(item, false)">查看详情</view>
+          <view class="footer-btn blue" @click="openDetail(item, true)">处理押金</view>
         </view>
       </view>
+
       <view class="bottom-space" />
     </scroll-view>
   </view>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
+import { navigateTo } from '@/utils/router'
+import { getDepositOrders } from '@/services/orderBuckets'
 
-const orders = [
-  { id: 1, orderNo: '777788889999', name: 'Apple/苹果 iPhone 17 Pro max全...', image: '/static/chat/Product Image.png' },
-  { id: 2, orderNo: '777788889999', name: 'Apple/苹果 iPhone 17 Pro max全...', image: '/static/chat/Product Image.png' },
-  { id: 3, orderNo: '777788889999', name: 'Apple/苹果 iPhone 17 Pro max全...', image: '/static/chat/Product Image.png' }
-]
+// 页面状态
+const orders = ref([])
 
-const openDetail = (item, openRefund) => {
-  const query = openRefund ? '?scene=deposit&openRefund=1' : '?scene=deposit'
-  uni.navigateTo({
-    url: `/pages-sub/trade/order/detail${query}`
+// 数据加载/转换
+async function fetchOrders() {
+  orders.value = await getDepositOrders()
+}
+
+// 事件处理
+function contactCustomer(item) {
+  navigateTo('/pages-sub/user/chat/index', { orderId: item.id })
+}
+
+function openDetail(item, openRefund = false) {
+  navigateTo('/pages-sub/trade/order/detail', {
+    orderId: item.id,
+    scene: 'deposit',
+    openRefund: openRefund ? 1 : 0
   })
 }
+
+// 生命周期
+onShow(() => {
+  fetchOrders()
+})
 </script>
 
 <style lang="scss" scoped>
-.page {
+.r-deposit-orders-page {
   min-height: 100vh;
   background: #f3f3f3;
 }
@@ -55,6 +80,13 @@ const openDetail = (item, openRefund) => {
   height: calc(100vh - 116rpx);
   padding: 18rpx 20rpx;
   box-sizing: border-box;
+}
+
+.empty {
+  padding: 120rpx 0;
+  text-align: center;
+  font-size: 28rpx;
+  color: #999;
 }
 
 .card {

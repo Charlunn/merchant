@@ -1,67 +1,79 @@
+/**
+ * 通知详情页
+ * 职责：展示通知详情并处理已读与跳转动作
+ * 使用者：首页通知区、通知列表入口
+ */
 <template>
   <view class="notification-detail">
-    <!-- 透明叠加导航栏 -->
     <OverlayNavBar title="通知详情" :withSpacer="true" />
 
-    <!-- 内容区域 -->
     <scroll-view scroll-y class="content-area">
-      <view class="article">
+      <view v-if="loading" class="status-block">
+        <text class="status-text">加载中...</text>
+      </view>
+
+      <view v-else-if="notification" class="article">
         <view class="article-header">
-          <text class="article-title">用户服务协议及隐私政策</text>
-          <text class="article-time">2026-01-15 10:40</text>
+          <text class="article-title">{{ notification.title }}</text>
+          <text class="article-time">{{ notification.createdAt || notification.timeText }}</text>
         </view>
-        
+
+        <view class="article-summary">
+          <text class="summary-label">通知摘要</text>
+          <text class="summary-text">{{ notification.content || '暂无摘要' }}</text>
+        </view>
+
         <view class="article-content">
-          <view class="section">
-            <text class="section-title">一、隐私政策</text>
-            <view class="subsection">
-              <text class="subsection-title">（一）引言</text>
-              <text class="paragraph">
-                本隐私政策旨在向您说明我们如何收集、使用、存储、保护您的个人信息，以及您享有的与个人信息相关的权利。您使用我们的服务，即表示您同意我们按照本隐私政策处理您的个人信息。我们将严格遵守《中华人民共和国个人信息保护法》《中华人民共和国网络安全法》等相关法律法规，切实保障您的信息安全与合法权益。
-              </text>
-            </view>
-            
-            <view class="subsection">
-              <text class="subsection-title">（二）信息收集范围及方式</text>
-              <view class="list-item">
-                <text class="list-title">1. 必要收集的信息</text>
-                <text class="paragraph">
-                  为保障服务正常提供，我们将收集您的基础必要信息，包括但不限于：注册及登录时提供的手机号码、电子邮箱、用户名及密码；使用服务过程中产生的设备信息（如设备型号、操作系统版本、唯一设备标识符）、网络信息（如IP地址、网络运营商）、服务使用记录（如操作日志、访问时间）。
-                </text>
-              </view>
-              <view class="list-item">
-                <text class="list-title">2. 自愿提供的信息</text>
-                <text class="paragraph">
-                  您在使用个性化服务、参与活动或反馈问题时，可自愿提供额外信息，如个人头像、昵称、兴趣偏好、联系方式等。此类信息您有权选择不提供，不会影响基础服务的使用。
-                </text>
-              </view>
-              <view class="list-item">
-                <text class="list-title">3. 收集方式</text>
-                <text class="paragraph">
-                  信息收集方式包括：您主动填写或提交的信息；服务运行过程中自动采集的信息；从合法合规的第三方合作伙伴处获取的信息（我们将确保第三方已获得您的授权，并对信息来源进行核验）。
-                </text>
-              </view>
-            </view>
-            
-            <view class="subsection">
-              <text class="subsection-title">（三）信息使用目的</text>
-              <view class="list-item">
-                <text class="list-title">1. 为您提供、维护和优化服务，确保服务稳定运行，解决服务故障；</text>
-              </view>
-            </view>
-          </view>
+          <text class="section-title">通知详情</text>
+          <text class="paragraph">{{ notification.detail || notification.content || '暂无详情内容' }}</text>
         </view>
+
+        <view v-if="notification.actionUrl" class="article-footer">
+          <view class="action-button" @click="handleActionClick">前往处理</view>
+        </view>
+      </view>
+
+      <view v-else class="status-block">
+        <text class="status-text">通知不存在或已失效</text>
       </view>
     </scroll-view>
   </view>
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
 import OverlayNavBar from '@/components/common/OverlayNavBar.vue'
+import { useNotificationStore } from '@/store/notification'
 
-onMounted(() => {
-  // 导航栏已由 OverlayNavBar 组件处理
+// 页面状态
+const notificationStore = useNotificationStore()
+const loading = ref(false)
+const notification = ref(null)
+
+// 数据加载/转换
+const loadNotification = async (id) => {
+  if (!id) return
+  loading.value = true
+  try {
+    notification.value = await notificationStore.getById(id)
+    await notificationStore.markAsRead(id)
+  } finally {
+    loading.value = false
+  }
+}
+
+// 事件处理
+const handleActionClick = () => {
+  if (!notification.value?.actionUrl) return
+  uni.navigateTo({
+    url: notification.value.actionUrl
+  })
+}
+
+// 生命周期
+onLoad((options) => {
+  loadNotification(options?.id)
 })
 </script>
 
@@ -73,20 +85,28 @@ onMounted(() => {
   flex-direction: column;
 }
 
-// 导航栏已由 OverlayNavBar 组件提供，此处样式已移除
-
 .content-area {
   background-color: #ffffff;
   flex: 1;
 }
 
+.status-block {
+  padding: 80rpx 32rpx;
+  text-align: center;
+}
+
+.status-text {
+  font-size: 28rpx;
+  color: #999;
+}
+
 .article {
   padding: 20px 16px 40px;
-  
+
   &-header {
     margin-bottom: 24px;
   }
-  
+
   &-title {
     display: block;
     font-size: 20px;
@@ -95,55 +115,56 @@ onMounted(() => {
     margin-bottom: 12px;
     line-height: 1.4;
   }
-  
+
   &-time {
     font-size: 14px;
     color: #969799;
   }
-  
+
+  &-summary {
+    padding: 16px;
+    background: #f7f8fa;
+    border-radius: 12px;
+    margin-bottom: 20px;
+  }
+
   &-content {
     font-size: 15px;
     color: #323233;
     line-height: 1.6;
     text-align: justify;
   }
-}
 
-.section {
-  margin-bottom: 20px;
-  
-  &-title {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 12px;
-    font-size: 16px;
+  &-footer {
+    margin-top: 24px;
   }
 }
 
-.subsection {
-  margin-bottom: 16px;
-  
-  &-title {
-    display: block;
-    font-weight: 600;
-    margin-bottom: 8px;
-    color: #323233;
-  }
-}
-
-.list-item {
-  margin-bottom: 12px;
-}
-
-.list-title {
+.summary-label,
+.section-title {
   display: block;
   font-weight: 600;
-  margin-bottom: 4px;
+  margin-bottom: 8px;
+  font-size: 16px;
+  color: #323233;
 }
 
+.summary-text,
 .paragraph {
   display: block;
   color: #646566;
-  margin-bottom: 8px;
+  line-height: 1.7;
+}
+
+.action-button {
+  height: 44px;
+  border-radius: 999px;
+  background: #2b85e4;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>
